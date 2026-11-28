@@ -9,9 +9,6 @@ import { createClient } from '../lib/supabase';
 import { getExistingPlanDraftLimit, getFreeTrialStatus, normalizePlan, PLAN_CONFIG } from '../lib/plans';
 import { checkDraftAllowance } from '../lib/userAccount';
 
-console.log('SUPABASE URL:', process.env.NEXT_PUBLIC_SUPABASE_URL)
-console.log('SUPABASE KEY exists:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
-
 const GLITTER_STYLES = `
   @keyframes sparkle {
     0%, 100% { opacity: 0; transform: scale(0); }

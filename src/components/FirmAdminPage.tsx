@@ -98,13 +98,20 @@ export default function FirmAdminPage() {
 
     setActionLoading(true);
     try {
+      const { data: { session: authSession } } = await supabase.auth.getSession();
+      if (!authSession?.access_token) {
+        throw new Error('Please sign in again.');
+      }
+
       const res = await fetch('/api/org/invite', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authSession.access_token}`,
+        },
         body: JSON.stringify({
           email: inviteEmail,
           orgId: org.id,
-          userId: session?.user?.id
         })
       });
       const data = await res.json();
@@ -126,13 +133,20 @@ export default function FirmAdminPage() {
 
     setActionLoading(true);
     try {
+      const { data: { session: authSession } } = await supabase.auth.getSession();
+      if (!authSession?.access_token) {
+        throw new Error('Please sign in again.');
+      }
+
       const res = await fetch('/api/org/remove', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authSession.access_token}`,
+        },
         body: JSON.stringify({
           memberId,
           orgId: org.id,
-          userId: session?.user?.id
         })
       });
       const data = await res.json();
