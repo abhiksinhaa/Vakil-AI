@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { resourceLanguages } from '@/lib/resources';
+import { resourceLanguages } from '@/lib/resourceConstants';
 
 export default function LanguageSelector({
   slug,
