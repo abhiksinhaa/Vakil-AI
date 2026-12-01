@@ -101,9 +101,10 @@ export default function UploadDocument() {
 
     try {
       const {
-        data: { user },
+        data: { session: authSession },
         error: userError,
-      } = await supabase.auth.getUser();
+      } = await supabase.auth.getSession();
+      const user = authSession?.user;
 
       console.log('Authenticated user:', user?.id);
       if (userError) console.error('Auth error:', userError);
@@ -112,50 +113,26 @@ export default function UploadDocument() {
         throw new Error(userError?.message || 'Please log in to upload documents.');
       }
 
-      // 1. Upload to Supabase Storage
-      const fileExt = file.name.split('.').pop();
-      const uniqueId = crypto.randomUUID();
-      const filePath = `${user.id}/${uniqueId}.${fileExt}`;
-
       setUploadProgress(40);
-      
-      const { error: uploadError } = await supabase.storage
-        .from('documents')
-        .upload(filePath, file);
-
-      if (uploadError) {
-        console.error('Storage upload error:', uploadError);
-        throw new Error(uploadError.message);
-      }
-
-      setUploadProgress(70);
       setUploadState('processing');
 
-      // 2. Insert record into drafts table as '_TMP_UPLOAD_'
-      const payload = {
-        user_id: user.id,
-        draft_type: '_TMP_UPLOAD_',
-        party1_name: file.name, // original filename
-        party2_name: formatBytes(file.size), // formatted size
-        situation: file.type, // mime type
-        amount: filePath, // storage path
-        generated_draft: '', // To be filled later or processed on the fly
-        created_at: new Date().toISOString(),
-      };
-
-      const { data, error: dbError } = await supabase
-        .from('drafts')
-        .insert(payload)
-        .select()
-        .single();
-
-      if (dbError) throw new Error('Failed to register uploaded document.');
+      const form = new FormData();
+      form.append('file', file);
+      const response = await fetch('/api/document-upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${authSession?.access_token ?? ''}` },
+        body: form,
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(typeof data.error === 'string' ? data.error : data.error?.message || 'Upload failed.');
+      }
 
       setUploadProgress(100);
       
       // 3. Navigate to Document Workspace
       setTimeout(() => {
-        router.push(`/workspace/${data.id}`);
+        router.push(`/workspace/${data.draftId}`);
       }, 500);
 
     } catch (err: any) {
