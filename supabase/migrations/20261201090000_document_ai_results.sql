@@ -12,12 +12,32 @@ create index if not exists document_ai_results_draft_created_idx
 
 alter table public.document_ai_results enable row level security;
 
-create policy "Users can read their document AI results"
-  on public.document_ai_results
-  for select
-  using (auth.uid() = user_id);
+do $migration$
+begin
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'document_ai_results'
+      and policyname = 'Users can read their document AI results'
+  ) then
+    execute 'create policy "Users can read their document AI results"
+      on public.document_ai_results
+      for select
+      using (auth.uid() = user_id)';
+  end if;
 
-create policy "Users can insert their document AI results"
-  on public.document_ai_results
-  for insert
-  with check (auth.uid() = user_id);
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'document_ai_results'
+      and policyname = 'Users can insert their document AI results'
+  ) then
+    execute 'create policy "Users can insert their document AI results"
+      on public.document_ai_results
+      for insert
+      with check (auth.uid() = user_id)';
+  end if;
+end
+$migration$;

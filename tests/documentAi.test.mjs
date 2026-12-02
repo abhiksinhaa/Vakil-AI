@@ -21,14 +21,23 @@ const {
   sanitizePlainText,
   parseJsonObject,
   applyTargetedPatches,
+  prepareExtractedPdfText,
+  UNREADABLE_PDF_ERROR,
 } = await import('../src/lib/documentAi.ts');
 const { documentAiHourlyLimit, documentAiDailyLimit } = await import('../src/lib/documentAiConfig.ts');
 const { currentUtcWindows, checkDocumentAiRateLimit } = await import('../src/lib/documentAiRateLimit.ts');
+const { MAX_DOCUMENT_UPLOAD_BYTES, DOCUMENT_UPLOAD_SIZE_ERROR } = await import('../src/lib/documentUploadConfig.ts');
 
 test('sanitizer removes markdown symbols without damaging legal text', () => {
   assert.equal(sanitizePlainText('**Clause 12** and __Section 3.2__'), 'Clause 12 and Section 3.2');
   assert.equal(sanitizePlainText('- Keep ₹50,000 and [DATE TO BE CONFIRMED]'), 'Keep ₹50,000 and [DATE TO BE CONFIRMED]');
   assert.equal(sanitizePlainText('`Section 44A`'), 'Section 44A');
+});
+
+test('page-marker-only extraction is rejected as unreadable', () => {
+  const result = prepareExtractedPdfText('-- 1 of 1 --\n-- 2 of 2 --');
+  assert.equal(result.text, '');
+  assert.equal(result.error, UNREADABLE_PDF_ERROR);
 });
 
 test('JSON parser sanitizes every nested string', () => {
@@ -77,6 +86,11 @@ test('document AI limits default to 20 per hour and 100 per day', () => {
   if (previousDay !== undefined) process.env.DOCUMENT_AI_DAY_LIMIT = previousDay;
 });
 
+test('document upload size has a shared 4 MB limit and message', () => {
+  assert.equal(MAX_DOCUMENT_UPLOAD_BYTES, 4 * 1024 * 1024);
+  assert.equal(DOCUMENT_UPLOAD_SIZE_ERROR, 'PDF must be under 4 MB for now');
+});
+
 test('UTC rate-limit windows align to hour and day boundaries', () => {
   const windows = currentUtcWindows(new Date('2026-12-01T10:28:47.383Z'));
   assert.equal(windows.hourStart, '2026-12-01T10:00:00.000Z');
@@ -91,27 +105,49 @@ test('missing rate-limit RPC fails open', async () => {
 });
 
 test('real external PDF parser samples', async (t) => {
-  const sampleDir = 'C:\\temp\\samples';
-  const names = ['english.pdf', 'hindi.pdf', 'bengali.pdf', 'table.pdf', 'scanned.pdf'];
+  const sampleDir = process.env.SAMPLE_PDF_DIR || 'D:\\sample';
+  const samples = [
+    { file: 'IN THE GAUHATI HIGH COURT AT GUWAHATI.pdf', label: 'English' },
+    { file: 'Name.pdf', label: 'Possible table' },
+    { file: 'scanned.pdf', label: 'Scanned' },
+    { file: 'मैं.pdf', label: 'Hindi', expectedScript: /[\u0900-\u097F]/ },
+    { file: 'আমি.pdf', label: 'Bengali', expectedScript: /[\u0980-\u09FF]/ },
+  ];
   if (!fs.existsSync(sampleDir)) {
-    t.skip('C:\\temp\\samples is not present');
+    t.skip(`${sampleDir} is not present`);
     return;
   }
 
   const { PDFParse } = await import('pdf-parse');
-  for (const name of names) {
-    const filePath = `${sampleDir}\\${name}`;
+  for (const sample of samples) {
+    const filePath = `${sampleDir}\\${sample.file}`;
     if (!fs.existsSync(filePath)) {
-      t.diagnostic(`${name}: not provided`);
+      t.diagnostic(`${sample.file} (${sample.label}): not provided`);
       continue;
     }
     const parser = new PDFParse({ data: fs.readFileSync(filePath) });
     try {
       const info = await parser.getInfo();
       const text = await parser.getText();
-      t.diagnostic(`${name}: ${info.total} page(s), ${text.text.length} extracted character(s), readable=${text.text.trim().length > 0}`);
+      const preparedText = prepareExtractedPdfText(text.text);
+      const extracted = preparedText.text;
+      const preview = extracted.slice(0, 300);
+      const isGarbled = extracted.includes('\uFFFD')
+        || Boolean(sample.expectedScript && extracted && !sample.expectedScript.test(extracted));
+      const readability = !extracted
+        ? 'no readable text'
+        : isGarbled
+          ? 'possibly garbled'
+          : 'readable';
+      const userError = preparedText.error || 'none';
+      if (sample.label === 'Scanned') {
+        assert.equal(preparedText.error, UNREADABLE_PDF_ERROR);
+      }
+      t.diagnostic(
+        `${sample.file} (${sample.label}): pages=${info.total}; readability=${readability}; userError=${userError}\nFirst 300 characters:\n${preview || '[empty extraction]'}`,
+      );
     } catch (error) {
-      t.diagnostic(`${name}: extraction failed: ${error?.message || 'Unknown error'}`);
+      t.diagnostic(`${sample.file} (${sample.label}): extraction failed: ${error?.message || 'Unknown error'}`);
     } finally {
       await parser.destroy();
     }

@@ -6,6 +6,7 @@ import Navbar from './Navbar';
 import BottomNav from './BottomNav';
 import { useApp } from '../context/AppContext';
 import { supabase } from '../lib/supabase';
+import { DOCUMENT_UPLOAD_SIZE_ERROR, MAX_DOCUMENT_UPLOAD_BYTES } from '../lib/documentUploadConfig';
 
 // Helper to format bytes
 function formatBytes(bytes: number, decimals = 1) {
@@ -70,8 +71,6 @@ export default function UploadDocument() {
     fetchRecentUploads();
   }, [session?.user?.id]);
 
-  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -84,8 +83,8 @@ export default function UploadDocument() {
     }
 
     // Validate size
-    if (file.size > MAX_FILE_SIZE) {
-      setErrorMessage('File is too large. Maximum supported size is 10 MB.');
+    if (file.size >= MAX_DOCUMENT_UPLOAD_BYTES) {
+      setErrorMessage(DOCUMENT_UPLOAD_SIZE_ERROR);
       setUploadState('error');
       return;
     }
@@ -123,9 +122,12 @@ export default function UploadDocument() {
         headers: { Authorization: `Bearer ${authSession?.access_token ?? ''}` },
         body: form,
       });
-      const data = await response.json();
+      if (response.status === 413) {
+        throw new Error(DOCUMENT_UPLOAD_SIZE_ERROR);
+      }
+      const data = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(typeof data.error === 'string' ? data.error : data.error?.message || 'Upload failed.');
+        throw new Error(typeof data?.error === 'string' ? data.error : data?.error?.message || 'Upload failed.');
       }
 
       setUploadProgress(100);
@@ -190,7 +192,7 @@ export default function UploadDocument() {
                 Upload your legal document
               </h3>
               <p className="text-cream/50 text-sm mb-6">
-                PDF supported (Max 10 MB)
+                PDF supported (under 4 MB)
               </p>
 
               <button className="rounded-full bg-card-elevated border border-border px-6 py-2.5 text-sm font-medium text-cream group-hover:border-gold/50 transition-colors">

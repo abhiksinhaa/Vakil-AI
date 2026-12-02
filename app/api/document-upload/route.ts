@@ -5,8 +5,9 @@ export const maxDuration = 60;
 import { createClient } from '@supabase/supabase-js';
 import { PDFParse } from 'pdf-parse';
 import { requireUser } from '../../../src/lib/supabaseAdmin';
+import { prepareExtractedPdfText } from '../../../src/lib/documentAi';
+import { DOCUMENT_UPLOAD_SIZE_ERROR, MAX_DOCUMENT_UPLOAD_BYTES } from '../../../src/lib/documentUploadConfig';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_PAGES = 50;
 
 const supabaseAdmin = createClient(
@@ -25,8 +26,8 @@ export async function POST(req: Request) {
     if (file.type !== 'application/pdf') {
       return Response.json({ error: 'Only PDF documents are supported.' }, { status: 400 });
     }
-    if (file.size > MAX_FILE_SIZE) {
-      return Response.json({ error: 'File exceeds the 10 MB limit.' }, { status: 400 });
+    if (file.size >= MAX_DOCUMENT_UPLOAD_BYTES) {
+      return Response.json({ error: DOCUMENT_UPLOAD_SIZE_ERROR }, { status: 413 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -37,9 +38,10 @@ export async function POST(req: Request) {
         return Response.json({ error: `PDF exceeds the ${MAX_PAGES}-page limit.` }, { status: 400 });
       }
       const text = await parser.getText();
-      if (!text.text.trim()) {
+      const preparedText = prepareExtractedPdfText(text.text);
+      if (preparedText.error) {
         return Response.json(
-          { error: 'This PDF appears to be scanned or image-only. Text extraction requires OCR.' },
+          { error: preparedText.error },
           { status: 422 },
         );
       }

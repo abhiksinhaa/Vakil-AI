@@ -33,6 +33,7 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
   const [fixLoading, setFixLoading] = useState(false);
   const [fixResult, setFixResult] = useState<any>(null);
   const [selectedIssueIds, setSelectedIssueIds] = useState<string[]>([]);
+  const [showIndicTextNotice, setShowIndicTextNotice] = useState(false);
 
   // Chat State
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -128,6 +129,7 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
         throw new Error(message);
       }
       
+      setShowIndicTextNotice(Boolean(data.containsIndicText));
       setAiResult(data.result);
       
     } catch (err: any) {
@@ -167,6 +169,7 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Chat failed');
       
+      setShowIndicTextNotice(Boolean(data.containsIndicText));
       setChatMessages(prev => [...prev, {
         role: 'assistant',
         content: typeof data.result === 'object' ? data.result.answer : data.result,
@@ -203,6 +206,7 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : data.error?.message || 'Fix failed.');
+      setShowIndicTextNotice(Boolean(data.containsIndicText));
       setFixResult(data.result);
     } catch (err: any) {
       setFixResult({ error: err.message });
@@ -515,16 +519,23 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
                         <span className="text-cream/50 text-sm animate-pulse">Analyzing document...</span>
                       </div>
                     ) : (
-                      <div className="prose prose-invert prose-sm max-w-none prose-p:text-cream/90 prose-headings:text-cream prose-strong:text-gold prose-ul:text-cream/80">
-                        {typeof aiResult === 'string'
-                          ? <p className="text-red-300 text-sm">{aiResult}</p>
-                          : renderAIResult()}
-                        {aiAction === 'risks' && (
-                          <div className="mt-6 p-4 rounded-xl bg-red-500/5 border border-red-500/20 text-xs text-cream/50">
-                            <strong>Disclaimer:</strong> This is an AI-generated analysis of potential issues. It does not constitute definitive legal advice. Please review carefully.
-                          </div>
+                      <>
+                        {showIndicTextNotice && (
+                          <p className="mb-4 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs text-cream/60">
+                            Text extracted from Hindi or Bengali PDFs may show spacing issues. Please review carefully.
+                          </p>
                         )}
-                      </div>
+                        <div className="prose prose-invert prose-sm max-w-none prose-p:text-cream/90 prose-headings:text-cream prose-strong:text-gold prose-ul:text-cream/80">
+                          {typeof aiResult === 'string'
+                            ? <p className="text-red-300 text-sm">{aiResult}</p>
+                            : renderAIResult()}
+                          {aiAction === 'risks' && (
+                            <div className="mt-6 p-4 rounded-xl bg-red-500/5 border border-red-500/20 text-xs text-cream/50">
+                              <strong>Disclaimer:</strong> This is an AI-generated analysis of potential issues. It does not constitute definitive legal advice. Please review carefully.
+                            </div>
+                          )}
+                        </div>
+                      </>
                     )}
                   </div>
                 )}
@@ -667,6 +678,11 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
             
             {/* Chat Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-card">
+              {showIndicTextNotice && (
+                <p className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs text-cream/60">
+                  Text extracted from Hindi or Bengali PDFs may show spacing issues. Please review carefully.
+                </p>
+              )}
               {chatMessages.length === 0 && (
                 <div className="text-center mt-10 text-cream/40 text-sm px-6">
                   <svg className="w-12 h-12 mx-auto mb-4 opacity-30 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>

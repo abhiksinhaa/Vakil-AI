@@ -1,6 +1,19 @@
 import { stripMarkdown } from './stripMarkdown';
+import { MIN_EXTRACTED_DOCUMENT_CHARACTERS } from './documentAiConfig';
 
 export const DISCLAIMER = 'Drafting assistant. Advocate review required.';
+export const UNREADABLE_PDF_ERROR =
+  'This PDF contains no readable text. Scanned or image-only PDFs require OCR.';
+
+export function prepareExtractedPdfText(rawText: string): { text: string; error: string | null } {
+  const text = String(rawText ?? '')
+    .replace(/^\s*--\s*\d+\s+of\s+\d+\s*--\s*$/gm, '')
+    .trim();
+  const realCharacterCount = text.replace(/\s/g, '').length;
+  return realCharacterCount < MIN_EXTRACTED_DOCUMENT_CHARACTERS
+    ? { text: '', error: UNREADABLE_PDF_ERROR }
+    : { text, error: null };
+}
 
 export function sanitizePlainText(value: unknown): string {
   if (typeof value !== 'string') return '';

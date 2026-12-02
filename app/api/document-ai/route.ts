@@ -5,12 +5,12 @@ export const maxDuration = 60;
 import { createClient } from '@supabase/supabase-js';
 import { PDFParse } from 'pdf-parse';
 import { requireUser } from '../../../src/lib/supabaseAdmin';
-import { DISCLAIMER, applyTargetedPatches, parseJsonObject, sanitizeStrings } from '../../../src/lib/documentAi';
+import { DISCLAIMER, UNREADABLE_PDF_ERROR, applyTargetedPatches, parseJsonObject, prepareExtractedPdfText, sanitizeStrings } from '../../../src/lib/documentAi';
 import { DOCUMENT_AI_MODEL, documentAiHourlyLimit, documentAiDailyLimit } from '../../../src/lib/documentAiConfig';
 import { checkDocumentAiRateLimit } from '../../../src/lib/documentAiRateLimit';
+import { DOCUMENT_UPLOAD_SIZE_ERROR, MAX_DOCUMENT_UPLOAD_BYTES } from '../../../src/lib/documentUploadConfig';
 
 const DEFAULT_MODEL = DOCUMENT_AI_MODEL;
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_PAGES = 50;
 
 const supabaseAdmin = createClient(
@@ -80,8 +80,11 @@ export async function POST(req: Request) {
 
     const buffer = Buffer.from(await fileData.arrayBuffer());
     const mimeType = draft.situation || 'application/pdf';
-    if (mimeType !== 'application/pdf' || buffer.length > MAX_FILE_SIZE) {
-      return Response.json({ error: 'Invalid PDF or file exceeds 10 MB.' }, { status: 400 });
+    if (mimeType !== 'application/pdf') {
+      return Response.json({ error: 'Invalid PDF.' }, { status: 400 });
+    }
+    if (buffer.length >= MAX_DOCUMENT_UPLOAD_BYTES) {
+      return Response.json({ error: DOCUMENT_UPLOAD_SIZE_ERROR }, { status: 413 });
     }
 
     const parser = new PDFParse({ data: buffer });
@@ -92,10 +95,14 @@ export async function POST(req: Request) {
         return Response.json({ error: `PDF exceeds the ${MAX_PAGES}-page limit.` }, { status: 400 });
       }
       const textResult = await parser.getText();
-      extractedText = textResult.text.trim();
+      const preparedText = prepareExtractedPdfText(textResult.text);
+      if (preparedText.error) {
+        return Response.json({ error: preparedText.error }, { status: 422 });
+      }
+      extractedText = preparedText.text;
     } catch {
       return Response.json(
-        { error: 'This PDF contains no readable text. Scanned or image-only PDFs require OCR.' },
+        { error: UNREADABLE_PDF_ERROR },
         { status: 422 },
       );
     } finally {
@@ -104,7 +111,7 @@ export async function POST(req: Request) {
 
     if (!extractedText) {
       return Response.json(
-        { error: 'This PDF contains no readable text. Scanned or image-only PDFs require OCR.' },
+        { error: UNREADABLE_PDF_ERROR },
         { status: 422 },
       );
     }
@@ -121,11 +128,14 @@ export async function POST(req: Request) {
           skipped: applied.skipped,
           disclaimer: DISCLAIMER,
         }),
+        containsIndicText: /[\u0900-\u097F\u0980-\u09FF]/.test(extractedText),
       });
     }
 
     const plainTextRule =
       'Plain text only. Never use markdown symbols, asterisks, hash headings, backticks, markdown tables, emojis, or dash bullets inside strings. Use short clear sentences in simple English.';
+    const extractionSpacingRule =
+      'Ignore spacing, character-segmentation and line-break artifacts caused by PDF text extraction. Do not report them as mistakes.';
     let systemInstruction = '';
     let responseSchema: Record<string, unknown>;
 
@@ -150,7 +160,7 @@ export async function POST(req: Request) {
         required: ['document_type', 'parties', 'obligations', 'key_information', 'disclaimer'],
       };
     } else if (actionType === 'risks' || actionType === 'find_mistakes') {
-      systemInstruction = `Find issues only in the extracted document text. Copy exact original text. Never invent facts, party names, dates, amounts, section numbers or citations. ${plainTextRule}`;
+      systemInstruction = `Find issues only in the extracted document text. Copy exact original text. Never invent facts, party names, dates, amounts, section numbers or citations. ${actionType === 'find_mistakes' ? extractionSpacingRule : ''} ${plainTextRule}`;
       responseSchema = {
         type: 'object',
         properties: {
@@ -177,7 +187,7 @@ export async function POST(req: Request) {
         required: ['key_information', 'disclaimer'],
       };
     } else if (actionType === 'chat') {
-      systemInstruction = `Answer ONLY from the extracted document text. If the answer is absent, say so. ${plainTextRule}`;
+      systemInstruction = `Answer ONLY from the extracted document text. If the answer is absent, say so. ${extractionSpacingRule} ${plainTextRule}`;
       responseSchema = {
         type: 'object',
         properties: { answer: { type: 'string' }, disclaimer: { type: 'string' } },
@@ -216,7 +226,10 @@ export async function POST(req: Request) {
         try {
           const parsed = parseJsonObject(aiText);
           parsed.disclaimer = DISCLAIMER;
-          return Response.json({ result: parsed }, { status: 200 });
+          return Response.json({
+            result: parsed,
+            containsIndicText: /[\u0900-\u097F\u0980-\u09FF]/.test(extractedText),
+          }, { status: 200 });
         } catch {
           // Retry once below.
         }
