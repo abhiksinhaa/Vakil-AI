@@ -115,7 +115,8 @@ test('Phase A migration locks pooled reservations, enforces expiry, and closes p
   assert.match(migration, /v_used_count >= 500/);
   assert.match(migration, /plan_started_at \+ pg_catalog\.make_interval\(months => v_month_offset\)/);
   assert.match(migration, /period_start,\s+expires_at\s+\)\s+VALUES\s+\(\s+p_org_id,\s+p_user_id,\s+p_request_id,\s+v_period_start/s);
-  assert.match(migration, /REVOKE INSERT, UPDATE, DELETE\s+ON TABLE public\.profiles, public\.subscriptions, public\.organizations,/);
+  assert.match(migration, /REVOKE INSERT, DELETE\s+ON TABLE public\.profiles\s+FROM PUBLIC, anon, authenticated/);
+  assert.match(migration, /REVOKE INSERT, UPDATE, DELETE\s+ON TABLE public\.subscriptions, public\.organizations,/);
   assert.match(migration, /REVOKE TRUNCATE, REFERENCES, TRIGGER/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.reserve_firm_draft\(uuid, uuid, uuid\) TO service_role/);
 });

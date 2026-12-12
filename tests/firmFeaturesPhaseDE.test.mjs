@@ -332,6 +332,7 @@ test('private Firm PDFs require active creator membership and stream without sig
   assert.match(handler, /db\.storage\.from\('documents'\)\.download\(storagePath\)/);
   assert.match(migration, /SET public = false/);
   assert.match(migration, /FOR SELECT TO anon, authenticated\s+USING \(bucket_id <> 'documents'\)/);
+  assert.doesNotMatch(migration, /ALTER TABLE storage\.objects ENABLE ROW LEVEL SECURITY/);
 });
 
 test('Firm admin dashboard lists records, creator labels, counts, and PDF actions', () => {

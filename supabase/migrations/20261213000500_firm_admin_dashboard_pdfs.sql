@@ -57,7 +57,6 @@ BEGIN
 END
 $$;
 
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Block direct document downloads" ON storage.objects;
 CREATE POLICY "Block direct document downloads"
   ON storage.objects AS RESTRICTIVE

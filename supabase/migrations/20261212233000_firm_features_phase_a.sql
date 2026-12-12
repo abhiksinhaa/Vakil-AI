@@ -436,8 +436,12 @@ REVOKE TRUNCATE, REFERENCES, TRIGGER
   ON ALL TABLES IN SCHEMA public
   FROM anon, authenticated;
 
+REVOKE INSERT, DELETE
+  ON TABLE public.profiles
+  FROM PUBLIC, anon, authenticated;
+
 REVOKE INSERT, UPDATE, DELETE
-  ON TABLE public.profiles, public.subscriptions, public.organizations,
+  ON TABLE public.subscriptions, public.organizations,
            public.organization_members, public.draft_usage, public.payments,
            public.firm_draft_reservations
   FROM PUBLIC, anon, authenticated;
