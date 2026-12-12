@@ -325,20 +325,29 @@ export async function fetchReferralStats() {
   const user = await getCurrentUser();
   if (!user) return { count: 0, rewardsEarned: 0, referralsUntilReward: 5 };
 
-  const { count, error } = await supabase
-    .from('referrals')
-    .select('id', { count: 'exact', head: true })
-    .eq('referrer_id', user.id)
-    .eq('status', 'completed');
-  if (error) {
-    console.error('fetchReferralStats failed', error);
+  const [verified, allCompleted] = await Promise.all([
+    supabase
+      .from('referrals')
+      .select('id', { count: 'exact', head: true })
+      .eq('referrer_id', user.id)
+      .eq('status', 'completed')
+      .not('completed_payment_id', 'is', null),
+    supabase
+      .from('referrals')
+      .select('id', { count: 'exact', head: true })
+      .eq('referrer_id', user.id)
+      .eq('status', 'completed'),
+  ]);
+  if (verified.error || allCompleted.error) {
+    console.error('fetchReferralStats failed', verified.error ?? allCompleted.error);
     return { count: 0, rewardsEarned: 0, referralsUntilReward: 5 };
   }
 
-  const total = count ?? 0;
-  const rewardsEarned = Math.floor(total / 5) * 2;
-  const nextRewardAt = 5 - (total % 5);
-  return { count: total, rewardsEarned, referralsUntilReward: nextRewardAt };
+  const verifiedCount = verified.count ?? 0;
+  const existingRewardCount = allCompleted.count ?? 0;
+  const rewardsEarned = Math.floor(existingRewardCount / 5) * 2;
+  const nextRewardAt = 5 - (verifiedCount % 5);
+  return { count: verifiedCount, rewardsEarned, referralsUntilReward: nextRewardAt };
 }
 
 export function getReferralLink(referralCode: string) {

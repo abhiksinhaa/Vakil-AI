@@ -2,6 +2,7 @@ import crypto from 'crypto'
 import { NextResponse } from 'next/server'
 import { adminDb, requireUser } from '../../../../src/lib/supabaseAdmin'
 import { fetchRazorpayOrder } from '../../../../src/lib/razorpayServer'
+import { grantReferralRewardsForPayment } from '@/lib/referralRewards'
 import {
   FIRM_SEAT_CONFIG,
   LEGACY_PLAN_CONFIG,
@@ -70,6 +71,7 @@ export async function POST(req: Request) {
       if (existingPayment.user_id !== authenticatedUser.id || existingPayment.plan !== plan) {
         return NextResponse.json({ success: false, error: 'Payment is already associated with another user or plan' }, { status: 409 })
       }
+      await grantReferralRewardsForPayment(supabaseAdmin, razorpay_payment_id)
       return NextResponse.json({ success: true, alreadyProcessed: true })
     }
 
@@ -186,12 +188,14 @@ export async function POST(req: Request) {
         .eq('razorpay_payment_id', razorpay_payment_id)
         .maybeSingle()
       if (savedPayment?.user_id === authenticatedUser.id && savedPayment.plan === plan) {
+        await grantReferralRewardsForPayment(supabaseAdmin, razorpay_payment_id)
         return NextResponse.json({ success: true, alreadyProcessed: true })
       }
     }
     throw paymentError
   }
 
+  await grantReferralRewardsForPayment(supabaseAdmin, razorpay_payment_id)
   console.log('Payment saved for user:', authenticatedUser.id)
   return NextResponse.json({ success: true })
   } catch (error) {

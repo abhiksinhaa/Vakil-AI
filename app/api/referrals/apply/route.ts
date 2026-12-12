@@ -1,99 +1,17 @@
-import { adminDb, requireUser } from '@/lib/supabaseAdmin';
-import { buildSubscriptionPayload } from '@/lib/subscription';
+import { handleApplyReferral } from '@/lib/referralSecurityHandlers';
+import { adminAuth, adminDb, requireUser } from '@/lib/supabaseAdmin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Mirrors the old referral reward flow: 2 Pro months per 5 completed referrals. */
-async function grantReferralRewards(referrerId: string) {
-  const db = adminDb();
-  const { count, error: countError } = await db
-    .from('referrals')
-    .select('id', { count: 'exact', head: true })
-    .eq('referrer_id', referrerId)
-    .eq('status', 'completed');
-
-  if (countError) {
-    console.error('grantReferralRewards count failed', countError);
-    return;
-  }
-
-  const total = count ?? 0;
-  if (total >= 5) {
-    const { error: upsertError } = await db.from('subscriptions').upsert(
-      buildSubscriptionPayload({ id: referrerId, plan: 'basic' }),
-      { onConflict: 'id' }
-    );
-
-    if (upsertError) {
-      console.error('grantReferralRewards update failed', upsertError);
-    }
-  }
-}
-
 export async function POST(req: Request) {
-  let decoded;
-  try {
-    decoded = await requireUser(req);
-  } catch {
-    return Response.json({ applied: false, error: 'Not authenticated' }, { status: 401 });
-  }
-
-  const uid = decoded.id;
-  const { referralCode } = await req.json().catch(() => ({ referralCode: '' }));
-  if (!referralCode) return Response.json({ applied: false }, { status: 400 });
-
-  const db = adminDb();
-  const code = String(referralCode).trim().toUpperCase();
-  const { data: referrer, error: referrerError } = await db
-    .from('profiles')
-    .select('id')
-    .eq('referral_code', code)
-    .maybeSingle();
-
-  if (referrerError || !referrer?.id) {
-    return Response.json({ applied: false });
-  }
-
-  const referrerId = String(referrer.id);
-  if (referrerId === uid) return Response.json({ applied: false });
-
-  const { data: existingReferral, error: referralError } = await db
-    .from('referrals')
-    .select('id')
-    .eq('referred_user_id', uid)
-    .maybeSingle();
-
-  if (referralError) {
-    console.error('Referral lookup failed', referralError);
-    return Response.json({ applied: false });
-  }
-
-  if (existingReferral) return Response.json({ applied: false });
-
-  const { error: insertError } = await db.from('referrals').insert([
-    {
-      referrer_id: referrerId,
-      referred_user_id: uid,
-      status: 'completed',
-      created_at: new Date().toISOString(),
+  return handleApplyReferral(req, {
+    requireUser,
+    adminDb,
+    getUserEmail: async (userId) => {
+      const { data, error } = await adminAuth().admin.getUserById(userId);
+      if (error) throw error;
+      return data.user?.email ?? null;
     },
-  ]);
-  if (insertError) {
-    console.error('Referral insert failed', insertError);
-    return Response.json({ applied: false }, { status: 500 });
-  }
-
-  const { error: profileError } = await db
-    .from('profiles')
-    .update({ referred_by: referrerId })
-    .eq('id', uid);
-
-  if (profileError) {
-    console.error('Profile update failed', profileError);
-  }
-
-  await grantReferralRewards(referrerId);
-
-  return Response.json({ applied: true });
+  });
 }

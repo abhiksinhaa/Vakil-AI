@@ -2,12 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import Navbar from './Navbar';
 import { useApp } from '../context/AppContext';
 import { fetchReferralStats } from '../lib/userAccount';
+import { isFirmReferralRestricted } from '../lib/referralEligibility';
 
 export default function ReferAndEarn() {
-  const { session } = useApp();
+  const router = useRouter();
+  const { session, profile, accountLoading } = useApp();
+  const referralRestricted = isFirmReferralRestricted(profile, session?.user?.id);
   const [stats, setStats] = useState({ count: 0, rewardsEarned: 0, referralsUntilReward: 5 });
   const [referralLink, setReferralLink] = useState('');
   const [loading, setLoading] = useState(true);
@@ -15,7 +19,11 @@ export default function ReferAndEarn() {
 
   useEffect(() => {
     async function loadData() {
-      if (!session?.user) return;
+      if (referralRestricted) {
+        router.replace('/dashboard');
+        return;
+      }
+      if (!session?.user || accountLoading || !profile) return;
       try {
         const code = session.user.id.substring(0, 8);
         setReferralLink(code);
@@ -28,7 +36,9 @@ export default function ReferAndEarn() {
       }
     }
     loadData();
-  }, [session]);
+  }, [session, profile, accountLoading, referralRestricted, router]);
+
+  if (referralRestricted) return null;
 
   const handleCopy = () => {
     if (!referralLink) return;
@@ -64,7 +74,7 @@ export default function ReferAndEarn() {
 
         <section className="card space-y-4 mb-6 border-gold/30 bg-gradient-to-br from-navy to-gold/5">
           <p className="text-lg text-cream font-medium">
-            Refer 5 friends and get 2 months Premium free!
+            A referral counts only when your friend buys a Basic or Pro plan.
           </p>
         </section>
 

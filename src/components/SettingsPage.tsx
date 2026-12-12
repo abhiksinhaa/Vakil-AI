@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../lib/supabase';
 import { useApp } from '../context/AppContext';
+import { isFirmReferralRestricted } from '../lib/referralEligibility';
 import {
   fetchReferralStats,
   getReferralLink,
@@ -208,8 +209,10 @@ export default function SettingsPage() {
     };
 
     loadSavedProfile();
-    fetchReferralStats().then(setReferralStats).catch(() => {});
-  }, [session?.user?.id, theme, fontSize]);
+    if (profile && !isFirmReferralRestricted(profile, session?.user?.id)) {
+      fetchReferralStats().then(setReferralStats).catch(() => {});
+    }
+  }, [session?.user?.id, theme, fontSize, profile]);
 
   useEffect(() => {
     if (saveMessage) {
@@ -799,6 +802,7 @@ export default function SettingsPage() {
           </div>
 
           <aside className="space-y-6">
+            {profile && !isFirmReferralRestricted(profile, session?.user?.id) ? (
             <div className="card border border-border bg-navy/80 p-6">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -826,6 +830,7 @@ export default function SettingsPage() {
                 ) : null}
               </div>
             </div>
+            ) : null}
 
             <div className="card border border-border bg-navy/80 p-6">
               <div className="flex items-center justify-between gap-3">
