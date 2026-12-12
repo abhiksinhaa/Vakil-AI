@@ -332,17 +332,12 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
                         <span className="text-sm font-medium text-cream/65">/{billingCycle === 'annual' ? 'year' : 'month'}</span>
                       </p>
                       {billingCycle === 'annual' ? (
-                        <>
-                          {/* TEMP TEST PRICE: hide invalid Firm annual comparisons while monthly is cheaper. */}
-                          {plan.key !== 'firm' || plan.monthlyAmount * 12 >= plan.annualAmount ? (
-                            <div className="mt-2 space-y-1 text-sm text-cream/70">
-                              <p>{formatRupees(Math.round(plan.annualAmount / 12))}/month effective</p>
-                              <p className="font-semibold text-emerald-300">
-                                Save {annualSavingsPercent(plan.monthlyAmount, plan.annualAmount)}% vs monthly
-                              </p>
-                            </div>
-                          ) : null}
-                        </>
+                        <div className="mt-2 space-y-1 text-sm text-cream/70">
+                          <p>{formatRupees(Math.round(plan.annualAmount / 12))}/month effective</p>
+                          <p className="font-semibold text-emerald-300">
+                            Save {annualSavingsPercent(plan.monthlyAmount, plan.annualAmount)}% vs monthly
+                          </p>
+                        </div>
                       ) : null}
                     </div>
                   )}
