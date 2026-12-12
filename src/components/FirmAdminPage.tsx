@@ -31,6 +31,9 @@ export default function FirmAdminPage() {
   const [org, setOrg] = useState<Organization | null>(null);
   const [members, setMembers] = useState<OrgMember[]>([]);
   const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteUrl, setInviteUrl] = useState('');
+  const [inviteFeedback, setInviteFeedback] = useState('');
+  const [copyFeedback, setCopyFeedback] = useState('');
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -96,6 +99,9 @@ export default function FirmAdminPage() {
     if (!inviteEmail || !org) return;
 
     setActionLoading(true);
+    setInviteFeedback('');
+    setInviteUrl('');
+    setCopyFeedback('');
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
@@ -118,17 +124,34 @@ export default function FirmAdminPage() {
       
       setInviteEmail('');
       await fetchOrgData();
-      alert('Invitation sent successfully!');
+      setInviteUrl(data.inviteUrl || `${window.location.origin}/login`);
+      setInviteFeedback(data.emailSent
+        ? 'Invitation email sent. The invitee must sign in with the invited email and accept.'
+        : data.emailStatus === 'failed'
+          ? 'The invitation was created, but email delivery failed. Copy this sign-in link and send it to the invitee.'
+          : 'The invitation was created, but email is not configured. Copy this sign-in link and send it to the invitee.');
     } catch (err: any) {
-      alert(err.message || 'Failed to invite member');
+      setInviteFeedback(err.message || 'Failed to invite member');
     } finally {
       setActionLoading(false);
     }
   };
 
+  const copyInviteLink = async () => {
+    if (!inviteUrl) return;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopyFeedback('Sign-in link copied.');
+    } catch {
+      setCopyFeedback('Copy the sign-in link from the field above.');
+    }
+  };
+
   const handleRemove = async (memberId: string) => {
     if (!org) return;
-    if (!confirm('Are you sure you want to remove this member?')) return;
+    const member = members.find((item) => item.id === memberId);
+    const isPendingInvite = member?.status === 'invited';
+    if (!confirm(isPendingInvite ? 'Cancel this pending invitation?' : 'Remove this Firm member?')) return;
 
     setActionLoading(true);
     try {
@@ -199,7 +222,9 @@ export default function FirmAdminPage() {
     );
   }
 
-  const seatsUsed = members.length;
+  const ownerIsListed = members.some((member) => member.user_id === org.owner_id && member.status === 'active');
+  const seatsUsed = Math.max(1, members.length + (ownerIsListed ? 0 : 1));
+  const seatLimit = Math.max(3, org.seats_total || 3);
 
   return (
     <div className="min-h-screen bg-[#020b14] flex flex-col relative">
@@ -222,8 +247,11 @@ export default function FirmAdminPage() {
             <h3 className="text-lg font-semibold text-gold mb-2">Team Seats</h3>
             <div className="flex items-end gap-2">
               <span className="text-4xl font-bold text-cream">{seatsUsed}</span>
-              <span className="text-cream/50 mb-1">/ {org.seats_total} used</span>
+              <span className="text-cream/50 mb-1">/ {seatLimit} used</span>
             </div>
+            <p className="mt-2 text-sm text-cream/60">
+              3 seats are included (owner + 2 members){seatLimit > 3 ? '; paid extra seats are also active.' : '.'}
+            </p>
             <button 
               onClick={handleBuySeat} 
               disabled={actionLoading}
@@ -247,13 +275,23 @@ export default function FirmAdminPage() {
             />
             <button 
               type="submit" 
-              disabled={actionLoading || seatsUsed >= org.seats_total}
+              disabled={actionLoading || seatsUsed >= seatLimit}
               className="btn-primary flex items-center gap-2"
             >
               <Mail className="w-4 h-4" /> Send Invite
             </button>
           </form>
-          {seatsUsed >= org.seats_total && (
+          {inviteFeedback && <p role="status" className="text-sm text-cream/80 mt-3">{inviteFeedback}</p>}
+          {!actionLoading && inviteUrl && (
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <input aria-label="Invitee sign-in link" type="url" readOnly value={inviteUrl} className="flex-1" />
+              <button type="button" onClick={copyInviteLink} className="rounded-lg border border-gold/40 px-4 py-2 text-sm text-gold hover:bg-gold/10">
+                Copy link
+              </button>
+            </div>
+          )}
+          {copyFeedback && <p role="status" className="text-sm text-cream/60 mt-2">{copyFeedback}</p>}
+          {seatsUsed >= seatLimit && (
             <p className="text-red-400 text-sm mt-2">You have reached your seat limit. Please buy an extra seat to invite more members.</p>
           )}
         </div>
@@ -290,9 +328,11 @@ export default function FirmAdminPage() {
                           onClick={() => handleRemove(member.id)}
                           disabled={actionLoading}
                           className="p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors"
-                          title="Remove Member"
+                          title={member.status === 'invited' ? 'Cancel Invite' : 'Remove Member'}
+                          aria-label={member.status === 'invited' ? 'Cancel invite' : 'Remove member'}
                         >
                           <Trash2 className="w-4 h-4" />
+                          <span className="ml-1">{member.status === 'invited' ? 'Cancel invite' : 'Remove'}</span>
                         </button>
                       )}
                     </td>

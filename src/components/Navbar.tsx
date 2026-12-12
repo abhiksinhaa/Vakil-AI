@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { useApp } from '../context/AppContext';
 import { isFirmReferralRestricted } from '../lib/referralEligibility';
 import NotificationBell from './NotificationBell';
+import FirmInvitePrompt from './FirmInvitePrompt';
 
 function getUserInitials(session, profile) {
   const name =
@@ -101,6 +102,7 @@ export default function Navbar() {
   }, [pathname]);
 
   return (
+    <>
     <nav className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         {/* Left: Hamburger → Logo */}
@@ -276,5 +278,7 @@ export default function Navbar() {
         </div>
       </div>
     </nav>
+    {session && <FirmInvitePrompt />}
+    </>
   );
 }

@@ -189,7 +189,11 @@ export async function handleOrgInvite(
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const { error: inviteError } = await db.rpc('create_firm_invite', {
+    if (user.email && normalizedEmail === user.email.trim().toLowerCase()) {
+      return Response.json({ error: 'You cannot invite yourself.' }, { status: 400 });
+    }
+
+    const { data: inviteId, error: inviteError } = await db.rpc('create_firm_invite', {
       p_org_id: orgId,
       p_owner_id: user.id,
       p_invited_email: normalizedEmail,
@@ -206,25 +210,41 @@ export async function handleOrgInvite(
     if (inviteError) throw inviteError;
 
     const resendApiKey = process.env.RESEND_API_KEY;
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://draftee.in').replace(/\/+$/, '');
+    const inviteUrl = `${siteUrl}/login`;
+    let emailStatus: 'sent' | 'not_configured' | 'failed' = 'not_configured';
+
     if (resendApiKey) {
-      const fetchFn = deps.fetchImpl ?? fetch;
-      const response = await fetchFn('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resendApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: 'Draftee <drafts@draftee.in>',
-          to: [normalizedEmail],
-          subject: `You've been invited to join ${org.name} on Draftee`,
-          text: `You've been invited to join the firm "${org.name}" on Draftee. Please log in or sign up at https://draftee.in using this email address (${normalizedEmail}) to join the firm.`,
-        }),
-      });
-      if (!response.ok) throw new Error(`Invitation email failed with status ${response.status}`);
+      try {
+        const fetchFn = deps.fetchImpl ?? fetch;
+        const response = await fetchFn('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${resendApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: 'Draftee <drafts@draftee.in>',
+            to: [normalizedEmail],
+            subject: `You've been invited to join ${org.name} on Draftee`,
+            text: `You've been invited to join the firm "${org.name}" on Draftee. Log in or sign up at ${inviteUrl} using this email address (${normalizedEmail}), then accept the invitation. The owner can see Firm records created after you join.`,
+          }),
+        });
+        if (!response.ok) throw new Error(`Invitation email failed with status ${response.status}`);
+        emailStatus = 'sent';
+      } catch (emailError) {
+        emailStatus = 'failed';
+        console.error('[org/invite] Invite created, but email delivery failed.', emailError);
+      }
     }
 
-    return Response.json({ success: true });
+    return Response.json({
+      success: true,
+      inviteId,
+      emailSent: emailStatus === 'sent',
+      emailStatus,
+      inviteUrl,
+    });
   } catch (error) {
     console.error('[org/invite]', error);
     return Response.json({ error: 'Unable to invite member.' }, { status: 500 });
