@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Navbar from './Navbar';
 import DraftPreview from './DraftPreview';
 import FeedbackPopup from './FeedbackPopup';
+import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import FactsTextareaWithMic from './FactsTextareaWithMic';
 import { DraftGenerationError, generateLegalDraft, buildDraftPrompt } from '../lib/claude';
 import { saveDraft } from '../lib/db';
@@ -137,6 +138,7 @@ export default function DraftGenerator() {
   const feedbackTimeoutRef = useRef<number | null>(null);
 
   const isPremium = ['basic', 'pro', 'premium', 'firm'].includes(profile?.plan as string) || profile?.org_id != null;
+  const isFirmAccount = profile?.plan === 'firm' || profile?.org_id != null;
 
   // Feedback popup tracking (separate from rate limiting - uses localStorage)
   const THRESHOLD_KEY = 'draftee_feedback_threshold';
@@ -741,12 +743,18 @@ Situation: ${submissionForm.situation || 'Not provided'}`;
             </div>
 
             <div className="sticky bottom-0 z-[40] bg-navy/95 backdrop-blur-sm pt-2 pb-2 sm:pb-0 mt-4">
+              <FirmDraftUsageNotice
+                enabled={profile?.plan === 'firm' || profile?.org_id != null}
+                className="mb-3 text-center"
+              />
               <p style={{
                 fontSize: '0.85rem', opacity: 0.7,
                 marginBottom: '12px', textAlign: 'center',
                 color: '#e8e0d0'
               }}>
-                {plan === 'free'
+                {isFirmAccount
+                  ? 'Firm pooled draft allowance'
+                  : plan === 'free'
                   ? trialStatus?.active
                     ? `${draftsUsed}/${draftLimit} drafts used today`
                     : `${draftsUsed}/${draftLimit} free drafts used`

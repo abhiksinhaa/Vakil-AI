@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import Navbar from './Navbar';
+import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import PricingPage from './PricingPage';
 import { useApp } from '../context/AppContext';
 import { saveDraft } from '../lib/db';
@@ -275,6 +276,11 @@ export default function DynamicDocumentForm({ definition }: { definition: Dynami
               <ul className="list-disc space-y-1 pl-5">{errors.map((error) => <li key={error}>{error}</li>)}</ul>
             </div>
           )}
+
+          <FirmDraftUsageNotice
+            enabled={profile?.plan === 'firm' || profile?.org_id != null}
+            className="text-center"
+          />
 
           <button
             type="submit"

@@ -15,6 +15,7 @@ import {
 } from '../lib/userAccount';
 import type { Profile } from '../lib/types';
 import Navbar from './Navbar';
+import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import TermsContent from './TermsContent';
 import PrivacyContent from './PrivacyContent';
 import FeedbackModal from './FeedbackModal';
@@ -421,6 +422,7 @@ export default function SettingsPage() {
   const draftLimit = profile?.drafts_limit ?? 30;
   const usedDrafts = profile?.drafts_used ?? subscription?.drafts_used ?? 0;
   const remainingDrafts = Math.max(0, draftLimit - usedDrafts);
+  const isFirmAccount = profile?.plan === 'firm' || profile?.org_id != null;
   const chatUsage = subscription?.chat_count ?? 0;
 
   const usageHistory = useMemo(
@@ -877,14 +879,20 @@ export default function SettingsPage() {
                 <BarChart3 className="h-5 w-5 text-gold" />
               </div>
               <div className="mt-6 space-y-4 text-sm text-cream">
-                <div className="rounded-3xl border border-border bg-navy/60 p-4">
-                  <p className="text-cream/60">Drafts this month</p>
-                  <p className="mt-2 font-medium text-cream">{usedDrafts}</p>
-                </div>
-                <div className="rounded-3xl border border-border bg-navy/60 p-4">
-                  <p className="text-cream/60">Remaining free drafts</p>
-                  <p className="mt-2 font-medium text-cream">{remainingDrafts}</p>
-                </div>
+                {isFirmAccount ? (
+                  <FirmDraftUsageNotice enabled className="rounded-3xl bg-navy/60" />
+                ) : (
+                  <>
+                    <div className="rounded-3xl border border-border bg-navy/60 p-4">
+                      <p className="text-cream/60">Drafts this month</p>
+                      <p className="mt-2 font-medium text-cream">{usedDrafts}</p>
+                    </div>
+                    <div className="rounded-3xl border border-border bg-navy/60 p-4">
+                      <p className="text-cream/60">Remaining free drafts</p>
+                      <p className="mt-2 font-medium text-cream">{remainingDrafts}</p>
+                    </div>
+                  </>
+                )}
                 <div className="rounded-3xl border border-border bg-navy/60 p-4">
                   <p className="text-cream/60">Daily chat allowance</p>
                   <p className="mt-2 font-medium text-cream">{isPro ? 'Unlimited' : `5 max (used ${chatUsage})`}</p>

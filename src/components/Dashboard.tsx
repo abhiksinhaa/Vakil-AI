@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Navbar from './Navbar';
 import LegalInsightsCarousel from './LegalInsightsCarousel';
 import { useApp } from '../context/AppContext';
+import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import { createClient } from '../lib/supabase';
 import type { Matter } from '../lib/types';
 import MatterCard from './MatterCard';
@@ -20,7 +21,7 @@ function getGreetingTime() {
 
 export default function Dashboard() {
   const searchParams = useSearchParams();
-  const { session, refreshAccount } = useApp();
+  const { session, profile, refreshAccount } = useApp();
   
   const [pendingTasksCount, setPendingTasksCount] = useState(0);
   const [hearingsCount, setHearingsCount] = useState(0);
@@ -34,6 +35,8 @@ export default function Dashboard() {
   const [savingNote, setSavingNote] = useState(false);
 
   const [showPaymentSuccess, setShowPaymentSuccess] = useState(false);
+  const [showFirmWelcome, setShowFirmWelcome] = useState(false);
+  const [welcomeDismissError, setWelcomeDismissError] = useState<string | null>(null);
   const paymentSuccess = searchParams.get('payment') === 'success';
 
   const displayName =
@@ -48,6 +51,58 @@ export default function Dashboard() {
     const timer = window.setTimeout(() => setShowPaymentSuccess(false), 5000);
     return () => window.clearTimeout(timer);
   }, [paymentSuccess, refreshAccount]);
+
+  useEffect(() => {
+    if (!session?.user?.id || profile?.plan !== 'firm' || !profile.org_id) return;
+    let active = true;
+
+    const checkWelcomeNotice = async () => {
+      try {
+        const { data: sessionData, error: sessionError } = await createClient().auth.getSession();
+        if (sessionError) throw sessionError;
+        const accessToken = sessionData.session?.access_token;
+        if (!accessToken) return;
+
+        const response = await fetch('/api/firm/welcome', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Unable to load Firm welcome notice.');
+        if (active) setShowFirmWelcome(result.showNotice === true);
+      } catch (error) {
+        console.error('[dashboard] Failed to load Firm welcome notice', error);
+      }
+    };
+
+    checkWelcomeNotice().catch((error) => {
+      console.error('[dashboard] Unexpected Firm welcome notice error', error);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [session?.user?.id, profile?.org_id, profile?.plan]);
+
+  const dismissFirmWelcome = async () => {
+    setShowFirmWelcome(false);
+    setWelcomeDismissError(null);
+    try {
+      const { data: sessionData, error: sessionError } = await createClient().auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error('Authentication required.');
+
+      const response = await fetch('/api/firm/welcome', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to save dismissal.');
+    } catch (error) {
+      console.error('[dashboard] Failed to save Firm welcome dismissal', error);
+      setWelcomeDismissError('Your dismissal could not be saved; the message may appear again.');
+    }
+  };
 
   const loadDashboardData = async () => {
     if (!session?.user?.id) return;
@@ -127,7 +182,7 @@ export default function Dashboard() {
       <Navbar />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        {showPaymentSuccess ? (
+        {showPaymentSuccess && profile?.plan !== 'firm' ? (
           <div className="mb-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-4 text-sm text-emerald-200">
             🎉 Welcome to Premium! Your plan is now active.
           </div>
@@ -142,6 +197,14 @@ export default function Dashboard() {
             Let's get your legal work done.
           </p>
         </header>
+
+        <FirmDraftUsageNotice
+          enabled={profile?.plan === 'firm' || profile?.org_id != null}
+          className="mb-6"
+        />
+        {welcomeDismissError && (
+          <p role="alert" className="mb-6 text-sm text-amber-200">{welcomeDismissError}</p>
+        )}
 
         {/* Stats Cards Row */}
         <div className="flex gap-3 overflow-x-auto pb-4 mb-6 -mx-4 px-4 sm:mx-0 sm:px-0 hide-scrollbar snap-x">
@@ -269,6 +332,35 @@ export default function Dashboard() {
           onClose={() => setShowAddTask(false)} 
           onSuccess={loadDashboardData}
         />
+      )}
+
+      {showFirmWelcome && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="firm-welcome-title"
+            className="relative w-full max-w-lg rounded-2xl border border-gold/50 bg-[#07111f] p-7 text-center shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={dismissFirmWelcome}
+              aria-label="Close welcome message"
+              className="absolute right-4 top-4 rounded-lg px-3 py-1 text-sm text-cream/70 hover:bg-white/10 hover:text-cream"
+            >
+              Close
+            </button>
+            <h2 id="firm-welcome-title" className="font-display text-2xl font-semibold text-gold">
+              Congratulations, you&apos;ve just unlocked the highest version.
+            </h2>
+            <p className="mt-4 text-lg text-cream">
+              You&apos;re in our #1 priority list.
+            </p>
+            <button type="button" onClick={dismissFirmWelcome} className="btn-primary mt-7">
+              Continue
+            </button>
+          </section>
+        </div>
       )}
     </div>
   );

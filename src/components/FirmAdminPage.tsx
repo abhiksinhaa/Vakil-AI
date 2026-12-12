@@ -5,6 +5,7 @@ import Navbar from './Navbar';
 import { useApp } from '../context/AppContext';
 import { createClient } from '../lib/supabase';
 import { startCheckout } from '../lib/razorpay';
+import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import { Users, Trash2, Mail, Plus } from 'lucide-react';
 
 interface OrgMember {
@@ -32,7 +33,6 @@ export default function FirmAdminPage() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
-  const [totalDrafts, setTotalDrafts] = useState(0);
 
   const supabase = createClient();
 
@@ -83,7 +83,6 @@ export default function FirmAdminPage() {
         }));
 
         setMembers(enrichedMembers);
-        setTotalDrafts(enrichedMembers.reduce((acc, m) => acc + m.drafts_this_month, 0));
       }
     } catch (err) {
       console.error('Failed to fetch org data', err);
@@ -217,16 +216,7 @@ export default function FirmAdminPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           <div className="card p-6 border border-gold/30 bg-[#07111f]">
             <h3 className="text-lg font-semibold text-gold mb-2">Pooled Drafts (This Month)</h3>
-            <div className="flex items-end gap-2">
-              <span className="text-4xl font-bold text-cream">{totalDrafts}</span>
-              <span className="text-cream/50 mb-1">/ {org.drafts_limit} used</span>
-            </div>
-            <div className="w-full bg-navy/50 rounded-full h-2.5 mt-4">
-              <div 
-                className="bg-gold h-2.5 rounded-full" 
-                style={{ width: `${Math.min(100, (totalDrafts / org.drafts_limit) * 100)}%` }}
-              ></div>
-            </div>
+            <FirmDraftUsageNotice enabled={!!profile?.org_id} className="mt-3" />
           </div>
           <div className="card p-6 border border-gold/30 bg-[#07111f]">
             <h3 className="text-lg font-semibold text-gold mb-2">Team Seats</h3>

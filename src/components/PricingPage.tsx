@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Navbar from './Navbar';
+import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import { useApp } from '../context/AppContext';
 import { startCheckout } from '../lib/razorpay';
 import { createClient } from '../lib/supabase';
@@ -265,6 +266,11 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
 
           {message ? <div className="mb-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">{message}</div> : null}
           {error ? <div className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div> : null}
+
+          <FirmDraftUsageNotice
+            enabled={profile?.plan === 'firm' || profile?.org_id != null}
+            className="mx-auto mb-6 max-w-6xl"
+          />
 
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4 max-w-6xl mx-auto">
             {PLANS.map((plan) => {
