@@ -18,8 +18,9 @@ registerHooks({
   },
 });
 
-const { calculateDraftAllowance, releaseTrialDraftReservation, reserveTrialDraftAllowance } =
-  await import('../src/lib/userAccount.ts');
+const { calculateDraftAllowance } = await import('../src/lib/userAccount.ts');
+const { releaseTrialDraftReservation, reserveTrialDraftAllowance } =
+  await import('../src/lib/serverTrialUsage.ts');
 const {
   FREE_TRIAL_CUTOFF,
   FREE_TRIAL_DAILY_DRAFT_LIMIT,

@@ -40,31 +40,23 @@ async function getCurrentUser() {
   return authData?.user ?? null;
 }
 
-async function insertDraftUsageRow(userId: string, draftId: string) {
-  const { data: existing, error: lookupError } = await supabase
-    .from('draft_usage')
-    .select('id')
-    .eq('draft_id', draftId)
-    .maybeSingle();
+async function insertDraftUsageRow(draftId: string) {
+  const { data, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  const accessToken = data.session?.access_token;
+  if (!accessToken) throw new Error('Not authenticated');
 
-  if (lookupError) {
-    console.error('draft_usage lookup failed:', lookupError);
-    throw lookupError;
-  }
-
-  if (existing) return;
-
-  const { error } = await supabase.from('draft_usage').insert([
-    {
-      user_id: userId,
-      draft_id: draftId,
-      created_at: new Date().toISOString(),
+  const response = await fetch('/api/draft-usage', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
     },
-  ]);
-
-  if (error) {
-    console.error('draft_usage insert failed:', error);
-    throw error;
+    body: JSON.stringify({ draftId }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result.error || 'Unable to record draft usage.');
   }
 }
 
@@ -136,7 +128,7 @@ export async function saveDraft(draft: DraftInput, options?: { trackUsage?: bool
   }
 
   if (options?.trackUsage) {
-    await insertDraftUsageRow(currentUser.id, data.id);
+    await insertDraftUsageRow(data.id);
   }
 
   return { id: data.id };

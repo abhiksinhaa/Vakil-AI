@@ -7,6 +7,7 @@ import Navbar from './Navbar';
 import { useApp } from '../context/AppContext';
 import { supabase } from '../lib/supabase';
 import { isProfileComplete } from '../lib/isProfileComplete';
+import { updateProfile } from '../lib/userAccount';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar',
@@ -156,8 +157,6 @@ export default function ProfilePage() {
     }
     try {
       const payload = {
-        id: session.user.id,
-        user_id: session.user.id,
         full_name: form.full_name,
         advocate_name: form.advocate_name,
         state: form.state,
@@ -165,20 +164,9 @@ export default function ProfilePage() {
         email: form.email,
         whatsapp_number: form.whatsapp_number,
         court_level: form.court_level,
-        updated_at: new Date().toISOString(),
       };
 
-      console.log('Profile payload (client):', payload);
-
-      const { data, error } = await supabase
-        .from('profiles')
-        .upsert(payload, { onConflict: 'user_id' })
-        .select()
-        .maybeSingle();
-
-      console.log('Profile upsert response (client):', { data, error });
-
-      if (error) throw error;
+      await updateProfile(payload);
 
       setMessage('Profile saved successfully!');
       setIsEditing(false);
@@ -194,14 +182,8 @@ export default function ProfilePage() {
   const handleSaveBio = async () => {
     if (!session?.user?.id) return;
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ bio })
-        .eq('user_id', session.user.id);
-        
-      if (!error) {
-        await fetchProfile();
-      }
+      await updateProfile({ bio });
+      await fetchProfile();
     } catch (err) {
       console.error('Bio save error:', err);
     }
@@ -227,12 +209,7 @@ export default function ProfilePage() {
         .from('avatars')
         .getPublicUrl(filePath);
         
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ avatar_url: publicUrl })
-        .eq('user_id', session.user.id);
-        
-      if (updateError) throw updateError;
+      await updateProfile({ avatar_url: publicUrl });
       
       await fetchProfile();
     } catch (err: any) {

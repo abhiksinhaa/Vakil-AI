@@ -4,11 +4,11 @@ export const maxDuration = 60; // Allow up to 60s execution on Vercel
 
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
+import { calculateDraftAllowance } from '../../../src/lib/userAccount';
 import {
-  calculateDraftAllowance,
   releaseTrialDraftReservation,
   reserveTrialDraftAllowance,
-} from '../../../src/lib/userAccount';
+} from '../../../src/lib/serverTrialUsage';
 import { requireUser } from '../../../src/lib/supabaseAdmin';
 import { getDynamicDocument } from '../../../src/lib/legal-documents/registry';
 import { getExistingPlanDraftLimit, normalizePlan } from '../../../src/lib/plans';

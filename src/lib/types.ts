@@ -29,6 +29,8 @@ export interface Profile {
   language?: string;
   phone_number?: string;
   profile_photo_url?: string;
+  bio?: string;
+  avatar_url?: string;
   daily_draft_count?: number;
   last_draft_date?: string | null;
   state?: string;

@@ -15,7 +15,6 @@ import { useApp } from '../context/AppContext';
 import {
   isUserProfileComplete,
   checkDraftAllowance,
-  incrementDraftUsage,
   DAILY_DRAFT_LIMIT,
   DAILY_DRAFT_LIMIT_MESSAGE,
   submitDraftFeedback,

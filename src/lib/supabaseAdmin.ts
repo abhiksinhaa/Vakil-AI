@@ -35,5 +35,5 @@ export async function requireUser(req: Request) {
     throw new Error('Unauthorized');
   }
 
-  return { id: user.id, email: user.email };
+  return { id: user.id, email: user.email, user_metadata: user.user_metadata };
 }
