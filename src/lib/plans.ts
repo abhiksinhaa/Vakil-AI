@@ -78,7 +78,7 @@ export const PLAN_CONFIG = {
   },
   firm: {
     label: 'Firm',
-    monthlyAmount: 199900,
+    monthlyAmount: 100, // TEMP TEST PRICE
     annualAmount: 1799900,
     draftsLimit: 500,
     existingDraftsLimit: 500,
