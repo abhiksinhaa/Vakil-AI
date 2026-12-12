@@ -1,7 +1,7 @@
 'use client';
 
 import type { Task, Matter } from '../lib/types';
-import { supabase } from '../lib/supabase';
+import { updateRecord } from '../lib/recordApi';
 import { useState } from 'react';
 
 interface TaskItemProps {
@@ -58,13 +58,14 @@ export default function TaskItem({ task, matter, onUpdate }: TaskItemProps) {
     setLoading(true);
     const newStatus = isCompleted ? 'pending' : 'completed';
     
-    await supabase
-      .from('tasks')
-      .update({ status: newStatus })
-      .eq('id', task.id);
-      
-    setLoading(false);
-    if (onUpdate) onUpdate();
+    try {
+      await updateRecord(task.id, { type: 'task', status: newStatus });
+      if (onUpdate) onUpdate();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Unable to update task.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const dueColor = isCompleted ? 'text-cream/30' : getDueDateColor(task.due_date);

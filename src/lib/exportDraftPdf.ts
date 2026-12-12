@@ -126,9 +126,8 @@ function buildPdfDocument(draft, formData, isPremium = false) {
   return root;
 }
 
-export async function downloadDraftPdf(draft, formData, isPremium = false) {
-  if (!draft?.trim()) return;
-
+export async function createDraftPdfBlob(draft, formData, isPremium = false) {
+  if (!draft?.trim()) throw new Error('Draft content is empty.');
   const wrapper = document.createElement('div');
   wrapper.style.cssText =
     'position:fixed;left:-10000px;top:0;z-index:-1;pointer-events:none;';
@@ -143,10 +142,9 @@ export async function downloadDraftPdf(draft, formData, isPremium = false) {
 
     const html2pdf = (await import('html2pdf.js')).default;
 
-    await html2pdf()
+    const blob = await html2pdf()
       .set({
         margin: [10, 10, 12, 10],
-        filename: buildPdfFilename(formData),
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: {
           scale: 2,
@@ -158,8 +156,19 @@ export async function downloadDraftPdf(draft, formData, isPremium = false) {
         pagebreak: { mode: ['css', 'legacy'], avoid: '.draftee-pdf-header' },
       } as any)
       .from(doc)
-      .save();
+      .outputPdf('blob');
+    return blob as Blob;
   } finally {
     document.body.removeChild(wrapper);
   }
+}
+
+export async function downloadDraftPdf(draft, formData, isPremium = false) {
+  const blob = await createDraftPdfBlob(draft, formData, isPremium);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = buildPdfFilename(formData);
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
 }

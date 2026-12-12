@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { createRecord } from './recordApi';
 import type { DraftInput, DraftRecord } from './types';
 
 export interface ChatSession {
@@ -95,10 +96,8 @@ export async function saveDraft(draft: DraftInput, options?: { trackUsage?: bool
     }
   }
 
-  const now = new Date().toISOString();
   const documentType = draft.selectedDocumentType || draft.documentType || draft.draftType || '';
-  const draftRow = {
-    user_id: currentUser.id,
+  const draftPayload = {
     document_type: documentType,
     draft_type: documentType,
     party1_name: draft.party1Name || '',
@@ -108,22 +107,11 @@ export async function saveDraft(draft: DraftInput, options?: { trackUsage?: bool
     situation: fullSituation,
     amount: extractedAmount,
     generated_draft: draft.generatedDraft,
-    created_at: now,
     ...(draft.matterId ? { matter_id: draft.matterId } : {}),
   };
 
-  console.log('Saving draft row:', draftRow);
-
-  const { data, error } = await supabase.from('drafts').insert(draftRow).select('id').single();
-  console.log('Draft save response:', { data, error });
-
-  if (error) {
-    console.error('Draft save error:', error);
-    throw new Error(`Draft save failed: ${error.message}`);
-  }
-
+  const data = await createRecord({ type: 'draft', draft: draftPayload });
   if (!data?.id) {
-    console.error('Draft save returned no id:', { data });
     throw new Error('Draft save failed: no id returned');
   }
 

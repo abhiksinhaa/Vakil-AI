@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { createRecord } from '../lib/recordApi';
 import { useApp } from '../context/AppContext';
 import type { Matter } from '../lib/types';
 
@@ -41,21 +42,20 @@ export default function AddTaskModal({ onClose, onSuccess, preselectedMatterId }
     if (!formData.title.trim()) return;
 
     setLoading(true);
-    const { error } = await supabase.from('tasks').insert([{
-      user_id: session.user.id,
-      title: formData.title,
-      matter_id: formData.matter_id || null,
-      due_date: formData.due_date || null,
-      priority: formData.priority,
-      status: 'pending'
-    }]);
-
-    setLoading(false);
-    if (!error) {
+    try {
+      await createRecord({
+        type: 'task',
+        title: formData.title,
+        matter_id: formData.matter_id || null,
+        due_date: formData.due_date || null,
+        priority: formData.priority,
+      });
       onSuccess();
       onClose();
-    } else {
-      alert('Error creating task: ' + error.message);
+    } catch (error) {
+      alert(`Error creating task: ${error instanceof Error ? error.message : 'Please try again.'}`);
+    } finally {
+      setLoading(false);
     }
   };
 

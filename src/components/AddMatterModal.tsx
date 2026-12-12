@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { createRecord } from '../lib/recordApi';
 import { useApp } from '../context/AppContext';
 
 interface AddMatterModalProps {
@@ -33,23 +33,23 @@ export default function AddMatterModal({ onClose, onSuccess }: AddMatterModalPro
     if (!formData.title.trim()) return;
 
     setLoading(true);
-    const { error } = await supabase.from('matters').insert([{
-      user_id: session.user.id,
-      title: formData.title,
-      case_type: formData.case_type,
-      opposite_party: formData.opposite_party || null,
-      court_name: formData.court_name || null,
-      case_number: formData.case_number || null,
-      next_hearing_date: formData.next_hearing_date || null,
-      description: formData.description || null,
-    }]);
-
-    setLoading(false);
-    if (!error) {
+    try {
+      await createRecord({
+        type: 'matter',
+        title: formData.title,
+        case_type: formData.case_type,
+        opposite_party: formData.opposite_party || null,
+        court_name: formData.court_name || null,
+        case_number: formData.case_number || null,
+        next_hearing_date: formData.next_hearing_date || null,
+        description: formData.description || null,
+      });
       onSuccess();
       onClose();
-    } else {
-      alert('Error creating matter: ' + error.message);
+    } catch (error) {
+      alert(`Error creating matter: ${error instanceof Error ? error.message : 'Please try again.'}`);
+    } finally {
+      setLoading(false);
     }
   };
 

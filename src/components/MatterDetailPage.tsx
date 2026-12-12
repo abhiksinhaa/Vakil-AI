@@ -12,6 +12,7 @@ import { supabase } from '../lib/supabase';
 import type { Matter, Task, DraftRecord, Hearing } from '../lib/types';
 import { getMatterColor } from './MatterCard';
 import { stripMarkdown } from '../lib/stripMarkdown';
+import { createRecord } from '../lib/recordApi';
 
 interface MatterDetailPageProps {
   id: string;
@@ -51,6 +52,11 @@ export default function MatterDetailPage({ id }: MatterDetailPageProps) {
   const [activeTab, setActiveTab] = useState<'Documents' | 'Tasks' | 'Hearings'>('Documents');
   
   const [showAddTask, setShowAddTask] = useState(false);
+  const [showAddHearing, setShowAddHearing] = useState(false);
+  const [newHearingDate, setNewHearingDate] = useState('');
+  const [newHearingTime, setNewHearingTime] = useState('');
+  const [newHearingNotes, setNewHearingNotes] = useState('');
+  const [hearingSaving, setHearingSaving] = useState(false);
   const [selectedDraft, setSelectedDraft] = useState<DraftRecord | null>(null);
 
   const fetchData = async () => {
@@ -90,6 +96,32 @@ export default function MatterDetailPage({ id }: MatterDetailPageProps) {
     if (hData) setHearings(hData as Hearing[]);
 
     setLoading(false);
+  };
+
+  const handleAddHearing = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!newHearingDate || hearingSaving) return;
+
+    setHearingSaving(true);
+    try {
+      await createRecord({
+        type: 'hearing',
+        matter_id: id,
+        hearing_date: newHearingDate,
+        hearing_time: newHearingTime || null,
+        court_name: matter?.court_name || null,
+        notes: newHearingNotes || null,
+      });
+      setShowAddHearing(false);
+      setNewHearingDate('');
+      setNewHearingTime('');
+      setNewHearingNotes('');
+      await fetchData();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Unable to save hearing.');
+    } finally {
+      setHearingSaving(false);
+    }
   };
 
   useEffect(() => {
@@ -212,7 +244,7 @@ export default function MatterDetailPage({ id }: MatterDetailPageProps) {
           {activeTab === 'Hearings' && (
             <div>
               <div className="flex justify-end mb-4">
-                <button className="btn-primary text-sm opacity-50 cursor-not-allowed" title="Coming Soon">
+                <button onClick={() => setShowAddHearing(true)} className="btn-primary text-sm">
                   + Add Hearing
                 </button>
               </div>
@@ -251,6 +283,34 @@ export default function MatterDetailPage({ id }: MatterDetailPageProps) {
           onClose={() => setShowAddTask(false)}
           onSuccess={fetchData}
         />
+      )}
+
+      {showAddHearing && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy/90 p-4" role="presentation">
+          <form onSubmit={handleAddHearing} className="card w-full max-w-md space-y-4" role="dialog" aria-modal="true" aria-labelledby="add-hearing-title">
+            <h2 id="add-hearing-title" className="font-display text-xl text-gold">Add Hearing</h2>
+            <label className="block text-sm text-cream/80">
+              Hearing date *
+              <input required type="date" value={newHearingDate} onChange={(event) => setNewHearingDate(event.target.value)} className="mt-1 w-full" />
+            </label>
+            <label className="block text-sm text-cream/80">
+              Hearing time
+              <input type="time" value={newHearingTime} onChange={(event) => setNewHearingTime(event.target.value)} className="mt-1 w-full" />
+            </label>
+            <label className="block text-sm text-cream/80">
+              Notes
+              <textarea value={newHearingNotes} onChange={(event) => setNewHearingNotes(event.target.value)} rows={3} className="mt-1 w-full" />
+            </label>
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={() => setShowAddHearing(false)} className="rounded-lg border border-border px-4 py-2 text-cream/70">
+                Cancel
+              </button>
+              <button type="submit" disabled={hearingSaving} className="btn-primary">
+                {hearingSaving ? 'Saving...' : 'Save Hearing'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
       
       <DraftModal draft={selectedDraft} onClose={() => setSelectedDraft(null)} />

@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Navbar from './Navbar';
 import { useApp } from '../context/AppContext';
 import { createClient } from '../lib/supabase';
 import { startCheckout } from '../lib/razorpay';
 import FirmDraftUsageNotice from './FirmDraftUsageNotice';
-import { Users, Trash2, Mail, Plus } from 'lucide-react';
+import { Users, Trash2, Mail, Plus, Eye, FileDown } from 'lucide-react';
+import { createDraftPdfBlob } from '../lib/exportDraftPdf';
+import { authenticatedRecordRequest, fetchAuthenticatedBlob, getRecordAccessToken } from '../lib/recordApi';
 
 interface OrgMember {
   id: string;
@@ -14,7 +16,7 @@ interface OrgMember {
   invited_email: string;
   role: string;
   status: string;
-  drafts_this_month: number;
+  drafts_total: number;
 }
 
 interface Organization {
@@ -26,16 +28,75 @@ interface Organization {
   plan_expires_at: string;
 }
 
+interface FirmDraft {
+  id: string;
+  draft_type: string;
+  document_type?: string;
+  party1_name?: string;
+  party2_name?: string;
+  created_at: string;
+  creator: string;
+  isUploadedDocument: boolean;
+}
+
+interface FirmTask {
+  id: string;
+  title: string;
+  due_date: string | null;
+  status: string;
+  creator: string;
+}
+
+interface FirmHearing {
+  id: string;
+  hearing_date: string;
+  hearing_time?: string | null;
+  court_name?: string | null;
+  notes?: string | null;
+  status: string;
+  creator: string;
+}
+
+interface AdminCounts {
+  drafts: number;
+  tasks: number;
+  hearings: number;
+  deadlines: number;
+}
+
+interface AdminPage {
+  offset: number;
+  size: number;
+  hasMore: {
+    drafts: boolean;
+    tasks: boolean;
+    hearings: boolean;
+    deadlines: boolean;
+  };
+}
+
 export default function FirmAdminPage() {
   const { session, profile, refreshAccount } = useApp();
   const [org, setOrg] = useState<Organization | null>(null);
   const [members, setMembers] = useState<OrgMember[]>([]);
+  const [drafts, setDrafts] = useState<FirmDraft[]>([]);
+  const [tasks, setTasks] = useState<FirmTask[]>([]);
+  const [hearings, setHearings] = useState<FirmHearing[]>([]);
+  const [deadlines, setDeadlines] = useState<FirmTask[]>([]);
+  const [counts, setCounts] = useState<AdminCounts>({ drafts: 0, tasks: 0, hearings: 0, deadlines: 0 });
+  const [page, setPage] = useState<AdminPage | null>(null);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteUrl, setInviteUrl] = useState('');
   const [inviteFeedback, setInviteFeedback] = useState('');
   const [copyFeedback, setCopyFeedback] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [dashboardError, setDashboardError] = useState('');
+  const [pdfError, setPdfError] = useState('');
+  const [pdfLoadingId, setPdfLoadingId] = useState<string | null>(null);
+  const [pdfPreview, setPdfPreview] = useState<{ id: string; title: string; url: string } | null>(null);
+  const pdfObjectUrl = useRef<string | null>(null);
 
   const supabase = createClient();
 
@@ -45,52 +106,49 @@ export default function FirmAdminPage() {
     }
   }, [session?.user, profile]);
 
-  const fetchOrgData = async () => {
+  useEffect(() => () => {
+    if (pdfObjectUrl.current) URL.revokeObjectURL(pdfObjectUrl.current);
+  }, []);
+
+  const fetchOrgData = async (offset = 0, append = false) => {
     if (!profile?.org_id) {
       setLoading(false);
       return;
     }
 
+    if (append) setLoadingMore(true);
+    else setLoading(true);
+    setDashboardError('');
     try {
-      const { data: orgData } = await supabase
-        .from('organizations')
-        .select('*')
-        .eq('id', profile.org_id)
-        .single();
-      
-      if (orgData) setOrg(orgData);
+      const accessToken = await getRecordAccessToken();
+      const response = await fetch(`/api/firm/admin?offset=${offset}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: 'no-store',
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to load Firm dashboard.');
 
-      const { data: membersData } = await supabase
-        .from('organization_members')
-        .select('*')
-        .eq('org_id', profile.org_id)
-        .neq('status', 'inactive');
-
-      if (membersData) {
-        // Fetch drafts for each active member
-        const startOfMonth = new Date();
-        startOfMonth.setDate(1);
-        startOfMonth.setHours(0, 0, 0, 0);
-
-        const enrichedMembers = await Promise.all(membersData.map(async (m: any) => {
-          let drafts = 0;
-          if (m.user_id) {
-            const { count } = await supabase
-              .from('drafts')
-              .select('*', { count: 'exact', head: true })
-              .eq('user_id', m.user_id)
-              .gte('created_at', startOfMonth.toISOString());
-            drafts = count || 0;
-          }
-          return { ...m, drafts_this_month: drafts };
-        }));
-
-        setMembers(enrichedMembers);
+      setOrg(data.organization);
+      setMembers(data.members || []);
+      setCounts(data.counts);
+      setPage(data.page);
+      if (append) {
+        setDrafts((existing) => [...existing, ...(data.drafts || [])]);
+        setTasks((existing) => [...existing, ...(data.tasks || [])]);
+        setHearings((existing) => [...existing, ...(data.hearings || [])]);
+        setDeadlines((existing) => [...existing, ...(data.deadlines || [])]);
+      } else {
+        setDrafts(data.drafts || []);
+        setTasks(data.tasks || []);
+        setHearings(data.hearings || []);
+        setDeadlines(data.deadlines || []);
       }
     } catch (err) {
-      console.error('Failed to fetch org data', err);
+      console.error('Failed to fetch Firm dashboard data', err);
+      setDashboardError(err instanceof Error ? err.message : 'Unable to load Firm dashboard.');
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   };
 
@@ -205,6 +263,74 @@ export default function FirmAdminPage() {
     }
   };
 
+  const getDraftPdf = async (draft: FirmDraft, download = false) => {
+    if (draft.isUploadedDocument) {
+      const suffix = download ? '?download=1' : '';
+      return fetchAuthenticatedBlob(`/api/firm/admin/drafts/${encodeURIComponent(draft.id)}/pdf${suffix}`);
+    }
+
+    const authorizedDraft = await authenticatedRecordRequest(
+      `/api/firm/admin/drafts/${encodeURIComponent(draft.id)}/pdf?metadata=1`,
+    );
+    return createDraftPdfBlob(authorizedDraft.generatedDraft, {
+      draftType: authorizedDraft.draftType,
+      party1Name: authorizedDraft.party1Name,
+      party2Name: authorizedDraft.party2Name,
+    });
+  };
+
+  const openDraftPdf = async (draft: FirmDraft) => {
+    setPdfLoadingId(draft.id);
+    setPdfError('');
+    try {
+      const blob = await getDraftPdf(draft);
+      if (pdfObjectUrl.current) URL.revokeObjectURL(pdfObjectUrl.current);
+      const url = URL.createObjectURL(blob);
+      pdfObjectUrl.current = url;
+      setPdfPreview({
+        id: draft.id,
+        title: draft.party1_name || draft.document_type || draft.draft_type,
+        url,
+      });
+    } catch (error) {
+      setPdfError(error instanceof Error ? error.message : 'Unable to open this PDF.');
+    } finally {
+      setPdfLoadingId(null);
+    }
+  };
+
+  const downloadDraftPdf = async (draft: FirmDraft) => {
+    setPdfLoadingId(draft.id);
+    setPdfError('');
+    try {
+      const blob = await getDraftPdf(draft, true);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const name = (draft.party1_name || draft.document_type || draft.draft_type)
+        .replace(/[^\w.-]+/g, '_')
+        .replace(/\.pdf$/i, '');
+      link.href = url;
+      link.download = `${name || 'firm_draft'}.pdf`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (error) {
+      setPdfError(error instanceof Error ? error.message : 'Unable to download this PDF.');
+    } finally {
+      setPdfLoadingId(null);
+    }
+  };
+
+  const closePdfPreview = () => {
+    if (pdfObjectUrl.current) URL.revokeObjectURL(pdfObjectUrl.current);
+    pdfObjectUrl.current = null;
+    setPdfPreview(null);
+  };
+
+  const loadMore = () => {
+    if (!page || loadingMore) return;
+    fetchOrgData(page.offset + page.size, true);
+  };
+
   if (loading) {
     return <div className="min-h-screen bg-[#020b14]"><Navbar /><div className="p-8 text-cream">Loading...</div></div>;
   }
@@ -223,7 +349,10 @@ export default function FirmAdminPage() {
   }
 
   const ownerIsListed = members.some((member) => member.user_id === org.owner_id && member.status === 'active');
-  const seatsUsed = Math.max(1, members.length + (ownerIsListed ? 0 : 1));
+  const seatsUsed = Math.max(
+    1,
+    members.filter((member) => ['active', 'invited'].includes(member.status)).length + (ownerIsListed ? 0 : 1),
+  );
   const seatLimit = Math.max(3, org.seats_total || 3);
 
   return (
@@ -296,7 +425,27 @@ export default function FirmAdminPage() {
           )}
         </div>
 
-        <div className="card p-6 border border-border">
+        {dashboardError && (
+          <p role="alert" className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+            {dashboardError}
+          </p>
+        )}
+
+        <div className="grid grid-cols-2 gap-3 mb-8 lg:grid-cols-4">
+          {[
+            ['Firm drafts', counts.drafts],
+            ['Tasks', counts.tasks],
+            ['Hearings', counts.hearings],
+            ['Deadlines', counts.deadlines],
+          ].map(([label, count]) => (
+            <div key={label} className="card border border-border p-4">
+              <p className="text-sm text-cream/55">{label}</p>
+              <p className="mt-1 text-2xl font-semibold text-cream">{count}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="card p-6 border border-border mb-8">
           <h3 className="text-lg font-semibold text-cream mb-4 flex items-center gap-2">
             <Users className="w-5 h-5 text-gold" /> Firm Members
           </h3>
@@ -307,7 +456,7 @@ export default function FirmAdminPage() {
                   <th className="py-3 px-4">Email</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4">Role</th>
-                  <th className="py-3 px-4">Drafts (Month)</th>
+                  <th className="py-3 px-4">Firm drafts</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
@@ -321,9 +470,9 @@ export default function FirmAdminPage() {
                       </span>
                     </td>
                     <td className="py-3 px-4 capitalize">{member.role}</td>
-                    <td className="py-3 px-4">{member.drafts_this_month}</td>
+                    <td className="py-3 px-4">{member.drafts_total}</td>
                     <td className="py-3 px-4 text-right">
-                      {member.role !== 'admin' && (
+                      {member.user_id !== org.owner_id && (
                         <button 
                           onClick={() => handleRemove(member.id)}
                           disabled={actionLoading}
@@ -343,7 +492,122 @@ export default function FirmAdminPage() {
           </div>
         </div>
 
+        <section className="card p-6 border border-border mb-8">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold text-cream">Firm Drafts</h2>
+              <p className="text-sm text-cream/55">{counts.drafts} total; only records created after your Firm membership began.</p>
+            </div>
+            <span className="text-sm text-cream/50">Showing {drafts.length}</span>
+          </div>
+          {pdfError && <p role="alert" className="mb-4 text-sm text-red-300">{pdfError}</p>}
+          {drafts.length === 0 ? (
+            <p className="py-8 text-center text-sm text-cream/50">No Firm drafts or documents yet.</p>
+          ) : (
+            <div className="divide-y divide-border/60">
+              {drafts.map((draft) => (
+                <div key={draft.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-cream">{draft.party1_name || draft.document_type || draft.draft_type}</p>
+                    <p className="mt-1 text-xs text-cream/50">
+                      {draft.isUploadedDocument ? 'Uploaded PDF' : draft.document_type || draft.draft_type}
+                      {' · '}{draft.creator}
+                      {' · '}{new Date(draft.created_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openDraftPdf(draft)}
+                      disabled={pdfLoadingId === draft.id}
+                      className="inline-flex items-center gap-2 rounded-lg border border-gold/40 px-3 py-2 text-sm text-gold hover:bg-gold/10 disabled:opacity-50"
+                    >
+                      <Eye className="h-4 w-4" /> View PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => downloadDraftPdf(draft)}
+                      disabled={pdfLoadingId === draft.id}
+                      className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-cream/80 hover:bg-white/5 disabled:opacity-50"
+                    >
+                      <FileDown className="h-4 w-4" /> Download
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="card p-6 border border-border mb-8">
+          <h2 className="text-lg font-semibold text-cream mb-4">My Tasks</h2>
+          {tasks.length === 0 ? (
+            <p className="py-6 text-center text-sm text-cream/50">No Firm tasks yet.</p>
+          ) : (
+            <div className="divide-y divide-border/60">
+              {tasks.map((task) => (
+                <div key={task.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-cream">{task.title}</p>
+                  <p className="text-xs text-cream/50">{task.creator} · {task.status}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="card p-6 border border-border mb-8">
+          <h2 className="text-lg font-semibold text-cream mb-4">Hearings ({counts.hearings})</h2>
+          {hearings.length === 0 ? (
+            <p className="py-6 text-center text-sm text-cream/50">No Firm hearings yet.</p>
+          ) : (
+            <div className="divide-y divide-border/60">
+              {hearings.map((hearing) => (
+                <div key={hearing.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-cream">{hearing.court_name || 'Hearing'} · {new Date(hearing.hearing_date).toLocaleDateString()}</p>
+                  <p className="text-xs text-cream/50">{hearing.creator}{hearing.hearing_time ? ` · ${hearing.hearing_time}` : ''}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="card p-6 border border-border mb-8">
+          <h2 className="text-lg font-semibold text-cream mb-4">Deadlines ({counts.deadlines})</h2>
+          {deadlines.length === 0 ? (
+            <p className="py-6 text-center text-sm text-cream/50">No Firm deadlines yet.</p>
+          ) : (
+            <div className="divide-y divide-border/60">
+              {deadlines.map((deadline) => (
+                <div key={deadline.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-cream">{deadline.title} · Due {deadline.due_date ? new Date(`${deadline.due_date}T00:00:00`).toLocaleDateString() : '—'}</p>
+                  <p className="text-xs text-cream/50">{deadline.creator}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {page && Object.values(page.hasMore).some(Boolean) && (
+          <div className="mb-8 text-center">
+            <button type="button" onClick={loadMore} disabled={loadingMore} className="rounded-lg border border-gold/40 px-5 py-2 text-sm text-gold disabled:opacity-50">
+              {loadingMore ? 'Loading...' : 'Load older records'}
+            </button>
+          </div>
+        )}
+
       </div>
+
+      {pdfPreview && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3 sm:p-8" role="presentation" onClick={closePdfPreview}>
+          <section className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-border bg-[#07111f]" role="dialog" aria-modal="true" aria-labelledby="firm-pdf-title" onClick={(event) => event.stopPropagation()}>
+            <header className="flex items-center justify-between gap-4 border-b border-border p-4">
+              <h2 id="firm-pdf-title" className="truncate font-semibold text-cream">{pdfPreview.title}</h2>
+              <button type="button" onClick={closePdfPreview} className="rounded-lg px-3 py-2 text-sm text-cream/70 hover:bg-white/5">Close</button>
+            </header>
+            <iframe title={`PDF preview: ${pdfPreview.title}`} src={pdfPreview.url} className="min-h-0 flex-1 bg-white" />
+          </section>
+        </div>
+      )}
     </div>
   );
 }

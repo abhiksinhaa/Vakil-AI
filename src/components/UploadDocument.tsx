@@ -6,16 +6,7 @@ import Navbar from './Navbar';
 import BottomNav from './BottomNav';
 import { useApp } from '../context/AppContext';
 import { supabase } from '../lib/supabase';
-
-// Helper to format bytes
-function formatBytes(bytes: number, decimals = 1) {
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
-}
+import { createRecord } from '../lib/recordApi';
 
 // Helper to format "time ago"
 function timeAgo(dateString: string) {
@@ -113,9 +104,8 @@ export default function UploadDocument() {
       }
 
       // 1. Upload to Supabase Storage
-      const fileExt = file.name.split('.').pop();
       const uniqueId = crypto.randomUUID();
-      const filePath = `${user.id}/${uniqueId}.${fileExt}`;
+      const filePath = `${user.id}/${uniqueId}.pdf`;
 
       setUploadProgress(40);
       
@@ -131,25 +121,13 @@ export default function UploadDocument() {
       setUploadProgress(70);
       setUploadState('processing');
 
-      // 2. Insert record into drafts table as '_TMP_UPLOAD_'
-      const payload = {
-        user_id: user.id,
-        draft_type: '_TMP_UPLOAD_',
-        party1_name: file.name, // original filename
-        party2_name: formatBytes(file.size), // formatted size
-        situation: file.type, // mime type
-        amount: filePath, // storage path
-        generated_draft: '', // To be filled later or processed on the fly
-        created_at: new Date().toISOString(),
-      };
-
-      const { data, error: dbError } = await supabase
-        .from('drafts')
-        .insert(payload)
-        .select()
-        .single();
-
-      if (dbError) throw new Error('Failed to register uploaded document.');
+      // Register metadata on the server so Firm documents receive trusted tags.
+      const data = await createRecord({
+        type: 'upload',
+        filename: file.name,
+        filePath,
+        size: file.size,
+      });
 
       setUploadProgress(100);
       

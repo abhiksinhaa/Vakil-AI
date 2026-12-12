@@ -6,6 +6,7 @@ import Navbar from './Navbar';
 import BottomNav from './BottomNav';
 import { useApp } from '../context/AppContext';
 import { supabase } from '../lib/supabase';
+import { fetchAuthenticatedBlob, updateRecord } from '../lib/recordApi';
 
 type Tab = 'overview' | 'content' | 'details';
 type AIAction = 'summary' | 'analyze' | 'risks' | 'extract' | null;
@@ -50,6 +51,10 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
     }
   }, [chatMessages, isChatOpen]);
 
+  useEffect(() => () => {
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+  }, [pdfUrl]);
+
   useEffect(() => {
     const fetchDoc = async () => {
       if (!session?.user?.id) return;
@@ -71,14 +76,13 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
           .eq('user_id', session.user.id);
         if (mData) setMatters(mData);
 
-        // Generate signed URL for PDF viewing
+        // Fetch private PDFs through an authenticated server route, never a signed URL.
         if (data.amount) {
-          const { data: urlData, error: urlError } = await supabase.storage
-            .from('documents')
-            .createSignedUrl(data.amount, 3600);
-          
-          if (!urlError && urlData) {
-            setPdfUrl(urlData.signedUrl);
+          try {
+            const pdfBlob = await fetchAuthenticatedBlob(`/api/documents/${encodeURIComponent(draftId)}/pdf`);
+            setPdfUrl(URL.createObjectURL(pdfBlob));
+          } catch (pdfError) {
+            console.error('Failed to load private PDF preview', pdfError);
           }
         }
       } catch (err: any) {
@@ -127,12 +131,8 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
       
       // If it's a summary and we don't have one saved, optionally save it to generated_draft
       if (action === 'summary' && !doc.generated_draft) {
-        const { error } = await supabase
-          .from('drafts')
-          .update({ generated_draft: data.result })
-          .eq('id', draftId);
-          
-        if (!error) setDoc(prev => ({ ...prev, generated_draft: data.result }));
+        await updateRecord(draftId, { type: 'draft', generatedDraft: data.result });
+        setDoc(prev => ({ ...prev, generated_draft: data.result }));
       }
       
     } catch (err: any) {
@@ -183,12 +183,7 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
   const handleSaveToLibrary = async () => {
     setSavingAction(true);
     try {
-      const { error } = await supabase
-        .from('drafts')
-        .update({ draft_type: 'Uploaded Document' })
-        .eq('id', draftId);
-        
-      if (error) throw error;
+      await updateRecord(draftId, { type: 'draft', draftType: 'Uploaded Document' });
       setDoc(prev => ({ ...prev, draft_type: 'Uploaded Document' }));
       alert('Saved to Library successfully.');
     } catch (err: any) {
@@ -202,12 +197,7 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
     setShowMatterSelect(false);
     setSavingAction(true);
     try {
-      const { error } = await supabase
-        .from('drafts')
-        .update({ matter_id: matterId })
-        .eq('id', draftId);
-        
-      if (error) throw error;
+      await updateRecord(draftId, { type: 'draft', matterId });
       setDoc(prev => ({ ...prev, matter_id: matterId }));
       alert('Added to matter successfully.');
     } catch (err: any) {

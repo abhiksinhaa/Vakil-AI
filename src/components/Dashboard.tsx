@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Navbar from './Navbar';
 import LegalInsightsCarousel from './LegalInsightsCarousel';
 import { useApp } from '../context/AppContext';
+import { createRecord } from '../lib/recordApi';
 import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import { createClient } from '../lib/supabase';
 import type { Matter } from '../lib/types';
@@ -164,17 +165,22 @@ export default function Dashboard() {
   const handleSaveNote = async () => {
     if (!noteText.trim() || !session?.user?.id) return;
     setSavingNote(true);
-    const supabase = createClient();
-    await supabase.from('tasks').insert([{
-      user_id: session.user.id,
-      title: noteText,
-      status: 'pending',
-      priority: 'normal'
-    }]);
-    setNoteText('');
-    setShowNoteInput(false);
-    setSavingNote(false);
-    loadDashboardData(); // Refresh tasks count
+    try {
+      await createRecord({
+        type: 'task',
+        title: noteText,
+        status: 'pending',
+        priority: 'normal',
+      });
+      setNoteText('');
+      setShowNoteInput(false);
+      await loadDashboardData();
+    } catch (error) {
+      console.error('[dashboard] Failed to save task note', error);
+      alert(error instanceof Error ? error.message : 'Unable to save task.');
+    } finally {
+      setSavingNote(false);
+    }
   };
 
   return (
