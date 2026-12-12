@@ -7,6 +7,9 @@ import { registerHooks } from 'node:module';
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === 'server-only') {
+      return { url: 'data:text/javascript,', shortCircuit: true };
+    }
     if (specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier)) {
       try {
         return nextResolve(`${specifier}.ts`, context);
@@ -34,6 +37,7 @@ function fakeDatabase(seed = {}) {
     Object.entries(seed).map(([table, rows]) => [table, rows.map((row) => ({ ...row }))]),
   );
   const writes = [];
+  const rpcCalls = [];
 
   function from(table) {
     tables[table] ??= [];
@@ -102,7 +106,20 @@ function fakeDatabase(seed = {}) {
     return query;
   }
 
-  return { tables, writes, from };
+  async function rpc(name, args) {
+    rpcCalls.push({ name, args });
+    if (name === 'create_firm_invite') {
+      tables.organization_members.push({
+        id: `invite-${tables.organization_members.length + 1}`,
+        org_id: args.p_org_id,
+        invited_email: args.p_invited_email,
+        status: 'invited',
+      });
+    }
+    return { data: 'rpc-result', error: null };
+  }
+
+  return { tables, writes, rpcCalls, from, rpc };
 }
 
 function jsonRequest(body, token = 'valid-token') {
@@ -132,6 +149,28 @@ test('signup initializes profile and subscription with server-owned defaults', a
   assert.equal(result.profile.drafts_used, 0);
   assert.equal(result.subscription.plan, 'free');
   assert.deepEqual(db.writes.map(({ table }) => table), ['profiles', 'subscriptions']);
+});
+
+test('account initialization leaves pending firm invitations untouched until explicit acceptance', async () => {
+  const db = fakeDatabase({
+    organization_members: [{
+      id: 'invite-1',
+      org_id: 'org-1',
+      invited_email: 'new@example.com',
+      user_id: null,
+      status: 'invited',
+    }],
+  });
+  const response = await handleEnsureUserRecords(jsonRequest({}), {
+    requireUser: async () => ({ id: 'new-user', email: 'new@example.com' }),
+    adminDb: () => db,
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.profile.org_id, undefined);
+  assert.equal(db.tables.organization_members[0].status, 'invited');
+  assert.equal(db.tables.organization_members[0].user_id, null);
 });
 
 test('profile edit allowlist accepts settings and rejects entitlement fields', () => {
@@ -195,6 +234,20 @@ test('only the bearer-authenticated firm owner can invite or remove members', as
   );
   assert.equal(invite.status, 200);
   assert.equal(db.tables.organization_members.at(-1).invited_email, 'new@example.com');
+  assert.deepEqual(db.rpcCalls[0], {
+    name: 'create_firm_invite',
+    args: {
+      p_org_id: 'org-1',
+      p_owner_id: 'owner-1',
+      p_invited_email: 'new@example.com',
+    },
+  });
+  assert.equal(
+    db.writes.some(({ table, operation }) =>
+      table === 'organization_members' && ['insert', 'update'].includes(operation),
+    ),
+    false,
+  );
 
   const remove = await handleOrgRemove(
     jsonRequest({ memberId: 'member-1', orgId: 'org-1', userId: 'spoofed' }),
@@ -220,6 +273,30 @@ test('draft usage is recorded only for a draft owned by the bearer-authenticated
   );
   assert.equal(ownedDraft.status, 200);
   assert.equal(db.tables.draft_usage[0].user_id, 'owner-1');
+});
+
+test('active Firm drafts do not also consume personal draft_usage rows', async () => {
+  const db = fakeDatabase({
+    drafts: [{ id: 'draft-1', user_id: 'member-1' }],
+    profiles: [{ id: 'member-1', org_id: 'org-1' }],
+    organizations: [{
+      id: 'org-1',
+      owner_id: 'owner-1',
+      plan_started_at: '2026-01-01T00:00:00.000Z',
+      plan_expires_at: '2027-01-01T00:00:00.000Z',
+      refunded_at: null,
+      seats_total: 3,
+    }],
+    organization_members: [{ id: 'member-row', org_id: 'org-1', user_id: 'member-1', status: 'active' }],
+    draft_usage: [],
+  });
+  const response = await handleRecordDraftUsage(
+    jsonRequest({ draftId: 'draft-1' }),
+    { requireUser: async () => ({ id: 'member-1' }), adminDb: () => db },
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(db.tables.draft_usage.length, 0);
 });
 
 test('generation and payment entitlement writes remain authenticated server-side paths', () => {

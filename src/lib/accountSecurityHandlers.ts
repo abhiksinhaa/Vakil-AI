@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { buildSubscriptionPayload } from './subscription';
 import { getIstDateKey, PLAN_CONFIG } from './plans';
+import { getFirmContext } from './firmDraftUsage';
 
 type AuthenticatedUser = {
   id: string;
@@ -145,58 +146,13 @@ async function normalizeSubscription(db: any, subscription: any) {
   return data ?? { ...subscription, ...updates };
 }
 
-async function acceptMatchingInvite(db: any, user: AuthenticatedUser, profile: any) {
-  if (profile.org_id || !user.email) return profile;
-
-  const { data: invite, error: inviteError } = await db
-    .from('organization_members')
-    .select('id, org_id')
-    .eq('invited_email', user.email.toLowerCase())
-    .eq('status', 'invited')
-    .maybeSingle();
-  if (inviteError) throw inviteError;
-  if (!invite) return profile;
-
-  const { data: acceptedInvite, error: acceptError } = await db
-    .from('organization_members')
-    .update({ user_id: user.id, status: 'active' })
-    .eq('id', invite.id)
-    .eq('status', 'invited')
-    .is('user_id', null)
-    .select('id')
-    .maybeSingle();
-  if (acceptError) throw acceptError;
-  if (!acceptedInvite) return profile;
-
-  const { data: updatedProfile, error: profileError } = await db
-    .from('profiles')
-    .update({ org_id: invite.org_id })
-    .eq('id', user.id)
-    .is('org_id', null)
-    .select('id')
-    .maybeSingle();
-  if (profileError) throw profileError;
-  if (!updatedProfile) {
-    const { error: rollbackError } = await db
-      .from('organization_members')
-      .update({ user_id: null, status: 'invited' })
-      .eq('id', invite.id)
-      .eq('user_id', user.id);
-    if (rollbackError) throw rollbackError;
-    return profile;
-  }
-
-  return { ...profile, org_id: invite.org_id };
-}
-
 export async function handleEnsureUserRecords(req: Request, deps: SecurityHandlerDependencies) {
   const user = await authenticate(req, deps);
   if (!user) return unauthorizedResponse();
 
   try {
     const db = deps.adminDb();
-    let profile = await ensureProfile(db, user);
-    profile = await acceptMatchingInvite(db, user, profile);
+    const profile = await ensureProfile(db, user);
     const subscription = await ensureSubscription(db, user.id);
     const normalizedSubscription = await normalizeSubscription(db, subscription);
 
@@ -224,7 +180,7 @@ export async function handleOrgInvite(
     const db = deps.adminDb();
     const { data: org, error: orgError } = await db
       .from('organizations')
-      .select('id, owner_id, seats_total, name')
+      .select('id, owner_id, name')
       .eq('id', orgId)
       .maybeSingle();
     if (orgError) throw orgError;
@@ -232,20 +188,21 @@ export async function handleOrgInvite(
       return Response.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    const { count: currentSeats, error: seatError } = await db
-      .from('organization_members')
-      .select('*', { count: 'exact', head: true })
-      .eq('org_id', orgId)
-      .neq('status', 'inactive');
-    if (seatError) throw seatError;
-    if ((currentSeats ?? 0) >= org.seats_total) {
+    const normalizedEmail = email.trim().toLowerCase();
+    const { error: inviteError } = await db.rpc('create_firm_invite', {
+      p_org_id: orgId,
+      p_owner_id: user.id,
+      p_invited_email: normalizedEmail,
+    });
+    if (inviteError?.message?.includes('firm_seat_limit')) {
       return Response.json({ error: 'Seat limit reached. Please purchase more seats.' }, { status: 403 });
     }
-
-    const normalizedEmail = email.trim().toLowerCase();
-    const { error: inviteError } = await db
-      .from('organization_members')
-      .insert({ org_id: orgId, invited_email: normalizedEmail, status: 'invited' });
+    if (inviteError?.message?.includes('firm_inactive')) {
+      return Response.json({ error: 'This Firm plan is expired or refunded.' }, { status: 403 });
+    }
+    if (inviteError?.code === '23505') {
+      return Response.json({ error: 'An invitation already exists for this email.' }, { status: 409 });
+    }
     if (inviteError) throw inviteError;
 
     const resendApiKey = process.env.RESEND_API_KEY;
@@ -351,6 +308,17 @@ export async function handleRecordDraftUsage(req: Request, deps: SecurityHandler
     if (draftError) throw draftError;
     if (!draft || draft.user_id !== user.id) {
       return Response.json({ error: 'Draft not found.' }, { status: 404 });
+    }
+
+    const { data: profile, error: profileError } = await db
+      .from('profiles')
+      .select('org_id')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    if (profile?.org_id) {
+      const firmContext = await getFirmContext(db, user.id, profile.org_id);
+      if (firmContext?.isActive) return Response.json({ success: true });
     }
 
     const { data: existing, error: lookupError } = await db

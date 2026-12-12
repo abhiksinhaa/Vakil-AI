@@ -77,6 +77,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Could not update payment' }, { status: 500 });
     }
 
+    const { error: firmRefundError } = await db
+      .from('organizations')
+      .update({ refunded_at: new Date().toISOString() })
+      .eq('plan_payment_id', payment.razorpay_payment_id)
+      .is('refunded_at', null);
+
+    if (firmRefundError) {
+      console.error('[razorpay/webhook] Firm refund state update failed:', firmRefundError);
+      return NextResponse.json({ error: 'Could not update Firm refund state' }, { status: 500 });
+    }
+
     const { data: otherValidPayments, error: newerPaymentError } = await db
       .from('payments')
       .select('id, razorpay_payment_id')

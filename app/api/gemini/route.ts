@@ -9,6 +9,12 @@ import {
   releaseTrialDraftReservation,
   reserveTrialDraftAllowance,
 } from '../../../src/lib/serverTrialUsage';
+import {
+  commitFirmDraft,
+  getFirmContext,
+  releaseFirmDraft,
+  reserveFirmDraft,
+} from '../../../src/lib/firmDraftUsage';
 import { requireUser } from '../../../src/lib/supabaseAdmin';
 import { getDynamicDocument } from '../../../src/lib/legal-documents/registry';
 import { getExistingPlanDraftLimit, normalizePlan } from '../../../src/lib/plans';
@@ -147,6 +153,8 @@ export async function POST(req: Request) {
   let userId = 'unknown';
   let shouldReserveTrialDraft = false;
   let reservedTrialDayKey: string | null = null;
+  let shouldReserveFirmDraft = false;
+  let reservedFirmReservationId: string | null = null;
 
   try {
     const authenticatedUser = await requireUser(req);
@@ -231,12 +239,30 @@ export async function POST(req: Request) {
           : 'free';
     profile.plan = entitlementPlan;
     profile.drafts_limit = Number(profile.drafts_limit ?? getExistingPlanDraftLimit(entitlementPlan));
+    const firmContext = profile.org_id
+      ? await getFirmContext(supabaseAdmin, userId, profile.org_id)
+      : null;
+    const firmContextActive = firmContext?.isActive === true;
+
+    if (rawProfilePlan === 'firm' && !firmContextActive) {
+      return Response.json(
+        {
+          error: {
+            code: 'FIRM_INACTIVE',
+            message: 'This Firm plan is expired, refunded, or no longer active.',
+          },
+          code: 'FIRM_INACTIVE',
+        },
+        { status: 403 }
+      );
+    }
+
     // Ask Draftee AI is premium-only; draft generation uses the configured draft allowance.
     if (isChatRequest) {
       const premiumPlans = ['basic', 'pro', 'premium', 'firm'];
       const isPremium = premiumPlans.includes(profile.plan || '') ||
                         premiumPlans.includes(subscription?.plan || '') ||
-                        (profile.org_id !== null && profile.org_id !== undefined);
+                        firmContextActive;
 
       if (!isPremium) {
         return Response.json({
@@ -252,6 +278,7 @@ export async function POST(req: Request) {
 
     // If plan expired, preserve the existing downgrade behavior.
     if (
+        !firmContextActive &&
         profile.plan !== 'free' &&
         expiresAt && 
         expiresAt < now
@@ -277,28 +304,32 @@ export async function POST(req: Request) {
     });
 
     if (!isChatRequest) {
-      const allowance = await calculateDraftAllowance(profile as any, userId, supabaseAdmin);
+      if (firmContextActive) {
+        shouldReserveFirmDraft = true;
+      } else {
+        const allowance = await calculateDraftAllowance(profile as any, userId, supabaseAdmin);
 
-      if (!allowance.allowed) {
-        const code = allowance.reason === 'trial_ended'
-          ? 'TRIAL_ENDED'
-          : allowance.reason === 'daily_limit'
-            ? 'DAILY_LIMIT_REACHED'
-            : allowance.reason === 'plan_limit' && !allowance.isPro
-              ? 'FREE_LIMIT_REACHED'
-              : 'PLAN_LIMIT_REACHED';
-        return Response.json(
-          {
-            error: {
+        if (!allowance.allowed) {
+          const code = allowance.reason === 'trial_ended'
+            ? 'TRIAL_ENDED'
+            : allowance.reason === 'daily_limit'
+              ? 'DAILY_LIMIT_REACHED'
+              : allowance.reason === 'plan_limit' && !allowance.isPro
+                ? 'FREE_LIMIT_REACHED'
+                : 'PLAN_LIMIT_REACHED';
+          return Response.json(
+            {
+              error: {
+                code,
+                message: allowance.message || 'Your draft allowance has been reached. Upgrade to continue.',
+              },
               code,
-              message: allowance.message || 'Your draft allowance has been reached. Upgrade to continue.',
             },
-            code,
-          },
-          { status: 403 }
-        )
+            { status: 403 }
+          )
+        }
+        shouldReserveTrialDraft = allowance.trial?.active === true;
       }
-      shouldReserveTrialDraft = allowance.trial?.active === true;
     }
 
     const state = body.state;
@@ -324,7 +355,29 @@ export async function POST(req: Request) {
       apiKey
     )}`;
 
-    if (shouldReserveTrialDraft) {
+    if (shouldReserveFirmDraft && firmContext) {
+      const reservation = await reserveFirmDraft(
+        supabaseAdmin,
+        firmContext.organization.id,
+        userId,
+      );
+      if (!reservation.allowed) {
+        const isLimitReached = reservation.reason === 'firm_draft_limit';
+        return Response.json(
+          {
+            error: {
+              code: isLimitReached ? 'FIRM_DRAFT_LIMIT' : 'FIRM_INACTIVE',
+              message: isLimitReached
+                ? 'Your Firm has used all 500 pooled drafts for this plan month.'
+                : 'This Firm plan is expired, refunded, or no longer active.',
+            },
+            code: isLimitReached ? 'FIRM_DRAFT_LIMIT' : 'FIRM_INACTIVE',
+          },
+          { status: 403 }
+        );
+      }
+      reservedFirmReservationId = reservation.reservation_id!;
+    } else if (shouldReserveTrialDraft) {
       const reservation = await reserveTrialDraftAllowance(userId, supabaseAdmin);
       if (!reservation.reserved) {
         return Response.json(
@@ -364,7 +417,20 @@ export async function POST(req: Request) {
         apiError.code = data?.error?.status || data?.error?.code;
         throw apiError;
       }
+
+      if (reservedFirmReservationId) {
+        await commitFirmDraft(supabaseAdmin, reservedFirmReservationId);
+        reservedFirmReservationId = null;
+      }
     } catch (error: any) {
+      if (reservedFirmReservationId) {
+        try {
+          await releaseFirmDraft(supabaseAdmin, reservedFirmReservationId);
+          reservedFirmReservationId = null;
+        } catch (releaseError) {
+          console.error('[api/gemini] Failed to release Firm draft reservation', releaseError);
+        }
+      }
       if (reservedTrialDayKey) {
         await releaseTrialDraftReservation(userId, reservedTrialDayKey, supabaseAdmin);
         reservedTrialDayKey = null;
@@ -390,7 +456,7 @@ export async function POST(req: Request) {
         error: 'Generation failed. Please try again.',
       }, { status: 500 });
     }
-    
+
     const outputTokens = data?.usageMetadata?.candidatesTokenCount || 0;
     
     console.log(JSON.stringify({

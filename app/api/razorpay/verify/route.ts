@@ -124,6 +124,8 @@ export async function POST(req: Request) {
       owner_id: authenticatedUser.id,
       seats_total: 3,
       drafts_limit: draftsLimit,
+      plan_started_at: new Date().toISOString(),
+      plan_payment_id: razorpay_payment_id,
       plan_expires_at: expiresAt.toISOString(),
     }).select().single();
 
