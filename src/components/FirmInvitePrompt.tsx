@@ -78,6 +78,7 @@ export default function FirmInvitePrompt() {
       if (!response.ok) throw new Error(data.error || 'Unable to respond to Firm invitation.');
 
       if (action === 'accept') {
+        setInvitations([]);
         await refreshAccount();
         router.replace('/generate');
         router.refresh();
