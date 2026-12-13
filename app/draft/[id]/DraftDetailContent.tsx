@@ -175,6 +175,7 @@ export default function DraftDetailContent() {
 
   return (
     <div
+      className="draft-detail-print-root"
       style={{
         minHeight: '100vh',
         background: '#0a0f1e',
@@ -184,6 +185,47 @@ export default function DraftDetailContent() {
         margin: '0 auto',
       }}
     >
+    <style>{`
+      @media print {
+        @page {
+          margin: 0;
+        }
+
+        body * {
+          visibility: hidden !important;
+        }
+
+        .draft-detail-print-root {
+          visibility: visible !important;
+          min-height: 0 !important;
+          max-width: none !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          background: #fff !important;
+          color: #000 !important;
+        }
+
+        .draft-detail-print-root > * {
+          display: none !important;
+        }
+
+        .draft-detail-print-content {
+          display: block !important;
+          position: static !important;
+          width: 100% !important;
+          box-sizing: border-box !important;
+          background: #fff !important;
+          border: 0 !important;
+          border-radius: 0 !important;
+          color: #000 !important;
+          font-size: 11pt !important;
+          line-height: 1.6 !important;
+          margin: 0 !important;
+          padding: 20mm !important;
+          visibility: visible !important;
+        }
+      }
+    `}</style>
       <button
         onClick={() => router.back()}
         style={{
@@ -203,6 +245,7 @@ export default function DraftDetailContent() {
       <p style={{ fontSize: '0.8rem', opacity: 0.5, marginBottom: '24px' }}>{createdAt}</p>
 
       <div
+        className="draft-detail-print-content"
         style={{
           background: '#0f1525',
           border: '1px solid #1e2a3a',

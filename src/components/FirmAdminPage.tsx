@@ -341,11 +341,7 @@ export default function FirmAdminPage() {
     const authorizedDraft = await authenticatedRecordRequest(
       `/api/firm/admin/drafts/${encodeURIComponent(draft.id)}/pdf?metadata=1`,
     );
-    return createDraftPdfBlob(authorizedDraft.generatedDraft, {
-      draftType: authorizedDraft.draftType,
-      party1Name: authorizedDraft.party1Name,
-      party2Name: authorizedDraft.party2Name,
-    });
+    return createDraftPdfBlob(authorizedDraft.generatedDraft);
   };
 
   const openDraftPdf = async (draft: FirmDraft) => {
