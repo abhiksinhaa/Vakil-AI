@@ -383,6 +383,7 @@ test('Firm admin dashboard lists records, creator labels, counts, and PDF action
   const handler = read('src/lib/firmAdminHandlers.ts');
   const navbar = read('src/components/Navbar.tsx');
   const appContext = read('src/context/AppContext.tsx');
+  const pricingPage = read('src/components/PricingPage.tsx');
   assert.match(handler, /organization\.owner_id !== user\.id/);
   assert.match(handler, /\.gte\('created_at', scope\.joinedAt\)/);
   assert.match(handler, /creator: creatorLabel/);
@@ -391,7 +392,12 @@ test('Firm admin dashboard lists records, creator labels, counts, and PDF action
   }
   assert.match(page, /request timed out/);
   assert.match(page, /account details could not be loaded/);
-  assert.match(appContext, /\}, \[user, theme, fontSize, applyTheme, applyFontSize\]\);/);
+  assert.match(page, /loadedForUserId\.current === userId/);
+  assert.match(page, /else if \(!hasLoadedDashboard\.current\) setLoading\(true\)/);
+  assert.match(appContext, /const userId = user\?\.id/);
+  assert.match(appContext, /\}, \[userId, applyTheme, applyFontSize\]\);/);
+  assert.match(appContext, /\}, \[userId, authLoading\]\);/);
+  assert.match(pricingPage, /\[session\?\.user\?\.id\]\); \/\/ Only run when the authenticated user changes/);
   assert.match(navbar, /label: 'Admin Dashboard', firmOwnerOnly: true/);
   assert.match(navbar, /\/api\/firm\/admin\?access=1/);
   assert.match(navbar, /!firmOwnerOnly \|\| isFirmOwner/);

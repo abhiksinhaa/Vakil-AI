@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type ReactNode,
@@ -66,6 +67,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [accountLoading, setAccountLoading] = useState(false);
 
+  const userId = user?.id;
+  const themeRef = useRef(theme);
+  const fontSizeRef = useRef(fontSize);
+  themeRef.current = theme;
+  fontSizeRef.current = fontSize;
   const session = useMemo(() => toSession(user), [user]);
 
   const applyTheme = useCallback((next: 'dark' | 'light' | 'system') => {
@@ -126,7 +132,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshAccount = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setProfile(null);
       setSubscription(null);
       return;
@@ -137,10 +143,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const [p, s] = await Promise.all([fetchProfile(), fetchSubscription()]);
       setProfile(p);
       setSubscription(s);
-      if (p?.theme && p.theme !== theme) {
+      if (p?.theme && p.theme !== themeRef.current) {
         applyTheme(p.theme);
       }
-      if (p?.font_size && p.font_size !== fontSize) {
+      if (p?.font_size && p.font_size !== fontSizeRef.current) {
         applyFontSize(p.font_size);
       }
     } catch (err) {
@@ -148,15 +154,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally {
       setAccountLoading(false);
     }
-  }, [user, theme, fontSize, applyTheme, applyFontSize]);
+  }, [userId, applyTheme, applyFontSize]);
 
   useEffect(() => {
     if (!authLoading) refreshAccount();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading]);
+  }, [userId, authLoading]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
 
     const refreshOnReturn = () => {
       if (document.visibilityState === 'visible') {
@@ -172,7 +178,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('focus', refreshOnReturn);
       document.removeEventListener('visibilitychange', refreshOnReturn);
     };
-  }, [user, refreshAccount]);
+  }, [userId, refreshAccount]);
 
   const toggleTheme = useCallback(async () => {
     const next = theme === 'dark' ? 'light' : 'dark';

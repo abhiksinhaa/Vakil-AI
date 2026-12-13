@@ -97,17 +97,43 @@ export default function FirmAdminPage() {
   const [pdfLoadingId, setPdfLoadingId] = useState<string | null>(null);
   const [pdfPreview, setPdfPreview] = useState<{ id: string; title: string; url: string } | null>(null);
   const pdfObjectUrl = useRef<string | null>(null);
+  const loadedForUserId = useRef<string | null>(null);
+  const hasLoadedDashboard = useRef(false);
 
   const supabase = createClient();
 
   useEffect(() => {
-    if (authLoading || (session?.user && accountLoading)) return;
+    const userId = session?.user?.id;
+    if (authLoading) return;
 
-    if (!session?.user) {
+    if (!userId) {
+      loadedForUserId.current = null;
+      hasLoadedDashboard.current = false;
       setLoading(false);
       setDashboardError('Please sign in to access Firm Administration.');
       return;
     }
+
+    if (loadedForUserId.current && loadedForUserId.current !== userId) {
+      loadedForUserId.current = null;
+      hasLoadedDashboard.current = false;
+      setOrg(null);
+      setMembers([]);
+      setDrafts([]);
+      setTasks([]);
+      setHearings([]);
+      setDeadlines([]);
+      setCounts({ drafts: 0, tasks: 0, hearings: 0, deadlines: 0 });
+      setPage(null);
+      setLoading(true);
+      setDashboardError('');
+    }
+
+    if (loadedForUserId.current === userId) return;
+    if (accountLoading) return;
+
+    const profileUserId = profile?.user_id || profile?.id;
+    if (profileUserId && profileUserId !== userId) return;
 
     if (!profile) {
       const timeout = window.setTimeout(() => {
@@ -123,8 +149,9 @@ export default function FirmAdminPage() {
       return;
     }
 
+    loadedForUserId.current = userId;
     fetchOrgData();
-  }, [session?.user?.id, profile, authLoading, accountLoading]);
+  }, [session?.user?.id, profile?.user_id, profile?.id, profile?.org_id, authLoading, accountLoading]);
 
   useEffect(() => () => {
     if (pdfObjectUrl.current) URL.revokeObjectURL(pdfObjectUrl.current);
@@ -138,7 +165,7 @@ export default function FirmAdminPage() {
     }
 
     if (append) setLoadingMore(true);
-    else setLoading(true);
+    else if (!hasLoadedDashboard.current) setLoading(true);
     setDashboardError('');
     const controller = new AbortController();
     let timeout = 0;
@@ -168,6 +195,7 @@ export default function FirmAdminPage() {
       setMembers(data.members || []);
       setCounts(data.counts);
       setPage(data.page);
+      hasLoadedDashboard.current = true;
       if (append) {
         setDrafts((existing) => [...existing, ...(data.drafts || [])]);
         setTasks((existing) => [...existing, ...(data.tasks || [])]);
@@ -188,7 +216,7 @@ export default function FirmAdminPage() {
           : 'Unable to load Firm dashboard.');
     } finally {
       window.clearTimeout(timeout);
-      setLoading(false);
+      if (!hasLoadedDashboard.current) setLoading(false);
       setLoadingMore(false);
     }
   };

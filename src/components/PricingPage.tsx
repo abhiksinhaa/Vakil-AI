@@ -110,10 +110,10 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
 
   useEffect(() => {
-    if (session?.user) {
+    if (session?.user?.id) {
       refreshAccount().catch(err => console.error('Failed to refresh account on pricing page mount', err));
     }
-  }, [session?.user]); // Only run when user session is available
+  }, [session?.user?.id]); // Only run when the authenticated user changes
 
   useEffect(() => {
     if (!session?.user?.id) return;
