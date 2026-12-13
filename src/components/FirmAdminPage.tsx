@@ -76,7 +76,7 @@ interface AdminPage {
 }
 
 export default function FirmAdminPage() {
-  const { session, profile, refreshAccount } = useApp();
+  const { session, profile, refreshAccount, authLoading, accountLoading } = useApp();
   const [org, setOrg] = useState<Organization | null>(null);
   const [members, setMembers] = useState<OrgMember[]>([]);
   const [drafts, setDrafts] = useState<FirmDraft[]>([]);
@@ -101,10 +101,30 @@ export default function FirmAdminPage() {
   const supabase = createClient();
 
   useEffect(() => {
-    if (session?.user && profile) {
-      fetchOrgData();
+    if (authLoading || (session?.user && accountLoading)) return;
+
+    if (!session?.user) {
+      setLoading(false);
+      setDashboardError('Please sign in to access Firm Administration.');
+      return;
     }
-  }, [session?.user, profile]);
+
+    if (!profile) {
+      const timeout = window.setTimeout(() => {
+        setLoading(false);
+        setDashboardError('Your account details could not be loaded. Please retry or refresh the page.');
+      }, 10000);
+      return () => window.clearTimeout(timeout);
+    }
+
+    if (!profile.org_id) {
+      setLoading(false);
+      setDashboardError('This account is not associated with a Firm organization.');
+      return;
+    }
+
+    fetchOrgData();
+  }, [session?.user?.id, profile, authLoading, accountLoading]);
 
   useEffect(() => () => {
     if (pdfObjectUrl.current) URL.revokeObjectURL(pdfObjectUrl.current);
@@ -113,20 +133,36 @@ export default function FirmAdminPage() {
   const fetchOrgData = async (offset = 0, append = false) => {
     if (!profile?.org_id) {
       setLoading(false);
+      setDashboardError('This account is not associated with a Firm organization.');
       return;
     }
 
     if (append) setLoadingMore(true);
     else setLoading(true);
     setDashboardError('');
+    const controller = new AbortController();
+    let timeout = 0;
     try {
-      const accessToken = await getRecordAccessToken();
-      const response = await fetch(`/api/firm/admin?offset=${offset}`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        cache: 'no-store',
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Unable to load Firm dashboard.');
+      const request = (async () => {
+        const accessToken = await getRecordAccessToken();
+        const response = await fetch(`/api/firm/admin?offset=${offset}`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Unable to load Firm dashboard.');
+        return data;
+      })();
+      const data = await Promise.race([
+        request,
+        new Promise<never>((_, reject) => {
+          timeout = window.setTimeout(() => {
+            controller.abort();
+            reject(new DOMException('Firm dashboard request timed out.', 'AbortError'));
+          }, 15000);
+        }),
+      ]);
 
       setOrg(data.organization);
       setMembers(data.members || []);
@@ -145,8 +181,13 @@ export default function FirmAdminPage() {
       }
     } catch (err) {
       console.error('Failed to fetch Firm dashboard data', err);
-      setDashboardError(err instanceof Error ? err.message : 'Unable to load Firm dashboard.');
+      setDashboardError(err instanceof Error && err.name === 'AbortError'
+        ? 'The Firm dashboard request timed out. Please retry.'
+        : err instanceof Error
+          ? err.message
+          : 'Unable to load Firm dashboard.');
     } finally {
+      window.clearTimeout(timeout);
       setLoading(false);
       setLoadingMore(false);
     }
@@ -331,18 +372,34 @@ export default function FirmAdminPage() {
     fetchOrgData(page.offset + page.size, true);
   };
 
-  if (loading) {
+  if (authLoading || (!profile && accountLoading) || loading) {
     return <div className="min-h-screen bg-[#020b14]"><Navbar /><div className="p-8 text-cream">Loading...</div></div>;
   }
 
   if (!org || org.owner_id !== session?.user?.id) {
+    const accessError = dashboardError ||
+      (!profile?.org_id
+        ? 'This account is not associated with a Firm organization.'
+        : 'Only the Firm owner can access this dashboard.');
     return (
       <div className="min-h-screen bg-[#020b14] flex flex-col">
         <Navbar />
         <div className="p-8 text-center mt-20">
           <h2 className="text-2xl font-display text-cream mb-4">Firm Administration</h2>
-          <p className="text-cream/70 mb-6">You must be the owner of a Firm plan to access this dashboard.</p>
-          <a href="/pricing" className="btn-primary">View Pricing</a>
+          <p role="alert" className="text-cream/70 mb-6">{accessError}</p>
+          {dashboardError && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!profile) void refreshAccount();
+                else void fetchOrgData();
+              }}
+              className="mr-3 rounded-lg border border-gold/40 px-4 py-2 text-gold"
+            >
+              Retry
+            </button>
+          )}
+          {!profile?.org_id && <a href="/pricing" className="btn-primary">View Pricing</a>}
         </div>
       </div>
     );

@@ -127,7 +127,12 @@ export async function handleFirmAdminDashboard(req: Request, deps: FirmAdminDepe
     const result = await getOwnerScope(req, deps);
     if (result.response) return result.response;
     const scope = result.scope;
-    const offsetValue = Number(new URL(req.url).searchParams.get('offset') || 0);
+    const url = new URL(req.url);
+    if (url.searchParams.get('access') === '1') {
+      return Response.json({ isOwner: true }, { headers: { 'Cache-Control': 'private, no-store, max-age=0' } });
+    }
+
+    const offsetValue = Number(url.searchParams.get('offset') || 0);
     if (!Number.isSafeInteger(offsetValue) || offsetValue < 0 || offsetValue > 1000000) {
       return Response.json({ error: 'Invalid dashboard page.' }, { status: 400 });
     }

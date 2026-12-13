@@ -22,7 +22,11 @@ registerHooks({
 });
 
 const { handleCreateRecord } = await import('../src/lib/firmRecordHandlers.ts');
-const { handleFirmAdminDraftPdf, handleUserDocumentPdf } = await import('../src/lib/firmAdminHandlers.ts');
+const {
+  handleFirmAdminDashboard,
+  handleFirmAdminDraftPdf,
+  handleUserDocumentPdf,
+} = await import('../src/lib/firmAdminHandlers.ts');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
@@ -321,6 +325,45 @@ test('owner PDF metadata endpoint returns generated content only after owner aut
   assert.deepEqual(db.downloads, []);
 });
 
+test('Firm admin access check reveals owner status without member dashboard data', async () => {
+  const db = fakeDatabase({
+    profile: { id: 'owner-1', org_id: 'org-1' },
+    organization: {
+      id: 'org-1',
+      owner_id: 'owner-1',
+      plan_started_at: '2026-01-01T00:00:00.000Z',
+      plan_expires_at: '2027-01-01T00:00:00.000Z',
+      refunded_at: null,
+    },
+    membership: {
+      id: 'owner-membership',
+      user_id: 'owner-1',
+      status: 'active',
+      joined_at: '2026-01-01T00:00:00.000Z',
+      created_at: '2026-01-01T00:00:00.000Z',
+    },
+  });
+  const response = await handleFirmAdminDashboard(
+    new Request('https://example.test/api/firm/admin?access=1'),
+    {
+      requireUser: async () => ({ id: 'owner-1' }),
+      adminDb: () => db,
+    },
+  );
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { isOwner: true });
+
+  const memberResponse = await handleFirmAdminDashboard(
+    new Request('https://example.test/api/firm/admin?access=1'),
+    {
+      requireUser: async () => ({ id: 'member-1' }),
+      adminDb: () => db,
+    },
+  );
+  assert.equal(memberResponse.status, 403);
+});
+
 test('private Firm PDFs require active creator membership and stream without signed URLs', () => {
   const page = read('src/components/DocumentWorkspace.tsx');
   const handler = read('src/lib/firmAdminHandlers.ts');
@@ -338,10 +381,18 @@ test('private Firm PDFs require active creator membership and stream without sig
 test('Firm admin dashboard lists records, creator labels, counts, and PDF actions', () => {
   const page = read('src/components/FirmAdminPage.tsx');
   const handler = read('src/lib/firmAdminHandlers.ts');
+  const navbar = read('src/components/Navbar.tsx');
+  const appContext = read('src/context/AppContext.tsx');
   assert.match(handler, /organization\.owner_id !== user\.id/);
   assert.match(handler, /\.gte\('created_at', scope\.joinedAt\)/);
   assert.match(handler, /creator: creatorLabel/);
   for (const label of ['Firm drafts', 'My Tasks', 'Hearings', 'Deadlines', 'View PDF', 'Download']) {
     assert.ok(page.includes(label), `dashboard should show ${label}`);
   }
+  assert.match(page, /request timed out/);
+  assert.match(page, /account details could not be loaded/);
+  assert.match(appContext, /\}, \[user, theme, fontSize, applyTheme, applyFontSize\]\);/);
+  assert.match(navbar, /label: 'Admin Dashboard', firmOwnerOnly: true/);
+  assert.match(navbar, /\/api\/firm\/admin\?access=1/);
+  assert.match(navbar, /!firmOwnerOnly \|\| isFirmOwner/);
 });

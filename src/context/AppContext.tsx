@@ -148,7 +148,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally {
       setAccountLoading(false);
     }
-  }, [theme, fontSize, applyTheme, applyFontSize]);
+  }, [user, theme, fontSize, applyTheme, applyFontSize]);
 
   useEffect(() => {
     if (!authLoading) refreshAccount();
