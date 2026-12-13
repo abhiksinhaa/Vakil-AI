@@ -216,7 +216,7 @@ export default function FirmAdminPage() {
           : 'Unable to load Firm dashboard.');
     } finally {
       window.clearTimeout(timeout);
-      if (!hasLoadedDashboard.current) setLoading(false);
+      setLoading(false);
       setLoadingMore(false);
     }
   };
