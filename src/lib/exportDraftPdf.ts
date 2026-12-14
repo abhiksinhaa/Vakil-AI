@@ -23,7 +23,7 @@ function buildPdfDocument(draft) {
         box-sizing: border-box;
         padding: 18mm 20mm 22mm;
         background: #ffffff;
-        color: #eaf2ff;
+        color: #1a1a1a;
         font-family: 'Noto Serif', 'Noto Serif Devanagari', 'Times New Roman', Times, serif;
         font-size: 11pt;
         line-height: 1.55;
