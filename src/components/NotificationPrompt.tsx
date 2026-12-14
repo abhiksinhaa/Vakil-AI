@@ -226,7 +226,7 @@ export default function NotificationPrompt({ appId }: { appId: string }) {
             <button
               type="button"
               onClick={deferPrompt}
-              className="rounded-lg border border-border px-3 py-2 text-sm text-cream/80 hover:bg-white/5"
+              className="rounded-lg border border-border px-3 py-2 text-sm text-cream/80 hover:bg-[#eaf2ff]"
             >
               Not now
             </button>

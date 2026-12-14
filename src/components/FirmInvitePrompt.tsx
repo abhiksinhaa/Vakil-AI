@@ -97,7 +97,7 @@ export default function FirmInvitePrompt() {
   if (invitations.length === 0) {
     if (!error) return null;
     return (
-      <div role="alert" className="fixed bottom-4 right-4 z-[100000] max-w-sm rounded-xl border border-red-400/40 bg-[#07111f] p-4 text-sm text-cream shadow-xl">
+      <div role="alert" className="fixed bottom-4 right-4 z-[100000] max-w-sm rounded-xl border border-red-400/40 bg-[#eaf2ff] p-4 text-sm text-cream shadow-xl">
         <p>{error}</p>
         <button type="button" onClick={loadInvitations} className="mt-3 text-gold underline">
           Retry invitation check
@@ -107,12 +107,12 @@ export default function FirmInvitePrompt() {
   }
 
   return (
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/80 p-4">
+    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-[#142d57]/60 p-4">
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="firm-invitation-title"
-        className="w-full max-w-xl rounded-2xl border border-gold/40 bg-[#07111f] p-6 text-cream shadow-2xl"
+        className="w-full max-w-xl rounded-2xl border border-gold/40 bg-[#eaf2ff] p-6 text-cream shadow-2xl"
       >
         <h2 id="firm-invitation-title" className="font-display text-2xl font-bold text-gold">
           Firm invitation
@@ -124,7 +124,7 @@ export default function FirmInvitePrompt() {
             <p className="text-cream/90">
               You have been invited to join <strong>{invite.orgName}</strong> as {invite.invitedEmail}.
             </p>
-            <p className="mt-3 rounded-lg bg-white/5 p-3 text-sm text-cream/75">
+            <p className="mt-3 rounded-lg bg-[#f7faff] p-3 text-sm text-cream/75">
               By accepting, you understand that the owner can see Firm records you create after joining.
               Your personal records created before joining are not visible to the owner.
             </p>
@@ -139,7 +139,7 @@ export default function FirmInvitePrompt() {
                 type="button"
                 onClick={() => respond(invite, 'decline')}
                 disabled={actionId !== null}
-                className="rounded-lg border border-border px-4 py-2 text-sm text-cream/80 hover:bg-white/5 disabled:opacity-50"
+                className="rounded-lg border border-border px-4 py-2 text-sm text-cream/80 hover:bg-[#eaf2ff] disabled:opacity-50"
               >
                 {actionId === invite.id ? 'Please wait...' : 'Decline'}
               </button>

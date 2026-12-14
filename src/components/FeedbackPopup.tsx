@@ -33,7 +33,7 @@ export default function FeedbackPopup({
     <>
       {/* Backdrop */}
       <div 
-        className={`fixed inset-0 z-[130] bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${
+        className={`fixed inset-0 z-[130] bg-[#142d57]/45 backdrop-blur-sm transition-opacity duration-300 ${
           visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         onClick={onSkip}
@@ -47,7 +47,7 @@ export default function FeedbackPopup({
         }`}
         aria-hidden={!visible}
       >
-        <div className="mx-auto max-w-lg overflow-hidden rounded-[28px] border border-gold/30 bg-[#08121f]/95 p-5 shadow-2xl shadow-black/40 backdrop-blur-xl">
+        <div className="mx-auto max-w-lg overflow-hidden rounded-[28px] border border-gold/30 bg-[#eaf2ff]/95 p-5 shadow-2xl shadow-black/40 backdrop-blur-xl">
           <div className="space-y-4">
             <div>
               <p className="text-sm uppercase tracking-[0.24em] text-gold/80">Feedback</p>
@@ -62,7 +62,7 @@ export default function FeedbackPopup({
                   type="button"
                   onClick={() => onRatingChange(value)}
                   className={`rounded-full p-3 transition ${
-                    rating >= value ? 'bg-gold text-navy' : 'bg-white/5 text-cream/70 hover:bg-white/10 border border-white/10'
+                    rating >= value ? 'bg-gold text-navy' : 'bg-[#f7faff] text-cream/70 hover:bg-[#eaf2ff] border border-border'
                   }`}
                   aria-label={`Rate ${value} star${value > 1 ? 's' : ''}`}
                 >
@@ -79,7 +79,7 @@ export default function FeedbackPopup({
                 value={comment}
                 onChange={(event) => onCommentChange(event.target.value)}
                 placeholder="Tell us how we can improve..."
-                className="mt-2 min-h-[120px] w-full resize-none rounded-3xl border border-white/10 bg-[#06111a] px-4 py-3 text-sm text-cream placeholder:text-cream/40 focus:border-gold/70 focus:outline-none focus:ring-2 focus:ring-gold/20"
+                className="mt-2 min-h-[120px] w-full resize-none rounded-3xl border border-border bg-[#eaf2ff] px-4 py-3 text-sm text-cream placeholder:text-cream/40 focus:border-gold/70 focus:outline-none focus:ring-2 focus:ring-gold/20"
               />
             </div>
 
@@ -94,7 +94,7 @@ export default function FeedbackPopup({
                 type="button"
                 onClick={onSubmit}
                 disabled={loading || rating === 0}
-                className="inline-flex w-full items-center justify-center rounded-3xl bg-gold px-5 py-3 text-sm font-semibold text-navy transition hover:bg-[#ffd966] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex w-full items-center justify-center rounded-3xl bg-gold px-5 py-3 text-sm font-semibold text-navy transition hover:bg-[#3b7be0] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? 'Submitting…' : 'Submit Feedback'}
               </button>

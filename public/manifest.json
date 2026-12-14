@@ -3,8 +3,8 @@
   "short_name": "Draftee",
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#0a0f1e",
-  "background_color": "#0a0f1e",
+  "theme_color": "#f7faff",
+  "background_color": "#f7faff",
   "icons": [
     {
       "src": "/icons/icon-192.png",

@@ -3,13 +3,13 @@ import type { Matter } from '../lib/types';
 
 export function getMatterColor(caseType?: string) {
   const type = caseType?.toLowerCase() || '';
-  if (type.includes('civil')) return '#7C3AED'; // Purple
+  if (type.includes('civil')) return '#1d5ed8'; // Purple
   if (type.includes('criminal')) return '#DC2626'; // Red
   if (type.includes('family')) return '#DB2777'; // Pink
   if (type.includes('consumer')) return '#059669'; // Green
   if (type.includes('property')) return '#D97706'; // Orange
-  if (type.includes('employment')) return '#2563EB'; // Blue
-  return '#c9a84c'; // fallback gold
+  if (type.includes('employment')) return '#1d5ed8'; // Blue
+  return '#1d5ed8'; // fallback gold
 }
 
 interface MatterCardProps {
@@ -23,12 +23,12 @@ export default function MatterCard({ matter, draftCount = 0 }: MatterCardProps) 
   return (
     <Link href={`/matters/${matter.id}`} className="block group">
       <div 
-        style={{ 
-          background: '#0f1525', 
-          border: '1px solid #1e2a3a', 
-          borderRadius: '10px', 
-          padding: '16px' 
-        }} 
+        style={{
+          background: '#eaf2ff',
+          border: '1px solid #d1e0f5',
+          borderRadius: '10px',
+          padding: '16px'
+        }}
         className="group-hover:border-gold/40 transition-colors flex items-center justify-between gap-4"
       >
         <div className="flex gap-4 items-center">

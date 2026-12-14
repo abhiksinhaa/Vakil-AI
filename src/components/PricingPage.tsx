@@ -28,7 +28,7 @@ const GLITTER_STYLES = `
     100% { background-position: 0% 50%; }
   }
   .glitter-text {
-    background: linear-gradient(to right, #d4af37, #fff, #d4af37);
+    background: linear-gradient(to right, #1d5ed8, #fff, #1d5ed8);
     background-size: 200% auto;
     color: transparent;
     -webkit-background-clip: text;
@@ -44,7 +44,7 @@ const GLITTER_STYLES = `
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background-color: #d4af37;
+    background-color: #1d5ed8;
     box-shadow: 0 0 10px 2px rgba(212, 175, 55, 0.6);
     animation: sparkle 2s ease-in-out infinite;
   }
@@ -191,8 +191,8 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
   return (
     <div
       className={paywall
-        ? 'fixed inset-0 z-[100] overflow-y-auto bg-[#020b14]/95 px-2 py-4 sm:px-6'
-        : 'min-h-screen bg-[#020b14] flex flex-col relative overflow-hidden'}
+        ? 'fixed inset-0 z-[100] overflow-y-auto bg-[#f7faff]/95 px-2 py-4 sm:px-6'
+        : 'min-h-screen bg-[#f7faff] flex flex-col relative overflow-hidden'}
       onClick={paywall ? (event) => {
         if (event.target === event.currentTarget) onClose?.();
       } : undefined}
@@ -207,7 +207,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
           type="button"
           onClick={onClose}
           aria-label="Close pricing"
-          className="fixed right-4 top-4 z-[110] rounded-full border border-gold/40 bg-[#07111f] px-3 py-2 text-sm text-cream hover:text-gold"
+          className="fixed right-4 top-4 z-[110] rounded-full border border-gold/40 bg-[#eaf2ff] px-3 py-2 text-sm text-cream hover:text-gold"
         >
           Close
         </button>
@@ -215,7 +215,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
 
       <div className={`${paywall ? 'mx-auto w-full max-w-7xl px-2 py-10 sm:px-4' : 'flex-1 w-full px-4 py-10'} flex flex-col items-center justify-center relative z-10`}>
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gold/5 blur-[150px] rounded-full pointer-events-none"></div>
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-[#d4af37]/10 blur-[100px] rounded-full pointer-events-none"></div>
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-[#1d5ed8]/10 blur-[100px] rounded-full pointer-events-none"></div>
 
         <div className="w-full max-w-6xl relative z-20">
           <div className="text-center mb-8">
@@ -241,18 +241,18 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
           </div>
 
           <div className="flex flex-col items-center justify-center gap-2 mb-8">
-            <div className="bg-[#07111f] p-1 rounded-full border border-gold/30 inline-flex">
+            <div className="bg-[#eaf2ff] p-1 rounded-full border border-gold/30 inline-flex">
               <button
                 onClick={() => setBillingCycle('monthly')}
                 aria-pressed={billingCycle === 'monthly'}
-                className={`px-6 py-2 rounded-full text-sm font-medium transition-all ${billingCycle === 'monthly' ? 'bg-gold text-[#020b14]' : 'text-cream/70 hover:text-cream'}`}
+                className={`px-6 py-2 rounded-full text-sm font-medium transition-all ${billingCycle === 'monthly' ? 'bg-gold text-[#f7faff]' : 'text-cream/70 hover:text-cream'}`}
               >
                 Monthly
               </button>
               <button
                 onClick={() => setBillingCycle('annual')}
                 aria-pressed={billingCycle === 'annual'}
-                className={`px-6 py-2 rounded-full text-sm font-medium transition-all ${billingCycle === 'annual' ? 'bg-gold text-[#020b14]' : 'text-cream/70 hover:text-cream'}`}
+                className={`px-6 py-2 rounded-full text-sm font-medium transition-all ${billingCycle === 'annual' ? 'bg-gold text-[#f7faff]' : 'text-cream/70 hover:text-cream'}`}
               >
                 Annual
               </button>
@@ -311,7 +311,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
                   : plan.features;
 
               return (
-                <div key={plan.key} className="rounded-3xl border border-gold/30 bg-[#07111f] p-6 shadow-[0_0_35px_rgba(212,175,55,0.08)] flex flex-col relative overflow-hidden">
+                <div key={plan.key} className="rounded-3xl border border-gold/30 bg-[#eaf2ff] p-6 shadow-[0_0_35px_rgba(212,175,55,0.08)] flex flex-col relative overflow-hidden">
                   {isActivePlan && <div className="absolute inset-0 border-2 border-emerald-500/50 rounded-3xl pointer-events-none" />}
                   
                   <div className="flex items-start justify-between gap-2">
@@ -333,7 +333,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
                     <p className="mt-4 text-4xl font-semibold text-cream">₹0</p>
                   ) : (
                     <div className="mt-5">
-                      <p className="text-4xl font-extrabold leading-tight text-[#d4af37]">
+                      <p className="text-4xl font-extrabold leading-tight text-[#1d5ed8]">
                         {formatRupees(billingCycle === 'annual' ? plan.annualAmount : plan.monthlyAmount)}
                         <span className="text-sm font-medium text-cream/65">/{billingCycle === 'annual' ? 'year' : 'month'}</span>
                       </p>
@@ -363,7 +363,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
                         <button
                           onClick={() => void handleSubscribe(plan.key)}
                           disabled={loadingPlan === plan.key}
-                          className="w-full rounded-full border border-gold/40 px-4 py-3 text-sm font-semibold transition bg-gold text-[#020b14] hover:bg-[#ffd966]"
+                          className="w-full rounded-full border border-gold/40 px-4 py-3 text-sm font-semibold transition bg-gold text-[#f7faff] hover:bg-[#3b7be0]"
                         >
                           {loadingPlan === plan.key ? 'Processing...' : 'Buy Now'}
                         </button>
@@ -384,12 +384,12 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center justify-center rounded-full border border-gold/40 px-6 py-3 text-sm font-medium text-gold hover:bg-gold hover:text-[#020b14] transition-all"
+                className="inline-flex items-center justify-center rounded-full border border-gold/40 px-6 py-3 text-sm font-medium text-gold hover:bg-gold hover:text-[#f7faff] transition-all"
               >
                 Maybe later
               </button>
             ) : (
-              <Link href="/dashboard" className="inline-flex items-center justify-center rounded-full border border-gold/40 px-6 py-3 text-sm font-medium text-gold hover:bg-gold hover:text-[#020b14] transition-all">
+              <Link href="/dashboard" className="inline-flex items-center justify-center rounded-full border border-gold/40 px-6 py-3 text-sm font-medium text-gold hover:bg-gold hover:text-[#f7faff] transition-all">
                 Return to Dashboard
               </Link>
             )}

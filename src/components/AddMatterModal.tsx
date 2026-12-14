@@ -129,7 +129,7 @@ export default function AddMatterModal({ onClose, onSuccess }: AddMatterModalPro
               <label className="block text-sm font-medium text-cream/80 mb-1">Next Hearing Date</label>
               <input 
                 type="date" 
-                className="w-full bg-navy border border-border rounded-lg px-4 py-2 text-cream focus:border-gold/50 focus:ring-1 focus:ring-gold/50 outline-none [color-scheme:dark]"
+                className="w-full bg-navy border border-border rounded-lg px-4 py-2 text-cream focus:border-gold/50 focus:ring-1 focus:ring-gold/50 outline-none [color-scheme:light]"
                 value={formData.next_hearing_date}
                 onChange={e => setFormData({ ...formData, next_hearing_date: e.target.value })}
               />
@@ -151,7 +151,7 @@ export default function AddMatterModal({ onClose, onSuccess }: AddMatterModalPro
             <button 
               type="button" 
               onClick={onClose}
-              className="px-6 py-2 rounded-lg font-semibold text-cream border border-border hover:bg-white/5 transition-colors"
+              className="px-6 py-2 rounded-lg font-semibold text-cream border border-border hover:bg-[#eaf2ff] transition-colors"
             >
               Cancel
             </button>

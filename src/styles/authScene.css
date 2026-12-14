@@ -1,7 +1,7 @@
 /* Auth page animated scene — matrix, particles, pillars, lawyer */
 
 .auth-page {
-  background: #020408;
+  background: #f7faff;
 }
 
 .auth-scene {
@@ -24,8 +24,8 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 70% 60% at 50% 45%, transparent 0%, rgba(2, 4, 8, 0.5) 55%, rgba(2, 4, 8, 0.92) 100%),
-    linear-gradient(180deg, rgba(2, 4, 8, 0.3) 0%, transparent 25%, transparent 70%, rgba(2, 4, 8, 0.85) 100%);
+    radial-gradient(ellipse 70% 60% at 50% 45%, transparent 0%, rgba(234, 242, 255, 0.12) 55%, rgba(234, 242, 255, 0.24) 100%),
+    linear-gradient(180deg, rgba(234, 242, 255, 0.08) 0%, transparent 25%, transparent 70%, rgba(234, 242, 255, 0.2) 100%);
 }
 
 .auth-pillars {
@@ -36,7 +36,7 @@
   width: min(100%, 900px);
   height: 55%;
   opacity: 0.06;
-  color: #c9a84c;
+  color: #1d5ed8;
 }
 
 .auth-particle {
@@ -44,8 +44,8 @@
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: radial-gradient(circle, #e8d5a0 0%, #c9a84c 40%, transparent 70%);
-  box-shadow: 0 0 6px rgba(201, 168, 76, 0.5);
+  background: radial-gradient(circle, #dceaff 0%, #1d5ed8 40%, transparent 70%);
+  box-shadow: 0 0 6px rgba(29, 94, 216, 0.35);
   animation: authParticleFloat linear infinite;
 }
 
@@ -100,11 +100,11 @@
 .auth-lawyer-svg {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 6px 28px rgba(201, 168, 76, 0.35));
+  filter: drop-shadow(0 6px 28px rgba(29, 94, 216, 0.25));
 }
 
 .auth-lawyer-tie {
-  fill: #c9a84c;
+  fill: #1d5ed8;
 }
 
 /* Natural walk — legs pivot at hip, counter-swing arms */
@@ -282,9 +282,9 @@
 
 .auth-form-glow {
   box-shadow:
-    0 0 0 1px rgba(201, 168, 76, 0.12),
-    0 24px 80px rgba(0, 0, 0, 0.55),
-    0 0 120px rgba(201, 168, 76, 0.06);
+    0 0 0 1px rgba(29, 94, 216, 0.12),
+    0 24px 80px rgba(20, 45, 87, 0.12),
+    0 0 120px rgba(29, 94, 216, 0.06);
 }
 
 @media (prefers-reduced-motion: reduce) {

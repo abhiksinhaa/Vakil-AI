@@ -414,7 +414,7 @@ test('Firm admin dashboard lists records, creator labels, counts, and PDF action
   assert.match(page, /loadedForUserId\.current === userId/);
   assert.match(page, /else if \(!hasLoadedDashboard\.current\) setLoading\(true\)/);
   assert.match(appContext, /const userId = user\?\.id/);
-  assert.match(appContext, /\}, \[userId, applyTheme, applyFontSize\]\);/);
+  assert.match(appContext, /\}, \[userId, applyFontSize\]\);/);
   assert.match(appContext, /\}, \[userId, authLoading\]\);/);
   assert.match(pricingPage, /\[session\?\.user\?\.id\]\); \/\/ Only run when the authenticated user changes/);
   assert.match(navbar, /label: 'Admin Dashboard', firmOwnerOnly: true/);

@@ -246,8 +246,8 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: 'log
               <div style={{ textAlign: 'right', marginTop: '6px', marginBottom: '16px' }}>
                 <a 
                   href="/forgot-password"
-                  style={{ 
-                    color: '#c9a84c', 
+                  style={{
+                    color: '#1d5ed8',
                     fontSize: '0.85rem',
                     textDecoration: 'none',
                     opacity: 0.85,

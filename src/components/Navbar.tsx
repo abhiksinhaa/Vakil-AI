@@ -66,7 +66,7 @@ function NavDropdown({ open, onClose, align = 'right', children }) {
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, isPro, session, profile } = useApp();
+  const { isPro, session, profile } = useApp();
   const [profileOpen, setProfileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [isFirmOwner, setIsFirmOwner] = useState(false);
@@ -167,15 +167,15 @@ export default function Navbar() {
                 left: 0,
                 width: '280px',
                 height: '100vh',
-                background: '#0a0f1e',
-                borderRight: '1px solid #1e2a3a',
+                background: '#f7faff',
+                borderRight: '1px solid #d1e0f5',
                 padding: '24px 20px',
                 zIndex: 99999,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '4px',
                 overflowY: 'auto',
-                boxShadow: '4px 0 24px rgba(0,0,0,0.5)',
+                boxShadow: '4px 0 24px rgba(20,45,87,0.14)',
                 pointerEvents: 'all',
               }}
             >
@@ -186,7 +186,7 @@ export default function Navbar() {
                   alignSelf: 'flex-start',
                   background: 'none',
                   border: 'none',
-                  color: '#e8e0d0',
+                  color: '#142d57',
                   fontSize: '1.4rem',
                   cursor: 'pointer',
                   marginBottom: '20px',
@@ -219,13 +219,13 @@ export default function Navbar() {
                     alignItems: 'center',
                     gap: '12px',
                     padding: '14px 16px',
-                    color: '#e8e0d0',
+                    color: '#142d57',
                     textDecoration: 'none',
                     borderRadius: '8px',
                     fontSize: '0.95rem',
                     cursor: 'pointer',
                   }}
-                  className="hover:bg-white/5 transition-colors"
+                  className="hover:bg-[#eaf2ff] transition-colors"
                 >
                   <svg className="w-5 h-5 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     {icon}
@@ -257,7 +257,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={openProfile}
-              className={`w-9 h-9 rounded-full bg-[#1e2a3a] text-cream flex items-center justify-center font-medium text-sm transition-all hover:bg-gold/20 hover:text-gold ${
+              className={`w-9 h-9 rounded-full bg-[#d1e0f5] text-cream flex items-center justify-center font-medium text-sm transition-all hover:bg-gold/20 hover:text-gold ${
                 profileOpen ? 'bg-gold/20 text-gold' : ''
               }`}
               aria-label="Profile menu"
@@ -276,13 +276,6 @@ export default function Navbar() {
                   <Link href="/settings" onClick={closeAll} className="block w-full text-left px-4 py-2.5 text-sm transition-colors text-cream/80 hover:bg-gold/10 hover:text-gold">
                     Settings
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => { toggleTheme(); closeAll(); }}
-                    className="block w-full text-left px-4 py-2.5 text-sm transition-colors text-cream/80 hover:bg-gold/10 hover:text-gold"
-                  >
-                    {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-                  </button>
                   <div className="h-px bg-border my-1" />
                   <button
                     type="button"
@@ -297,13 +290,6 @@ export default function Navbar() {
                   <Link href="/login" onClick={closeAll} className="block w-full text-left px-4 py-2.5 text-sm transition-colors text-cream/80 hover:bg-gold/10 hover:text-gold">
                     Sign In
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => { toggleTheme(); closeAll(); }}
-                    className="block w-full text-left px-4 py-2.5 text-sm transition-colors text-cream/80 hover:bg-gold/10 hover:text-gold"
-                  >
-                    {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-                  </button>
                 </>
               )}
             </NavDropdown>

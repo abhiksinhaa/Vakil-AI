@@ -284,10 +284,10 @@ export default function ProfilePage() {
 
   if (loadingProfile) {
     return (
-      <div className="min-h-screen bg-[#0a0f1e] flex flex-col">
+      <div className="min-h-screen bg-[#f7faff] flex flex-col">
         <Navbar />
         <main className="flex-1 flex items-center justify-center">
-          <div className="text-[#c9a84c]">Loading Profile...</div>
+          <div className="text-[#1d5ed8]">Loading Profile...</div>
         </main>
       </div>
     );
@@ -297,7 +297,7 @@ export default function ProfilePage() {
   const showForm = !isComplete || isEditing;
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] flex flex-col text-[#e8e0d0]">
+    <div className="min-h-screen bg-[#f7faff] flex flex-col text-[#142d57]">
       <Navbar />
 
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 sm:px-6 py-8">
@@ -305,12 +305,12 @@ export default function ProfilePage() {
         {/* Profile Completion Banner */}
         {!isComplete && (
           <div style={{
-            border: '1px solid #c9a84c',
+            border: '1px solid #1d5ed8',
             borderRadius: '10px',
             padding: '14px 18px',
             marginBottom: '24px',
-            background: '#0f1525',
-            color: '#e8e0d0',
+            background: '#eaf2ff',
+            color: '#142d57',
             fontSize: '0.9rem',
           }}>
             ⚠️ Complete your profile to unlock PDF download, WhatsApp sharing and more.
@@ -319,34 +319,34 @@ export default function ProfilePage() {
 
         {showForm ? (
           /* STATE A: INCOMPLETE / EDITING FORM */
-          <section className="space-y-6 mb-8 p-6 bg-[#0f1525] border border-[#1e2a3a] rounded-3xl">
-            <h1 className="font-display text-3xl text-[#c9a84c] mb-6">
+          <section className="space-y-6 mb-8 p-6 bg-[#eaf2ff] border border-[#d1e0f5] rounded-3xl">
+            <h1 className="font-display text-3xl text-[#1d5ed8] mb-6">
               {isEditing && isComplete ? 'Edit Profile' : 'Complete Profile'}
             </h1>
 
             <div className="space-y-4">
               <p style={{
                 fontSize: '0.78rem',
-                color: '#c9a84c',
+                color: '#1d5ed8',
                 opacity: 0.8,
                 marginBottom: '16px',
               }}>
                 (* All fields are mandatory)
               </p>
-              <label className="block space-y-2 text-sm text-[#e8e0d0]/80">
+              <label className="block space-y-2 text-sm text-[#142d57]/80">
                 <span>Full Name</span>
                 <input
-                  className="w-full rounded-2xl border border-[#1e2a3a] bg-[#0a0f1e] px-4 py-3 text-white placeholder:text-white/20"
+                  className="w-full rounded-2xl border border-[#d1e0f5] bg-[#f7faff] px-4 py-3 text-[#142d57] placeholder:text-[#142d57]/40"
                   placeholder="Your full name"
                   value={form.full_name}
                   onChange={(e) => setForm((prev) => ({ ...prev, full_name: e.target.value }))}
                 />
               </label>
 
-              <label className="block space-y-2 text-sm text-[#e8e0d0]/80">
+              <label className="block space-y-2 text-sm text-[#142d57]/80">
                 <span>Display Name</span>
                 <input
-                  className="w-full rounded-2xl border border-[#1e2a3a] bg-[#0a0f1e] px-4 py-3 text-white placeholder:text-white/20"
+                  className="w-full rounded-2xl border border-[#d1e0f5] bg-[#f7faff] px-4 py-3 text-[#142d57] placeholder:text-[#142d57]/40"
                   placeholder="How you want to appear"
                   value={form.advocate_name}
                   onChange={(e) => setForm((prev) => ({ ...prev, advocate_name: e.target.value }))}
@@ -354,10 +354,10 @@ export default function ProfilePage() {
               </label>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <label className="block space-y-2 text-sm text-[#e8e0d0]/80">
+                <label className="block space-y-2 text-sm text-[#142d57]/80">
                   <span>State</span>
                   <select
-                    className="w-full rounded-2xl border border-[#1e2a3a] bg-[#0a0f1e] px-4 py-3 text-white appearance-none focus:outline-none focus:border-[#c9a84c]/50 transition"
+                    className="w-full rounded-2xl border border-[#d1e0f5] bg-[#f7faff] px-4 py-3 text-[#142d57] appearance-none focus:outline-none focus:border-[#1d5ed8]/50 transition"
                     value={form.state}
                     onChange={(e) => setForm((prev) => ({ ...prev, state: e.target.value }))}
                   >
@@ -368,10 +368,10 @@ export default function ProfilePage() {
                   </select>
                 </label>
 
-                <label className="block space-y-2 text-sm text-[#e8e0d0]/80">
+                <label className="block space-y-2 text-sm text-[#142d57]/80">
                   <span>Default Court Level</span>
                   <select
-                    className="w-full rounded-2xl border border-[#1e2a3a] bg-[#0a0f1e] px-4 py-3 text-white appearance-none focus:outline-none focus:border-[#c9a84c]/50 transition"
+                    className="w-full rounded-2xl border border-[#d1e0f5] bg-[#f7faff] px-4 py-3 text-[#142d57] appearance-none focus:outline-none focus:border-[#1d5ed8]/50 transition"
                     value={form.court_level}
                     onChange={(e) => setForm((prev) => ({ ...prev, court_level: e.target.value }))}
                   >
@@ -383,32 +383,32 @@ export default function ProfilePage() {
                 </label>
               </div>
 
-              <label className="block space-y-2 text-sm text-[#e8e0d0]/80">
+              <label className="block space-y-2 text-sm text-[#142d57]/80">
                 <span>City</span>
                 <input
-                  className="w-full rounded-2xl border border-[#1e2a3a] bg-[#0a0f1e] px-4 py-3 text-white placeholder:text-white/20"
+                  className="w-full rounded-2xl border border-[#d1e0f5] bg-[#f7faff] px-4 py-3 text-[#142d57] placeholder:text-[#142d57]/40"
                   placeholder="Mumbai"
                   value={form.city}
                   onChange={(e) => setForm((prev) => ({ ...prev, city: e.target.value }))}
                 />
               </label>
 
-              <label className="block space-y-2 text-sm text-[#e8e0d0]/80">
+              <label className="block space-y-2 text-sm text-[#142d57]/80">
                 <span>Email Address</span>
                 <input
                   type="email"
-                  className="w-full rounded-2xl border border-[#1e2a3a] bg-[#0a0f1e] px-4 py-3 text-white placeholder:text-white/20"
+                  className="w-full rounded-2xl border border-[#d1e0f5] bg-[#f7faff] px-4 py-3 text-[#142d57] placeholder:text-[#142d57]/40"
                   placeholder="your@email.com"
                   value={form.email}
                   onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
                 />
               </label>
 
-              <label className="block space-y-2 text-sm text-[#e8e0d0]/80">
+              <label className="block space-y-2 text-sm text-[#142d57]/80">
                 <span>WhatsApp Number</span>
                 <input
                   type="tel"
-                  className="w-full rounded-2xl border border-[#1e2a3a] bg-[#0a0f1e] px-4 py-3 text-white placeholder:text-white/20"
+                  className="w-full rounded-2xl border border-[#d1e0f5] bg-[#f7faff] px-4 py-3 text-[#142d57] placeholder:text-[#142d57]/40"
                   placeholder="+91 98765 43210"
                   maxLength={10}
                   value={form.whatsapp_number}
@@ -421,7 +421,7 @@ export default function ProfilePage() {
             </div>
 
             {message && (
-              <div className="rounded-2xl border px-4 py-3 text-sm text-[#e8e0d0]/90 bg-[#0a0f1e] border-[#c9a84c]/50">
+              <div className="rounded-2xl border px-4 py-3 text-sm text-[#142d57]/90 bg-[#f7faff] border-[#1d5ed8]/50">
                 {message}
               </div>
             )}
@@ -431,7 +431,7 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
-                  className="flex-1 rounded-2xl border border-[#c9a84c] px-5 py-3 text-sm font-semibold text-[#c9a84c] hover:bg-[#c9a84c]/10 transition"
+                  className="flex-1 rounded-2xl border border-[#1d5ed8] px-5 py-3 text-sm font-semibold text-[#1d5ed8] hover:bg-[#1d5ed8]/10 transition"
                 >
                   Cancel
                 </button>
@@ -439,7 +439,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={handleSaveForm}
-                className="flex-1 rounded-2xl bg-[#c9a84c] px-5 py-3 text-sm font-semibold text-[#0a0f1e] transition hover:bg-[#ffd166]"
+                className="flex-1 rounded-2xl bg-[#1d5ed8] px-5 py-3 text-sm font-semibold text-[#f7faff] transition hover:bg-[#3b7be0]"
               >
                 Save Profile
               </button>
@@ -454,16 +454,16 @@ export default function ProfilePage() {
                   <img 
                     src={localProfile.avatar_url} 
                     alt="Profile Avatar" 
-                    className="w-[90px] h-[90px] rounded-full object-cover border-2 border-[#1e2a3a]"
+                    className="w-[90px] h-[90px] rounded-full object-cover border-2 border-[#d1e0f5]"
                   />
                 ) : (
-                  <div className="w-[90px] h-[90px] rounded-full bg-[#c9a84c] text-[#0a0f1e] flex items-center justify-center text-3xl font-bold border-2 border-[#1e2a3a]">
+                  <div className="w-[90px] h-[90px] rounded-full bg-[#1d5ed8] text-[#f7faff] flex items-center justify-center text-3xl font-bold border-2 border-[#d1e0f5]">
                     {(localProfile.full_name || localProfile.advocate_name || 'A').charAt(0).toUpperCase()}
                   </div>
                 )}
                 
                 <div 
-                  className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition"
+                  className="absolute inset-0 bg-[#142d57]/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <span className="text-xs font-semibold text-white">
@@ -479,16 +479,16 @@ export default function ProfilePage() {
                 />
               </div>
 
-              <h1 className="text-3xl font-bold text-[#e8e0d0] mb-1">
+              <h1 className="text-3xl font-bold text-[#142d57] mb-1">
                 {localProfile.full_name || 'User'}
               </h1>
-              <p className="text-[#c9a84c] text-sm mb-4">
+              <p className="text-[#1d5ed8] text-sm mb-4">
                 {localProfile.advocate_name || 'Display Name'}
               </p>
 
               <div className="w-full max-w-md">
                 <textarea
-                  className="w-full rounded-2xl border border-[#1e2a3a] bg-[#0f1525] px-4 py-3 text-sm text-center text-white placeholder:text-white/30 resize-none outline-none focus:border-[#c9a84c]/50 transition"
+                  className="w-full rounded-2xl border border-[#d1e0f5] bg-[#eaf2ff] px-4 py-3 text-sm text-center text-[#142d57] placeholder:text-[#142d57]/40 resize-none outline-none focus:border-[#1d5ed8]/50 transition"
                   placeholder="Write something about yourself..."
                   rows={2}
                   value={bio}
@@ -499,14 +499,14 @@ export default function ProfilePage() {
 
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: '8px',
-                background: '#0f1525', border: '1px solid #1e2a3a',
+                background: '#eaf2ff', border: '1px solid #d1e0f5',
                 borderRadius: '20px', padding: '8px 18px', marginTop: '16px'
               }}>
                 <span style={{ fontSize: '0.8rem', opacity: 0.6 }}>
                   Current Plan
                 </span>
-                <span style={{ 
-                  color: '#c9a84c', fontWeight: 700, fontSize: '0.9rem' 
+                <span style={{
+                  color: '#1d5ed8', fontWeight: 700, fontSize: '0.9rem'
                 }}>
                   {currentPlan === 'free' ? 'Free' : currentPlan.charAt(0).toUpperCase() + currentPlan.slice(1)}
                 </span>
@@ -515,7 +515,7 @@ export default function ProfilePage() {
               <div className="mt-6">
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="rounded-full border border-[#c9a84c]/50 text-[#c9a84c] hover:bg-[#c9a84c]/10 px-6 py-2 text-sm font-semibold transition"
+                  className="rounded-full border border-[#1d5ed8]/50 text-[#1d5ed8] hover:bg-[#1d5ed8]/10 px-6 py-2 text-sm font-semibold transition"
                 >
                   Edit Profile
                 </button>
@@ -523,17 +523,17 @@ export default function ProfilePage() {
             </section>
 
             {/* MY DRAFTS SECTION */}
-            <section className="pt-8 border-t border-[#1e2a3a]">
-              <h2 className="text-xl font-bold text-[#e8e0d0] mb-6">My Drafts</h2>
+            <section className="pt-8 border-t border-[#d1e0f5]">
+              <h2 className="text-xl font-bold text-[#142d57] mb-6">My Drafts</h2>
               
               {loadingDrafts ? (
-                <div className="text-center py-8 text-[#e8e0d0]/50">Loading drafts...</div>
+                <div className="text-center py-8 text-[#142d57]/50">Loading drafts...</div>
               ) : drafts.length === 0 ? (
-                <div className="text-center py-12 bg-[#0f1525] rounded-3xl border border-[#1e2a3a]">
-                  <p className="text-[#e8e0d0]/60 mb-4">No drafts yet. Create your first draft!</p>
+                <div className="text-center py-12 bg-[#eaf2ff] rounded-3xl border border-[#d1e0f5]">
+                  <p className="text-[#142d57]/60 mb-4">No drafts yet. Create your first draft!</p>
                   <Link 
                     href="/generate"
-                    className="inline-block rounded-2xl bg-[#c9a84c] px-6 py-3 text-sm font-semibold text-[#0a0f1e] transition hover:bg-[#ffd166]"
+                    className="inline-block rounded-2xl bg-[#1d5ed8] px-6 py-3 text-sm font-semibold text-[#f7faff] transition hover:bg-[#3b7be0]"
                   >
                     Generate Draft
                   </Link>
@@ -552,25 +552,25 @@ export default function ProfilePage() {
                         onClick={() => router.push('/draft/' + draft.id)}
                         style={{
                           cursor: 'pointer',
-                          background: '#0f1525',
-                          border: '1px solid #1e2a3a',
+                          background: '#eaf2ff',
+                          border: '1px solid #d1e0f5',
                           borderRadius: '12px',
                           padding: '16px 18px',
                           marginBottom: '12px',
                         }}
-                        className="hover:border-[#c9a84c]/30 transition"
+                        className="hover:border-[#1d5ed8]/30 transition"
                       >
-                        <div style={{ fontWeight: 600, marginBottom: '4px', color: '#e8e0d0' }}>
+                        <div style={{ fontWeight: 600, marginBottom: '4px', color: '#142d57' }}>
                           {title}
                         </div>
-                        <div style={{ fontSize: '0.78rem', opacity: 0.55, color: '#e8e0d0' }}>
+                        <div style={{ fontSize: '0.78rem', opacity: 0.55, color: '#142d57' }}>
                           {formatDate(draft.created_at)}
                         </div>
                         {draft.status && (
                           <div style={{ 
                             marginTop: '8px',
                             fontSize: '0.75rem',
-                            color: draft.status === 'completed' ? '#00d4aa' : '#c9a84c'
+                            color: draft.status === 'completed' ? '#00d4aa' : '#1d5ed8'
                           }}>
                             {draft.status}
                           </div>

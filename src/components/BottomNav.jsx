@@ -16,7 +16,7 @@ export default function BottomNav() {
         <svg width="24" height="24" viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'}
           stroke="currentColor" strokeWidth={active ? "0" : "1.8"} strokeLinecap="round" strokeLinejoin="round">
           <path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10z"></path>
-          <path stroke={active ? '#0a0f1e' : 'currentColor'} strokeWidth={active ? "2" : "1.8"} d="M9 21V12h6v9"></path>
+          <path stroke={active ? '#f7faff' : 'currentColor'} strokeWidth={active ? "2" : "1.8"} d="M9 21V12h6v9"></path>
         </svg>
       ),
     },
@@ -38,14 +38,14 @@ export default function BottomNav() {
       icon: (_active) => (
         <div style={{
           width: '46px', height: '46px', borderRadius: '50%',
-          background: 'linear-gradient(135deg, #c9a84c, #e3c47e)',
+          background: 'linear-gradient(135deg, #1d5ed8, #3b7be0)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           boxShadow: '0 4px 16px rgba(201,168,76,0.3)',
           marginTop: '-24px', // elevate above the nav bar
-          border: '4px solid #0a0f1e' // match nav background to create cutout effect
+          border: '4px solid #f7faff' // match nav background to create cutout effect
         }}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
-            stroke="#0a0f1e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            stroke="#f7faff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"/>
             <line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
@@ -83,8 +83,8 @@ export default function BottomNav() {
         position: 'fixed',
         bottom: 0, left: 0, right: 0,
         height: '64px',
-        background: '#0a0f1e',
-        borderTop: '1px solid #1e2a3a',
+        background: '#f7faff',
+        borderTop: '1px solid #d1e0f5',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-around',
@@ -103,7 +103,7 @@ export default function BottomNav() {
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: active ? '#c9a84c' : '#6b7280',
+                color: active ? '#1d5ed8' : '#526b91',
                 textDecoration: 'none',
                 flex: 1,
                 height: '100%',

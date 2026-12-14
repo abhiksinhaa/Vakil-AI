@@ -23,17 +23,13 @@ import {
 } from '../lib/userAccount';
 import type { Profile, Session, Subscription } from '../lib/types';
 
-const THEME_KEY = 'draftee-theme';
 const FONT_SIZE_KEY = 'draftee-font-size';
 
 interface AppContextValue {
   session: Session | null;
   user: SupabaseUser | null;
   authLoading: boolean;
-  theme: 'dark' | 'light' | 'system';
   fontSize: 'small' | 'medium' | 'large';
-  toggleTheme: () => Promise<void>;
-  setThemeMode: (theme: 'dark' | 'light' | 'system') => Promise<void>;
   setFontSizeMode: (size: 'small' | 'medium' | 'large') => Promise<void>;
   profile: Profile | null;
   subscription: Subscription | null;
@@ -61,30 +57,15 @@ function toSession(user: SupabaseUser | null): Session | null {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [theme, setTheme] = useState<'dark' | 'light' | 'system'>('dark');
   const [fontSize, setFontSize] = useState<'small' | 'medium' | 'large'>('medium');
   const [profile, setProfile] = useState<Profile | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [accountLoading, setAccountLoading] = useState(false);
 
   const userId = user?.id;
-  const themeRef = useRef(theme);
   const fontSizeRef = useRef(fontSize);
-  themeRef.current = theme;
   fontSizeRef.current = fontSize;
   const session = useMemo(() => toSession(user), [user]);
-
-  const applyTheme = useCallback((next: 'dark' | 'light' | 'system') => {
-    setTheme(next);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(THEME_KEY, next);
-      const actualTheme = next === 'system'
-        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-        : next;
-      document.documentElement.setAttribute('data-theme', actualTheme);
-      document.documentElement.classList.add('theme-transition');
-    }
-  }, []);
 
   const applyFontSize = useCallback((size: 'small' | 'medium' | 'large') => {
     setFontSize(size);
@@ -95,21 +76,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Restore persisted theme and font size on mount (client only).
+  // Restore the saved font size on mount (client only).
   useEffect(() => {
-    const storedTheme = typeof window !== 'undefined' ? localStorage.getItem(THEME_KEY) : null;
     const storedFontSize = typeof window !== 'undefined' ? localStorage.getItem(FONT_SIZE_KEY) : null;
-    if (storedTheme === 'dark' || storedTheme === 'light' || storedTheme === 'system') {
-      applyTheme(storedTheme);
-    } else {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    }
     if (storedFontSize === 'small' || storedFontSize === 'medium' || storedFontSize === 'large') {
       applyFontSize(storedFontSize);
     } else {
       applyFontSize('medium');
     }
-  }, [applyTheme, applyFontSize]);
+  }, [applyFontSize]);
 
   useEffect(() => {
     const loadSession = async () => {
@@ -143,9 +118,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const [p, s] = await Promise.all([fetchProfile(), fetchSubscription()]);
       setProfile(p);
       setSubscription(s);
-      if (p?.theme && p.theme !== themeRef.current) {
-        applyTheme(p.theme);
-      }
       if (p?.font_size && p.font_size !== fontSizeRef.current) {
         applyFontSize(p.font_size);
       }
@@ -154,7 +126,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally {
       setAccountLoading(false);
     }
-  }, [userId, applyTheme, applyFontSize]);
+  }, [userId, applyFontSize]);
 
   useEffect(() => {
     if (!authLoading) refreshAccount();
@@ -180,31 +152,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [userId, refreshAccount]);
 
-  const toggleTheme = useCallback(async () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    if (user) {
-      try {
-        await updateProfile({ theme: next });
-        setProfile((prev) => (prev ? { ...prev, theme: next } : prev));
-      } catch (err) {
-        console.error('Theme save error:', err);
-      }
-    }
-  }, [theme, applyTheme, user]);
-
-  const setThemeMode = useCallback(async (next: 'dark' | 'light' | 'system') => {
-    applyTheme(next);
-    if (user) {
-      try {
-        await updateProfile({ theme: next });
-        setProfile((prev) => (prev ? { ...prev, theme: next } : prev));
-      } catch (err) {
-        console.error('Theme save error:', err);
-      }
-    }
-  }, [applyTheme, user]);
-
   const setFontSizeMode = useCallback(async (size: 'small' | 'medium' | 'large') => {
     applyFontSize(size);
     if (user) {
@@ -222,10 +169,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       session,
       user,
       authLoading,
-      theme,
       fontSize,
-      toggleTheme,
-      setThemeMode,
       setFontSizeMode,
       profile,
       subscription,
@@ -235,7 +179,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setProfile,
       setSubscription,
     }),
-    [session, user, authLoading, theme, fontSize, toggleTheme, setThemeMode, setFontSizeMode, profile, subscription, accountLoading, refreshAccount]
+    [session, user, authLoading, fontSize, setFontSizeMode, profile, subscription, accountLoading, refreshAccount]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

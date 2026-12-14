@@ -678,8 +678,8 @@ Situation: ${submissionForm.situation || 'Not provided'}`;
 
             {/* Language Selector */}
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ 
-                color: '#c9a84c', 
+              <label style={{
+                color: '#1d5ed8',
                 fontSize: '0.9rem', 
                 fontWeight: 500,
                 display: 'block',
@@ -704,7 +704,7 @@ Situation: ${submissionForm.situation || 'Not provided'}`;
 
             <div className="grid grid-cols-1 gap-4 mb-4">
               <div>
-                <label className="block text-[#c9a84c] text-[0.9rem] font-medium mb-2">
+                <label className="block text-[#1d5ed8] text-[0.9rem] font-medium mb-2">
                   Jurisdiction State <span className="text-sm font-sans text-cream/50">(Optional)</span>
                 </label>
                 <select
@@ -723,7 +723,7 @@ Situation: ${submissionForm.situation || 'Not provided'}`;
               </div>
 
               <div>
-                <label className="block text-[#c9a84c] text-[0.9rem] font-medium mb-2">
+                <label className="block text-[#1d5ed8] text-[0.9rem] font-medium mb-2">
                   Court Level <span className="text-sm font-sans text-cream/50">(Optional)</span>
                 </label>
                 <select
@@ -750,7 +750,7 @@ Situation: ${submissionForm.situation || 'Not provided'}`;
               <p style={{
                 fontSize: '0.85rem', opacity: 0.7,
                 marginBottom: '12px', textAlign: 'center',
-                color: '#e8e0d0'
+                color: '#142d57'
               }}>
                 {isFirmAccount
                   ? 'Firm pooled draft allowance'
@@ -765,7 +765,7 @@ Situation: ${submissionForm.situation || 'Not provided'}`;
                 type="button"
                 onClick={() => void handleGenerateTap()}
                 disabled={isGenerating || accountLoading}
-                className={`w-full min-h-[56px] py-4 text-lg font-semibold shadow-lg transition-all touch-manipulation select-none rounded-lg font-bold ${isGenerating || accountLoading ? 'bg-gray-600 text-gray-300 cursor-not-allowed opacity-50 shadow-gray-600/10' : 'bg-gold text-[#020b14] hover:bg-[#ffd966]'}`}
+                className={`w-full min-h-[56px] py-4 text-lg font-semibold shadow-lg transition-all touch-manipulation select-none rounded-lg font-bold ${isGenerating || accountLoading ? 'bg-gray-600 text-gray-300 cursor-not-allowed opacity-50 shadow-gray-600/10' : 'bg-gold text-[#f7faff] hover:bg-[#3b7be0]'}`}
               >
                 {isGenerating ? 'Generating...' : 'Generate Draft'}
               </button>

@@ -10,7 +10,7 @@ export default function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
-  const { session, theme, toggleTheme } = useApp();
+  const { session } = useApp();
   const router = useRouter();
   const videoEmbedUrl = 'https://www.youtube.com/embed/9b8OuLwqtFI';
 
@@ -108,9 +108,6 @@ export default function LandingPage() {
           <a href="#testimonials" className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Testimonials</a>
         </div>
         <div className={`landing-nav-links ${mobileMenuOpen ? 'mobile-open' : ''}`}>
-          <button onClick={toggleTheme} className="landing-btn-ghost p-2 rounded-full" aria-label="Toggle Theme">
-            {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
           {session ? (
             <Link href="/dashboard" className="landing-btn-gold">Go to Dashboard</Link>
           ) : (

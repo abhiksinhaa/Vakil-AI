@@ -69,24 +69,16 @@ const FONT_SIZES = [
   { label: 'Medium', value: 'medium' as const },
   { label: 'Large', value: 'large' as const },
 ];
-const THEME_OPTIONS = [
-  { label: 'System', value: 'system' as const },
-  { label: 'Light', value: 'light' as const },
-  { label: 'Dark', value: 'dark' as const },
-];
-
 export default function SettingsPage() {
   const router = useRouter();
   const {
     session,
     profile,
     subscription,
-    theme,
     fontSize,
     isPro,
     accountLoading,
     refreshAccount,
-    setThemeMode,
     setFontSizeMode,
   } = useApp();
 
@@ -204,7 +196,7 @@ export default function SettingsPage() {
         notify_referrals: profileRow.notify_referrals ?? prev.notify_referrals ?? true,
         promotional_emails: profileRow.promotional_emails ?? prev.promotional_emails ?? false,
         two_factor_enabled: profileRow.two_factor_enabled ?? prev.two_factor_enabled ?? false,
-        theme: profileRow.theme || prev.theme || theme,
+        theme: profileRow.theme || prev.theme,
         font_size: profileRow.font_size || prev.font_size || fontSize,
       }));
     };
@@ -213,7 +205,7 @@ export default function SettingsPage() {
     if (profile && !isFirmReferralRestricted(profile, session?.user?.id)) {
       fetchReferralStats().then(setReferralStats).catch(() => {});
     }
-  }, [session?.user?.id, theme, fontSize, profile]);
+  }, [session?.user?.id, fontSize, profile]);
 
   useEffect(() => {
     if (saveMessage) {
@@ -345,12 +337,6 @@ export default function SettingsPage() {
     } finally {
       setAccountActionBusy(false);
     }
-  };
-
-  const handleSaveTheme = async (value: 'dark' | 'light' | 'system') => {
-    handleFieldChange('theme', value);
-    await setThemeMode(value);
-    await saveSettings({ theme: value });
   };
 
   const handleSaveFontSize = async (value: 'small' | 'medium' | 'large') => {
@@ -844,18 +830,6 @@ export default function SettingsPage() {
               </div>
               <div className="grid gap-4 pt-6">
                 <label className="space-y-2 text-sm text-cream">
-                  Theme
-                  <select
-                    value={theme}
-                    onChange={(e) => handleSaveTheme(e.target.value as 'dark' | 'light' | 'system')}
-                    className="input-field"
-                  >
-                    {THEME_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="space-y-2 text-sm text-cream">
                   Font size
                   <select
                     value={fontSize}
@@ -925,7 +899,7 @@ export default function SettingsPage() {
       </div>
 
       {modalContent === 'bug' && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#142d57]/45 backdrop-blur-sm p-4">
           <div className="bg-card w-full max-w-lg rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between p-4 sm:p-6 border-b border-border">
               <h2 className="font-display text-xl text-gold">Report a Bug</h2>
@@ -982,7 +956,7 @@ export default function SettingsPage() {
       )}
 
       {modalContent === 'changeEmail' && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#142d57]/45 backdrop-blur-sm p-4">
           <div className="bg-card w-full max-w-md rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between p-4 border-b border-border">
               <div>
@@ -1034,7 +1008,7 @@ export default function SettingsPage() {
       )}
 
       {modalContent === 'changePassword' && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#142d57]/45 backdrop-blur-sm p-4">
           <div className="bg-card w-full max-w-md rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between p-4 border-b border-border">
               <div>
@@ -1086,7 +1060,7 @@ export default function SettingsPage() {
       )}
 
       {modalContent === 'deleteAccount' && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#142d57]/45 backdrop-blur-sm p-4">
           <div className="bg-card w-full max-w-md rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between p-4 border-b border-border">
               <div>

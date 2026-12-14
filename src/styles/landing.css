@@ -1,22 +1,12 @@
 /* src/styles/landing.css */
 
 :root {
-  /* Dark Theme (Default) */
-  --landing-bg: #0a0f1e;
-  --landing-primary: #c9a84c;
-  --landing-secondary: #00d4aa;
-  --landing-text: #e8e0d0;
-  --landing-card: #0f1525;
-  --landing-border: #1e2a3a;
-}
-
-[data-theme='light'] {
-  --landing-bg: #faf8f3;
-  --landing-primary: #c9a84c;
-  --landing-secondary: #0a0f1e;
-  --landing-text: #0a0f1e;
-  --landing-card: #ffffff;
-  --landing-border: #e8e0d0;
+  --landing-bg: #f7faff;
+  --landing-primary: #1d5ed8;
+  --landing-secondary: #3b7be0;
+  --landing-text: #142d57;
+  --landing-card: #eaf2ff;
+  --landing-border: #d1e0f5;
 }
 
 .landing-body {
@@ -109,7 +99,7 @@
 /* Buttons */
 .landing-btn-gold {
   background-color: var(--landing-primary);
-  color: #0a0f1e;
+  color: #ffffff;
   padding: 0.75rem 1.5rem;
   border-radius: 9999px;
   font-weight: 600;
@@ -169,12 +159,6 @@
   font-weight: 600;
   margin-bottom: 1.5rem;
   border: 1px solid color-mix(in srgb, var(--landing-secondary) 30%, transparent);
-}
-
-[data-theme='light'] .landing-badge {
-  background: color-mix(in srgb, var(--landing-primary) 15%, transparent);
-  color: var(--landing-primary);
-  border-color: color-mix(in srgb, var(--landing-primary) 30%, transparent);
 }
 
 .landing-hero-btns {
@@ -313,7 +297,7 @@
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background: rgba(2, 6, 23, 0.7);
+  background: rgba(20, 45, 87, 0.28);
   backdrop-filter: blur(16px);
   animation: fadeIn 0.25s ease-out;
 }
@@ -325,7 +309,7 @@
   overflow: hidden;
   background: var(--landing-bg);
   border: 1px solid var(--landing-border);
-  box-shadow: 0 25px 65px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 25px 65px rgba(20, 45, 87, 0.18);
   animation: scaleIn 0.25s ease-out;
 }
 
@@ -338,7 +322,7 @@
   height: 2.5rem;
   border: none;
   border-radius: 9999px;
-  background: rgba(10, 15, 30, 0.75);
+  background: rgba(29, 94, 216, 0.95);
   color: white;
   font-size: 1.5rem;
   cursor: pointer;

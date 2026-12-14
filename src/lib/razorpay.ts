@@ -68,7 +68,7 @@ export async function startCheckout({ plan, billingCycle = 'monthly', userId, us
         email: userEmail || '',
         name: userName || '',
       },
-      theme: { color: '#c9a84c' },
+      theme: { color: '#1d5ed8' },
       handler: async (response: any) => {
         console.log('=== PAYMENT HANDLER CALLED ===');
         console.log('Response:', response);

@@ -52,7 +52,7 @@ export default function AuthAnimatedBackground() {
 
     const draw = () => {
       const { width, height } = canvas.getBoundingClientRect();
-      ctx.fillStyle = 'rgba(2, 4, 8, 0.12)';
+      ctx.fillStyle = 'rgba(247, 250, 255, 0.12)';
       ctx.fillRect(0, 0, width, height);
 
       ctx.font = `600 ${fontSize}px "DM Sans", sans-serif`;
@@ -63,10 +63,10 @@ export default function AuthAnimatedBackground() {
         const char = term[col.charOffset % term.length];
 
         const headAlpha = 0.55 + Math.sin(Date.now() * 0.002 + i) * 0.15;
-        ctx.fillStyle = `rgba(201, 168, 76, ${headAlpha})`;
+        ctx.fillStyle = `rgba(29, 94, 216, ${headAlpha})`;
         ctx.fillText(char, x, col.y);
 
-        ctx.fillStyle = 'rgba(201, 168, 76, 0.08)';
+        ctx.fillStyle = 'rgba(29, 94, 216, 0.08)';
         for (let t = 1; t < 4; t += 1) {
           const trailY = col.y - t * fontSize;
           if (trailY > 0) {

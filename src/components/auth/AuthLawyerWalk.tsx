@@ -11,17 +11,17 @@ export default function AuthLawyerWalk() {
         >
           <defs>
             <linearGradient id="lawyerSilhouette" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#f8f0dc" />
-              <stop offset="35%" stopColor="#e8e0d0" />
-              <stop offset="100%" stopColor="#b8943f" />
+              <stop offset="0%" stopColor="#eaf2ff" />
+              <stop offset="35%" stopColor="#142d57" />
+              <stop offset="100%" stopColor="#1d5ed8" />
             </linearGradient>
             <linearGradient id="lawyerSuitDark" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#d4c4a0" />
-              <stop offset="100%" stopColor="#8a7030" />
+              <stop offset="0%" stopColor="#7ea3d8" />
+              <stop offset="100%" stopColor="#174ea6" />
             </linearGradient>
             <linearGradient id="lawyerPants" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#e0d4b8" />
-              <stop offset="100%" stopColor="#9a8040" />
+              <stop offset="0%" stopColor="#dceaff" />
+              <stop offset="100%" stopColor="#174ea6" />
             </linearGradient>
           </defs>
 
@@ -77,7 +77,7 @@ export default function AuthLawyerWalk() {
               {/* Shirt gap */}
               <path
                 d="M46 72 L50 100 L48 132 L44 132 L42 100 Z"
-                fill="#0a0f1e"
+                fill="#f7faff"
                 opacity="0.35"
               />
               {/* Tie */}
@@ -102,7 +102,7 @@ export default function AuthLawyerWalk() {
                 y1="175"
                 x2="48"
                 y2="220"
-                stroke="#c9a84c"
+                stroke="#1d5ed8"
                 strokeWidth="0.6"
                 opacity="0.25"
               />
@@ -142,7 +142,7 @@ export default function AuthLawyerWalk() {
                     y1="0"
                     x2="0"
                     y2="28"
-                    stroke="#c9a84c"
+                    stroke="#1d5ed8"
                     strokeWidth="2"
                     strokeLinecap="round"
                   />
@@ -151,24 +151,24 @@ export default function AuthLawyerWalk() {
                     y1="28"
                     x2="14"
                     y2="28"
-                    stroke="#e8e0d0"
+                    stroke="#142d57"
                     strokeWidth="1.8"
                     strokeLinecap="round"
                   />
                   <path
                     d="M-14 28 Q-14 16 -8 12 Q0 8 0 0"
                     fill="none"
-                    stroke="#c9a84c"
+                    stroke="#1d5ed8"
                     strokeWidth="1.6"
                   />
                   <path
                     d="M14 28 Q14 16 8 12 Q0 8 0 0"
                     fill="none"
-                    stroke="#c9a84c"
+                    stroke="#1d5ed8"
                     strokeWidth="1.6"
                   />
-                  <ellipse cx="-8" cy="12" rx="7" ry="5" fill="#e8e0d0" />
-                  <ellipse cx="8" cy="12" rx="7" ry="5" fill="#e8e0d0" />
+                  <ellipse cx="-8" cy="12" rx="7" ry="5" fill="#142d57" />
+                  <ellipse cx="8" cy="12" rx="7" ry="5" fill="#142d57" />
                 </g>
               </g>
             </g>

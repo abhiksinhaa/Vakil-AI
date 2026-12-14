@@ -1,12 +1,11 @@
 @import "tailwindcss";
 
-/* Design tokens — Tailwind v4 CSS-first config (replaces tailwind.config.js theme). */
 @theme {
-  --color-navy: #0a0f1e;
-  --color-gold: #c9a84c;
-  --color-cream: #e8e0d0;
-  --color-card: #0f1525;
-  --color-border: #1e2a3a;
+  --color-navy: #ffffff;
+  --color-gold: #1d5ed8;
+  --color-cream: #142d57;
+  --color-card: #eaf2ff;
+  --color-border: #d1e0f5;
 
   --font-display: "Playfair Display", serif;
   --font-body: "DM Sans", sans-serif;
@@ -26,25 +25,22 @@
 }
 
 html {
-  transition: background-color 0.35s ease, color 0.35s ease;
-}
-
-html.theme-transition,
-html.theme-transition * {
-  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+  color-scheme: light;
+  background-color: #f7faff;
+  color: #142d57;
 }
 
 @layer base {
   body {
-    @apply bg-navy text-cream font-body antialiased min-h-screen;
+    @apply bg-[#f7faff] text-cream font-body antialiased min-h-screen;
   }
 
   input,
   textarea,
   select {
-    @apply bg-navy border border-border text-cream rounded-lg px-3 py-2 w-full
-      focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold/50
-      placeholder:text-cream/40 transition-colors;
+    @apply bg-white border border-border text-cream rounded-lg px-3 py-2 w-full
+      focus:outline-none focus:ring-2 focus:ring-gold/30 focus:border-gold
+      placeholder:text-cream/45 transition-colors;
   }
 
   label {
@@ -52,183 +48,10 @@ html.theme-transition * {
   }
 }
 
-/* Light mode — premium legal-tech design matching reference */
-html[data-theme='light'] body {
-  @apply bg-[#fefcf8] text-[#1f2937];
-}
-
-html[data-theme='light'] input,
-html[data-theme='light'] textarea,
-html[data-theme='light'] select {
-  @apply bg-white border border-[#e5ddd8] text-[#1f2937] placeholder:text-[#9ca3af]
-    focus:outline-none focus:ring-2 focus:ring-[#7c3aed]/20 focus:border-[#7c3aed]/40
-    transition-colors;
-}
-
-html[data-theme='light'] label {
-  @apply text-sm text-[#374151] mb-1.5 font-medium;
-}
-
-html[data-theme='light'] .card {
-  @apply bg-white border border-[#e5ddd8] shadow-md rounded-2xl;
-}
-
-html[data-theme='light'] nav {
-  @apply bg-white border-b border-[#e5ddd8] shadow-sm;
-}
-
-html[data-theme='light'] .btn-primary {
-  @apply bg-[#7c3aed] text-white hover:bg-[#6d28d9] shadow-md;
-}
-
-html[data-theme='light'] .btn-secondary {
-  @apply border border-[#e5ddd8] text-[#374151] hover:border-[#7c3aed]/50 hover:text-[#7c3aed]
-    hover:bg-[#f3e8ff]/40;
-}
-
-/* Pastel accent backgrounds for light mode */
-html[data-theme='light'] .bg-accent-lavender {
-  @apply bg-[#f3e8ff];
-}
-
-html[data-theme='light'] .bg-accent-blue {
-  @apply bg-[#dbeafe];
-}
-
-html[data-theme='light'] .bg-accent-green {
-  @apply bg-[#dcfce7];
-}
-
-html[data-theme='light'] .bg-accent-yellow {
-  @apply bg-[#fefce8];
-}
-
-/* Text color overrides for light mode */
-html[data-theme='light'] .text-cream {
-  @apply text-[#1f2937];
-}
-
-html[data-theme='light'] .text-cream\/30 {
-  color: rgb(31 41 55 / 0.3);
-}
-
-html[data-theme='light'] .text-cream\/40 {
-  color: rgb(31 41 55 / 0.4);
-}
-
-html[data-theme='light'] .text-cream\/50 {
-  color: rgb(31 41 55 / 0.5);
-}
-
-html[data-theme='light'] .text-cream\/60 {
-  color: rgb(31 41 55 / 0.6);
-}
-
-html[data-theme='light'] .text-cream\/70 {
-  color: rgb(31 41 55 / 0.7);
-}
-
-html[data-theme='light'] .text-cream\/80 {
-  color: rgb(31 41 55 / 0.8);
-}
-
-html[data-theme='light'] .text-cream\/90 {
-  color: rgb(31 41 55 / 0.9);
-}
-
-/* Background overrides for light mode */
-html[data-theme='light'] .bg-navy {
-  @apply bg-[#fefcf8];
-}
-
-html[data-theme='light'] .bg-navy\/40,
-html[data-theme='light'] .bg-navy\/50 {
-  background-color: rgb(254 252 248 / 0.7);
-}
-
-html[data-theme='light'] .bg-card {
-  @apply bg-white;
-}
-
-html[data-theme='light'] .border-border {
-  @apply border-[#e5ddd8];
-}
-
-html[data-theme='light'] .auth-page {
-  @apply bg-[#fefcf8];
-}
-
-/* Brand color overrides for light mode — purple accent */
-html[data-theme='light'] .text-gold {
-  @apply text-[#7c3aed];
-}
-
-html[data-theme='light'] .text-gold\/30 {
-  color: rgb(124 58 237 / 0.3);
-}
-
-html[data-theme='light'] .text-gold\/40 {
-  color: rgb(124 58 237 / 0.4);
-}
-
-html[data-theme='light'] .text-gold\/50 {
-  color: rgb(124 58 237 / 0.5);
-}
-
-html[data-theme='light'] .bg-gold {
-  @apply bg-[#7c3aed];
-}
-
-html[data-theme='light'] .bg-gold\/10 {
-  @apply bg-[#f3e8ff];
-}
-
-html[data-theme='light'] .bg-gold\/20 {
-  background-color: rgb(124 58 237 / 0.15);
-}
-
-html[data-theme='light'] .border-gold {
-  @apply border-[#ddd6fe];
-}
-
-/* Additional light mode component styles */
-html[data-theme='light'] .btn-primary {
-  @apply bg-[#7c3aed] text-white hover:bg-[#6d28d9] shadow-md;
-}
-
-html[data-theme='light'] .btn-secondary {
-  @apply border-[#e5ddd8] text-[#374151] hover:border-[#7c3aed] hover:text-[#7c3aed] hover:bg-[#f3e8ff]/40;
-}
-
-/* Links and interactive elements */
-html[data-theme='light'] a {
-  @apply text-[#7c3aed] hover:text-[#6d28d9];
-}
-
-/* Badge/pill styles for light mode */
-html[data-theme='light'] .badge,
-html[data-theme='light'] .pill {
-  @apply bg-[#f3e8ff] text-[#5b21b6] border border-[#ddd6fe];
-}
-
-/* Scrollbar for light mode */
-html[data-theme='light'] ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-html[data-theme='light'] ::-webkit-scrollbar-track {
-  @apply bg-[#fefcf8];
-}
-
-html[data-theme='light'] ::-webkit-scrollbar-thumb {
-  @apply bg-[#d1d5db] hover:bg-[#9ca3af] rounded;
-}
-
 @layer components {
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg
-      bg-gold text-navy font-semibold hover:bg-gold/90 transition-colors
+      bg-gold text-white font-semibold hover:bg-[#174ea6] transition-colors
       disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
