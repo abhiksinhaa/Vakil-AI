@@ -213,40 +213,46 @@ export default function Dashboard() {
         )}
 
         {/* Stats Cards Row */}
-        <div className="grid grid-cols-3 mb-2">
-          <Link href="/tasks" className="group min-w-0 border-r border-border p-3 sm:p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+        <div className="grid grid-cols-3 mb-1">
+          <Link href="/tasks" className="group min-w-0 border-r border-border px-2 py-1.5 sm:px-3 sm:py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
             <div className="contents">
-              <svg className="w-5 h-5 text-gold mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-              <div className="text-2xl font-bold text-cream mb-0.5">{pendingTasksCount}</div>
-              <div className="text-sm text-cream/80 font-medium">My Tasks</div>
-              <div className="text-xs text-gold mt-1 opacity-80">Pending</div>
+              <div className="flex items-center gap-1.5 mb-0.5">
+                <svg className="w-3.5 h-3.5 shrink-0 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                <div className="text-base sm:text-lg font-bold leading-none text-cream">{pendingTasksCount}</div>
+              </div>
+              <div className="text-xs text-cream/85 font-medium leading-tight">My Tasks</div>
+              <div className="text-[11px] text-gold/80 leading-tight mt-0.5">Pending</div>
             </div>
           </Link>
-          <Link href="/matters" className="group min-w-0 border-r border-border p-3 sm:p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+          <Link href="/matters" className="group min-w-0 border-r border-border px-2 py-1.5 sm:px-3 sm:py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
             <div className="contents">
-              <svg className="w-5 h-5 text-gold mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-              <div className="text-2xl font-bold text-cream mb-0.5">{hearingsCount}</div>
-              <div className="text-sm text-cream/80 font-medium">Hearings</div>
-              <div className="text-xs text-gold mt-1 opacity-80">Today</div>
+              <div className="flex items-center gap-1.5 mb-0.5">
+                <svg className="w-3.5 h-3.5 shrink-0 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                <div className="text-base sm:text-lg font-bold leading-none text-cream">{hearingsCount}</div>
+              </div>
+              <div className="text-xs text-cream/85 font-medium leading-tight">Hearings</div>
+              <div className="text-[11px] text-gold/80 leading-tight mt-0.5">Today</div>
             </div>
           </Link>
-          <Link href="/library" className="group min-w-0 p-3 sm:p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+          <Link href="/library" className="group min-w-0 px-2 py-1.5 sm:px-3 sm:py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
             <div className="contents">
-              <svg className="w-5 h-5 text-gold mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>
-              <div className="text-2xl font-bold text-cream mb-0.5">{draftsCount}</div>
-              <div className="text-sm text-cream/80 font-medium">Recent Drafts</div>
-              <div className="text-xs text-gold mt-1 opacity-80">Edited recently</div>
+              <div className="flex items-center gap-1.5 mb-0.5">
+                <svg className="w-3.5 h-3.5 shrink-0 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>
+                <div className="text-base sm:text-lg font-bold leading-none text-cream">{draftsCount}</div>
+              </div>
+              <div className="text-xs text-cream/85 font-medium leading-tight">Recent Drafts</div>
+              <div className="text-[11px] text-gold/80 leading-tight mt-0.5">Edited recently</div>
             </div>
           </Link>
         </div>
         <Link
           href="/tasks"
-          className="mb-6 flex items-center gap-3 border-y border-border px-3 py-3 text-left transition-colors hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
+          className="mb-4 flex items-center gap-2 border-y border-border px-2 py-1.5 sm:px-3 sm:py-2 text-left transition-colors hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
         >
-          <svg className="w-5 h-5 shrink-0 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-          <span className="text-cream font-medium text-sm">Deadlines</span>
-          <span className="text-2xl font-bold text-cream">{deadlinesCount}</span>
-          <span className="ml-auto text-xs text-gold">Approaching</span>
+          <svg className="w-3.5 h-3.5 shrink-0 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          <span className="text-cream font-medium text-xs leading-tight">Deadlines</span>
+          <span className="text-base sm:text-lg font-bold leading-none text-cream">{deadlinesCount}</span>
+          <span className="ml-auto text-[11px] text-gold/80 leading-tight">Approaching</span>
         </Link>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
