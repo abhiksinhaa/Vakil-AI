@@ -518,7 +518,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={saveProfileSection}
                     disabled={saving}
-                    className="btn-primary px-4 py-2 text-sm"
+                    className="btn-primary keep-action-box px-4 py-2 text-sm"
                   >
                     Save profile
                   </button>
@@ -571,7 +571,7 @@ export default function SettingsPage() {
                 <button type="button" onClick={handleExportData} className="btn-secondary px-4 py-3 text-sm">
                   <Download className="inline h-4 w-4 mr-2 align-text-bottom" /> Export data
                 </button>
-                <button type="button" onClick={() => router.push('/pricing')} className="btn-primary px-4 py-3 text-sm">
+                <button type="button" onClick={() => router.push('/pricing')} className="btn-primary keep-action-box px-4 py-3 text-sm">
                   {subscription?.plan === 'basic' ? 'Upgrade plan' : 'Upgrade to Basic'}
                 </button>
               </div>
@@ -659,7 +659,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="mt-6 flex items-center justify-between gap-3">
-                <button type="button" onClick={saveDraftPreferences} className="btn-primary px-4 py-3 text-sm" disabled={saving}>
+                <button type="button" onClick={saveDraftPreferences} className="btn-primary keep-action-box px-4 py-3 text-sm" disabled={saving}>
                   Save draft preferences
                 </button>
                 {saveMessage ? <p className="text-sm text-emerald-300">{saveMessage}</p> : null}
@@ -709,7 +709,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="mt-6 flex items-center justify-between gap-3">
-                <button type="button" onClick={saveDocumentPreferences} className="btn-primary px-4 py-3 text-sm" disabled={saving}>
+                <button type="button" onClick={saveDocumentPreferences} className="btn-primary keep-action-box px-4 py-3 text-sm" disabled={saving}>
                   Save document settings
                 </button>
                 <p className="text-sm text-cream/60">These preferences are applied to drafts and exports.</p>
@@ -745,7 +745,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="mt-6 flex items-center justify-between gap-3">
-                <button type="button" onClick={saveNotifications} className="btn-primary px-4 py-3 text-sm" disabled={saving}>
+                <button type="button" onClick={saveNotifications} className="btn-primary keep-action-box px-4 py-3 text-sm" disabled={saving}>
                   Save notification settings
                 </button>
                 <p className="text-sm text-cream/60">Notifications are persisted to your account.</p>
@@ -900,7 +900,7 @@ export default function SettingsPage() {
 
       {modalContent === 'bug' && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#142d57]/45 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-lg rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div className="keep-box bg-card w-full max-w-lg rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between p-4 sm:p-6 border-b border-border">
               <h2 className="font-display text-xl text-gold">Report a Bug</h2>
               <button
@@ -944,7 +944,7 @@ export default function SettingsPage() {
                   <button
                     onClick={handleSendBugReport}
                     disabled={!bugText.trim()}
-                    className="btn-primary w-full py-3 text-base mt-2"
+                    className="btn-primary keep-action-box w-full py-3 text-base mt-2"
                   >
                     Send
                   </button>
@@ -957,7 +957,7 @@ export default function SettingsPage() {
 
       {modalContent === 'changeEmail' && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#142d57]/45 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-md rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div className="keep-box bg-card w-full max-w-md rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between p-4 border-b border-border">
               <div>
                 <h2 className="font-display text-xl text-gold">Change email</h2>
@@ -998,7 +998,7 @@ export default function SettingsPage() {
                 type="button"
                 onClick={handleAccountAction}
                 disabled={accountActionBusy}
-                className="btn-primary w-full py-3"
+                className="btn-primary keep-action-box w-full py-3"
               >
                 {accountActionBusy ? 'Updating…' : 'Update email'}
               </button>
@@ -1009,7 +1009,7 @@ export default function SettingsPage() {
 
       {modalContent === 'changePassword' && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#142d57]/45 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-md rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div className="keep-box bg-card w-full max-w-md rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between p-4 border-b border-border">
               <div>
                 <h2 className="font-display text-xl text-gold">Change password</h2>
@@ -1050,7 +1050,7 @@ export default function SettingsPage() {
                 type="button"
                 onClick={handleAccountAction}
                 disabled={accountActionBusy}
-                className="btn-primary w-full py-3"
+                className="btn-primary keep-action-box w-full py-3"
               >
                 {accountActionBusy ? 'Updating…' : 'Update password'}
               </button>
@@ -1061,7 +1061,7 @@ export default function SettingsPage() {
 
       {modalContent === 'deleteAccount' && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#142d57]/45 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-md rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div className="keep-box bg-card w-full max-w-md rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between p-4 border-b border-border">
               <div>
                 <h2 className="font-display text-xl text-gold">Delete account</h2>
@@ -1092,7 +1092,7 @@ export default function SettingsPage() {
                 type="button"
                 onClick={handleAccountAction}
                 disabled={accountActionBusy}
-                className="btn-danger w-full py-3"
+                className="btn-danger keep-action-box w-full py-3"
               >
                 {accountActionBusy ? 'Deleting account…' : 'Delete account'}
               </button>
@@ -1118,7 +1118,7 @@ export default function SettingsPage() {
             </button>
           </div>
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
-            <div className="max-w-3xl mx-auto bg-card rounded-xl border border-border p-6 sm:p-8">
+            <div className="keep-box max-w-3xl mx-auto bg-card rounded-xl border border-border p-6 sm:p-8">
               {modalContent === 'terms' ? <TermsContent /> : <PrivacyContent />}
             </div>
           </div>

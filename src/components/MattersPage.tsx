@@ -46,7 +46,7 @@ export default function MattersPage() {
           <h1 className="font-display text-3xl text-cream">My Matters</h1>
           <button 
             onClick={() => setShowAddModal(true)}
-            className="btn-primary"
+            className="btn-primary keep-action-box"
           >
             + New Matter
           </button>
@@ -77,7 +77,7 @@ export default function MattersPage() {
             <p className="text-cream/50 mb-6">No matters found. Start by adding your first case matter.</p>
             <button 
               onClick={() => setShowAddModal(true)}
-              className="btn-primary inline-block"
+              className="btn-primary keep-action-box inline-block"
             >
               Add Matter
             </button>

@@ -47,7 +47,7 @@ export default function FeedbackPopup({
         }`}
         aria-hidden={!visible}
       >
-        <div className="mx-auto max-w-lg overflow-hidden border border-border bg-white p-5">
+        <div className="keep-box mx-auto max-w-lg overflow-hidden border border-border bg-white p-5">
           <div className="space-y-4">
             <div>
               <p className="text-sm uppercase tracking-[0.24em] text-gold/80">Feedback</p>

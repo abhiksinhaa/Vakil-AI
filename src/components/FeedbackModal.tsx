@@ -59,7 +59,7 @@ export default function FeedbackModal({ onClose }) {
       </div>
       
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
-        <div className="max-w-2xl mx-auto bg-card rounded-xl border border-border p-6 sm:p-8">
+        <div className="keep-box max-w-2xl mx-auto bg-card rounded-xl border border-border p-6 sm:p-8">
           {showSuccess ? (
             <div className="py-12 text-center text-gold animate-in fade-in">
               <svg className="w-16 h-16 mx-auto mb-6 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -150,7 +150,7 @@ export default function FeedbackModal({ onClose }) {
               <button
                 type="submit"
                 disabled={isSubmitting || !subject.trim() || !description.trim()}
-                className="btn-primary w-full py-3 text-base font-semibold"
+                className="btn-primary keep-action-box w-full py-3 text-base font-semibold"
               >
                 {isSubmitting ? 'Sending...' : 'Send Feedback'}
               </button>

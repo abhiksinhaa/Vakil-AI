@@ -765,7 +765,7 @@ Situation: ${submissionForm.situation || 'Not provided'}`;
                 type="button"
                 onClick={() => void handleGenerateTap()}
                 disabled={isGenerating || accountLoading}
-                className={`w-full min-h-[56px] py-4 text-lg font-semibold transition-colors touch-manipulation select-none rounded-md font-bold ${isGenerating || accountLoading ? 'bg-gray-600 text-gray-300 cursor-not-allowed opacity-50' : 'bg-gold text-white hover:bg-gold/90'}`}
+                className={`keep-action-box w-full min-h-[56px] py-4 text-lg font-semibold transition-colors touch-manipulation select-none rounded-md font-bold ${isGenerating || accountLoading ? 'bg-gray-600 text-gray-300 cursor-not-allowed opacity-50' : 'bg-gold text-white hover:bg-gold/90'}`}
               >
                 {isGenerating ? 'Generating...' : 'Generate Draft'}
               </button>

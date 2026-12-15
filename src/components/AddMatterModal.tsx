@@ -55,7 +55,7 @@ export default function AddMatterModal({ onClose, onSuccess }: AddMatterModalPro
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#142d57]/45 overflow-y-auto" onClick={onClose}>
-      <div className="card w-full max-w-lg my-8 relative" onClick={e => e.stopPropagation()}>
+      <div className="card keep-box w-full max-w-lg my-8 relative" onClick={e => e.stopPropagation()}>
         <button 
           onClick={onClose}
           className="absolute top-4 right-4 text-cream/50 hover:text-cream text-2xl leading-none"
@@ -158,7 +158,7 @@ export default function AddMatterModal({ onClose, onSuccess }: AddMatterModalPro
             <button 
               type="submit"
               disabled={loading}
-              className="btn-primary"
+              className="btn-primary keep-action-box"
             >
               {loading ? 'Saving...' : 'Save Matter'}
             </button>

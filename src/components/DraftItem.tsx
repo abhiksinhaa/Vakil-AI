@@ -74,7 +74,7 @@ export default function DraftItem({ draft, matter, onView, onDeleted }: DraftIte
         </button>
         
         {menuOpen && (
-          <div className="absolute right-0 top-full mt-1 w-32 bg-card border border-border rounded-xl shadow-xl z-10 overflow-hidden">
+          <div className="keep-box absolute right-0 top-full mt-1 w-32 bg-card border border-border rounded-xl shadow-xl z-10 overflow-hidden">
             <button 
               onClick={() => { setMenuOpen(false); onView(draft); }}
               className="w-full text-left px-4 py-2 text-sm text-cream hover:bg-gold/10 hover:text-gold transition-colors"

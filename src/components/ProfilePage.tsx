@@ -439,7 +439,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={handleSaveForm}
-                className="flex-1 rounded-md bg-[#1d5ed8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#1d5ed8]/90"
+                className="keep-action-box flex-1 rounded-md bg-[#1d5ed8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#1d5ed8]/90"
               >
                 Save Profile
               </button>

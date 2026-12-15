@@ -22,7 +22,7 @@ function DraftModal({ draft, onClose }: { draft: DraftRecord | null, onClose: ()
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#142d57]/45" onClick={onClose}>
-      <div className="card max-w-3xl w-full max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
+      <div className="card keep-box max-w-3xl w-full max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4 mb-4 pb-4 border-b border-border">
           <div>
             <h3 className="font-display text-lg text-gold">{draft.draft_type}</h3>
@@ -283,7 +283,7 @@ export default function MatterDetailPage({ id }: MatterDetailPageProps) {
 
       {showAddHearing && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#142d57]/45 p-4" role="presentation">
-          <form onSubmit={handleAddHearing} className="card w-full max-w-md space-y-4" role="dialog" aria-modal="true" aria-labelledby="add-hearing-title">
+          <form onSubmit={handleAddHearing} className="card keep-box w-full max-w-md space-y-4" role="dialog" aria-modal="true" aria-labelledby="add-hearing-title">
             <h2 id="add-hearing-title" className="font-display text-xl text-gold">Add Hearing</h2>
             <label className="block text-sm text-cream/80">
               Hearing date *
@@ -301,7 +301,7 @@ export default function MatterDetailPage({ id }: MatterDetailPageProps) {
               <button type="button" onClick={() => setShowAddHearing(false)} className="rounded-lg border border-border px-4 py-2 text-cream/70">
                 Cancel
               </button>
-              <button type="submit" disabled={hearingSaving} className="btn-primary">
+              <button type="submit" disabled={hearingSaving} className="btn-primary keep-action-box">
                 {hearingSaving ? 'Saving...' : 'Save Hearing'}
               </button>
             </div>

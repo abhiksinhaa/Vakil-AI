@@ -76,7 +76,7 @@ export default function TaskItem({ task, matter, onUpdate }: TaskItemProps) {
         type="button" 
         onClick={toggleStatus}
         disabled={loading}
-        className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors shrink-0 ${
+        className={`keep-control w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors shrink-0 ${
           isCompleted ? 'bg-gold/20 border-gold/40 text-gold' : 'border-border hover:border-gold/50'
         }`}
       >

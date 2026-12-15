@@ -122,21 +122,20 @@
 
 .landing-btn-gold {
   padding: 0.7rem 1.2rem;
-  border: 1px solid var(--landing-primary);
-  border-radius: 6px;
-  background: var(--landing-primary);
-  color: #ffffff;
+  border: 0;
+  background: transparent;
+  color: var(--landing-primary);
 }
 
 .landing-btn-gold:hover {
-  background: #1d5ed8;
-  border-color: #1d5ed8;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 
 .landing-btn-ghost {
   padding: 0.7rem 1.2rem;
-  border: 1px solid var(--landing-border);
-  border-radius: 6px;
+  border: 0;
+  background: transparent;
   color: var(--landing-text);
 }
 
@@ -199,20 +198,16 @@
 .landing-laptop-screen {
   overflow: hidden;
   aspect-ratio: 16 / 10;
-  border: 8px solid var(--landing-text);
-  border-bottom-width: 12px;
-  border-radius: 12px 12px 4px 4px;
+  border-top: 1px solid var(--landing-border);
+  border-bottom: 1px solid var(--landing-border);
   background: #ffffff;
-  box-shadow: 0 12px 32px rgb(23 43 77 / 10%);
 }
 
 .landing-laptop-base {
   width: 108%;
-  height: 13px;
+  height: 1px;
   margin-left: -4%;
-  border: 1px solid #d1e0f5;
-  border-radius: 0 0 12px 12px;
-  background: #f1f5f9;
+  background: var(--landing-border);
 }
 
 .landing-app-bar {
@@ -401,8 +396,7 @@
   width: 100%;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  border: 1px solid var(--landing-border);
-  background: #f8fafc;
+  background: transparent;
 }
 
 .landing-demo-player iframe,

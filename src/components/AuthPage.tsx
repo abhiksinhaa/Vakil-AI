@@ -159,7 +159,7 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: 'log
             type="button"
             onClick={handleGoogle}
             disabled={googleLoading || loading}
-            className="btn-secondary w-full mb-5"
+            className="btn-secondary keep-action-box w-full mb-5"
           >
             {googleLoading ? (
               <span className="w-4 h-4 border-2 border-gold/30 border-t-gold rounded-full animate-spin" />
@@ -274,7 +274,7 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: 'log
               </div>
             )}
 
-            <button type="submit" className="btn-primary w-full mt-2" disabled={loading || googleLoading}>
+            <button type="submit" className="btn-primary keep-action-box w-full mt-2" disabled={loading || googleLoading}>
               {loading ? (
                 <>
                   <span className="w-4 h-4 border-2 border-navy/30 border-t-navy rounded-full animate-spin" />

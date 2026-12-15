@@ -44,7 +44,7 @@ function ViewModal({ draft, onClose }) {
       onClick={onClose}
     >
       <div
-        className="card max-w-3xl w-full max-h-[85vh] flex flex-col"
+        className="card keep-box max-w-3xl w-full max-h-[85vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 mb-4 pb-4 border-b border-border">

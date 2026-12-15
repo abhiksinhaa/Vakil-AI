@@ -172,6 +172,7 @@ export default function UploadDocument() {
             <div 
               onClick={() => fileInputRef.current?.click()}
               className={`
+                keep-control
                 bg-card border-2 border-dashed rounded-3xl p-8 
                 flex flex-col items-center justify-center text-center cursor-pointer
                 transition-all duration-200 group
@@ -191,7 +192,7 @@ export default function UploadDocument() {
                 PDF supported (Max 10 MB)
               </p>
 
-              <button className="rounded-full bg-card-elevated border border-border px-6 py-2.5 text-sm font-medium text-cream group-hover:border-gold/50 transition-colors">
+              <button className="keep-control rounded-full bg-card-elevated border border-border px-6 py-2.5 text-sm font-medium text-cream group-hover:border-gold/50 transition-colors">
                 Choose File
               </button>
               

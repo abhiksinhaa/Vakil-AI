@@ -285,7 +285,7 @@ export default function DynamicDocumentForm({ definition }: { definition: Dynami
           <button
             type="submit"
             disabled={isGenerating}
-            className="rounded-xl bg-gold px-5 py-3 font-medium text-navy transition hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="keep-action-box rounded-xl bg-gold px-5 py-3 font-medium text-navy transition hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isGenerating ? 'Checking allowance and generating…' : 'Generate draft'}
           </button>
@@ -294,7 +294,7 @@ export default function DynamicDocumentForm({ definition }: { definition: Dynami
         </form>
 
         {generatedDraft && (
-          <section className="card mt-7 p-5 sm:p-7">
+          <section className="card keep-box mt-7 p-5 sm:p-7">
             <h2 className="mb-4 text-lg font-medium text-cream">Generated draft</h2>
             <pre className="whitespace-pre-wrap break-words text-sm leading-7 text-cream/85">{generatedDraft}</pre>
           </section>

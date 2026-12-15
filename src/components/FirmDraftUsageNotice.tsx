@@ -77,7 +77,7 @@ export default function FirmDraftUsageNotice({
 
   if (!enabled) return null;
 
-  const classes = `rounded-xl border border-gold/30 bg-gold/5 px-4 py-3 text-sm text-cream/85 ${className}`;
+  const classes = `border-b border-border px-1 py-3 text-sm text-cream/85 ${className}`;
   if (loading) {
     return <p className={classes} role="status">Loading Firm draft usage...</p>;
   }

@@ -273,13 +273,13 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
           <div className="flex items-center gap-2 shrink-0">
             <button 
               onClick={() => setShowMatterSelect(!showMatterSelect)}
-              className="px-4 py-2 rounded-xl border border-border bg-card hover:bg-card-elevated text-sm text-cream transition-colors relative"
+              className="keep-control px-4 py-2 rounded-xl border border-border bg-card hover:bg-card-elevated text-sm text-cream transition-colors relative"
               disabled={savingAction}
             >
               Add to Matter
               
               {showMatterSelect && (
-                <div className="absolute right-0 top-full mt-2 w-64 bg-card border border-border rounded-xl shadow-xl z-50 py-2 max-h-60 overflow-y-auto">
+                <div className="keep-box absolute right-0 top-full mt-2 w-64 bg-card border border-border rounded-xl shadow-xl z-50 py-2 max-h-60 overflow-y-auto">
                   <div className="px-4 py-2 text-xs font-semibold text-cream/50 uppercase tracking-wider">Select Matter</div>
                   {matters.length === 0 ? (
                     <div className="px-4 py-3 text-sm text-cream/50">No active matters.</div>
@@ -300,7 +300,7 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
             {!isSaved && (
               <button 
                 onClick={handleSaveToLibrary}
-                className="px-4 py-2 rounded-xl bg-gold text-navy font-medium text-sm hover:bg-gold/90 transition-colors"
+                className="keep-action-box px-4 py-2 rounded-xl bg-gold text-navy font-medium text-sm hover:bg-gold/90 transition-colors"
                 disabled={savingAction}
               >
                 Save to Library
@@ -494,7 +494,7 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
       {/* Ask AI Chat Modal */}
       {isChatOpen && (
         <div className="fixed inset-x-0 top-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-50 flex justify-end bg-[#142d57]/45 sm:inset-0 sm:p-4">
-          <div className="w-full sm:w-[400px] h-full bg-card sm:rounded-3xl border-l sm:border-y sm:border-r border-border shadow-2xl flex flex-col animate-slide-in-right">
+          <div className="keep-box w-full sm:w-[400px] h-full bg-card sm:rounded-3xl border-l sm:border-y sm:border-r border-border shadow-2xl flex flex-col animate-slide-in-right">
             
             {/* Chat Header */}
             <div className="p-4 border-b border-border flex items-center justify-between bg-navy/50 sm:rounded-t-3xl">

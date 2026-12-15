@@ -97,7 +97,7 @@ export default function FirmInvitePrompt() {
   if (invitations.length === 0) {
     if (!error) return null;
     return (
-      <div role="alert" className="fixed bottom-4 right-4 z-[100000] max-w-sm rounded-md border border-red-400/40 bg-white p-4 text-sm text-cream">
+      <div role="alert" className="keep-box fixed bottom-4 right-4 z-[100000] max-w-sm rounded-md border border-red-400/40 bg-white p-4 text-sm text-cream">
         <p>{error}</p>
         <button type="button" onClick={loadInvitations} className="mt-3 text-gold underline">
           Retry invitation check
@@ -147,7 +147,7 @@ export default function FirmInvitePrompt() {
                 type="button"
                 onClick={() => respond(invite, 'accept')}
                 disabled={!invite.canAccept || actionId !== null}
-                className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-primary keep-action-box disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Accept
               </button>

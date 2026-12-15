@@ -465,7 +465,7 @@ export default function FirmAdminPage() {
             <button 
               onClick={handleBuySeat} 
               disabled={actionLoading}
-              className="mt-4 w-full py-2 rounded-md bg-gold text-white border border-gold hover:bg-gold/90 transition-colors text-sm font-medium flex items-center justify-center gap-2"
+              className="keep-action-box mt-4 w-full py-2 rounded-md bg-gold text-white border border-gold hover:bg-gold/90 transition-colors text-sm font-medium flex items-center justify-center gap-2"
             >
               <Plus className="w-4 h-4" /> Buy Extra Seat (₹299)
             </button>
@@ -486,7 +486,7 @@ export default function FirmAdminPage() {
             <button 
               type="submit" 
               disabled={actionLoading || seatsUsed >= seatLimit}
-              className="btn-primary flex items-center gap-2"
+              className="btn-primary keep-action-box flex items-center gap-2"
             >
               <Mail className="w-4 h-4" /> Send Invite
             </button>

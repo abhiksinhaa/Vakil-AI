@@ -199,7 +199,7 @@ export default function NotificationPrompt({ appId }: { appId: string }) {
 
   return (
     <aside
-      className="fixed inset-x-4 bottom-24 z-[110] mx-auto max-w-lg rounded-2xl border border-gold/40 bg-navy p-4 text-cream shadow-2xl"
+      className="keep-box fixed inset-x-4 bottom-24 z-[110] mx-auto max-w-lg rounded-2xl border border-gold/40 bg-navy p-4 text-cream shadow-2xl"
       aria-label="Notification preferences"
     >
       {promptKind === 'ios-install-hint' ? (

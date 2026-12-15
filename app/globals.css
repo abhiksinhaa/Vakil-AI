@@ -65,12 +65,12 @@ html {
 
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md
-      border border-border text-cream hover:border-gold/50 hover:text-gold
+      text-cream hover:text-gold
       transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .card {
-    @apply bg-white border border-border rounded-lg p-5;
+    @apply p-5;
   }
 }
 
@@ -85,11 +85,77 @@ a[class*="rounded-3xl"] {
   border-radius: 6px;
 }
 
-.card {
+.card:not(.keep-box):not([role="dialog"]) {
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.keep-box {
   border: 1px solid var(--color-border);
   border-radius: 6px;
   background: #ffffff;
   box-shadow: none;
+}
+
+.btn-primary:not(.keep-action-box),
+.btn-danger:not(.keep-action-box) {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--color-gold) !important;
+  box-shadow: none !important;
+}
+
+.btn-secondary.keep-action-box {
+  border: 1px solid var(--color-gold);
+  background: var(--color-gold);
+  color: #ffffff;
+}
+
+.btn-danger.keep-action-box {
+  border: 1px solid #dc2626;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+:where(button, a)[class*="bg-"]:not(.keep-action-box):not(.keep-control):not(.keep-box):not(.btn-primary):not(.btn-danger) {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:where(div, section, article, form, label, a, span, button, details)[class*="rounded"][class*="border"]:not(.keep-box):not(.keep-control):not(.keep-action-box):not([class*="animate-spin"]):not([role="dialog"]):not([role="menu"]):not(.btn-primary):not(.btn-danger):not(.landing-btn-gold):not(.landing-btn-ghost) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:where(div, section, article, form, label, a, span, details)[class*="rounded"][class*="bg-white"]:not(.keep-box):not(.keep-control):not(.keep-action-box):not([class*="animate-spin"]):not([role="dialog"]):not([role="menu"]) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:where(div, section, article, form, label, a, span, details)[class*="rounded"][class*="bg-card"]:not(.keep-box):not(.keep-control):not(.keep-action-box):not([class*="animate-spin"]):not([role="dialog"]):not([role="menu"]) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:where(div, section, article, form, label, details)[class*="rounded"]:not(.keep-box):not([role="dialog"]):not([role="menu"]):is([class*="p-"], [class*="px-"][class*="py-"]) {
+  border-bottom: 1px solid var(--color-border) !important;
+}
+
+:where(div, section, article, form, label)[class~="card"]:not(.keep-box):not([role="dialog"]) {
+  border: 0 !important;
+  border-bottom: 1px solid var(--color-border) !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
 }
 
 [class~="rounded-lg"],

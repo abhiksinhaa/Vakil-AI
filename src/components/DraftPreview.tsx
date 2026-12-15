@@ -388,10 +388,10 @@ export default function DraftPreview({
   };
 
   return (
-    <div className="card h-full flex flex-col min-h-[400px] lg:min-h-0">
+    <div className="card keep-box h-full flex flex-col min-h-[400px] lg:min-h-0">
       {showEmailModal && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#142d57]/45">
-          <div className="card max-w-sm w-full space-y-4">
+          <div className="card keep-box max-w-sm w-full space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg text-cream">Email Draft</h3>
               <button onClick={() => setShowEmailModal(false)} className="text-cream/50 hover:text-cream">
@@ -413,7 +413,7 @@ export default function DraftPreview({
                 type="button"
                 onClick={handleEmailSend}
                 disabled={emailSending || !emailRecipient}
-                className="btn-primary flex-1 flex items-center justify-center gap-2"
+                className="btn-primary keep-action-box flex-1 flex items-center justify-center gap-2"
               >
                 {emailSending ? 'Sending…' : <><Send className="w-4 h-4" /> Send Email</>}
               </button>
@@ -423,7 +423,7 @@ export default function DraftPreview({
       )}
       {showProfileModal && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#142d57]/45">
-          <div className="card max-w-md w-full space-y-4">
+          <div className="card keep-box max-w-md w-full space-y-4">
             <div className="space-y-2 text-center">
               <h3 className="font-display text-xl text-cream">Complete Your Profile</h3>
               <p className="text-cream/70 text-sm">Please add your name and city/court to continue.</p>
@@ -467,7 +467,7 @@ export default function DraftPreview({
                   await handleProfileSave();
                 }}
                 disabled={profileSaving}
-                className="btn-primary flex-1"
+                className="btn-primary keep-action-box flex-1"
               >
                 {profileSaving ? 'Saving…' : 'Save & Continue'}
               </button>
@@ -570,7 +570,7 @@ export default function DraftPreview({
         <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-border">
           {isEditing ? (
             <>
-              <button type="button" onClick={saveEdits} className="btn-primary text-sm">
+              <button type="button" onClick={saveEdits} className="btn-primary keep-action-box text-sm">
                 Save edits
               </button>
               <button type="button" onClick={cancelEdit} className="btn-secondary text-sm">
@@ -610,7 +610,7 @@ export default function DraftPreview({
                 type="button"
                 onClick={handleSaveWrapper}
                 disabled={isSaving || saveSuccess}
-                className="btn-secondary text-sm flex items-center gap-2"
+                className="btn-secondary keep-action-box text-sm flex items-center gap-2"
               >
                 {saveSuccess ? 'Saved ✓' : isSaving ? 'Saving…' : <><Save className="w-4 h-4" /> Save</>}
               </button>

@@ -54,7 +54,7 @@ export default function FactsTextareaWithMic({
           <button
             type="button"
             onClick={toggle}
-            className={`absolute bottom-2.5 right-2.5 p-2 rounded-lg border transition-colors ${
+            className={`keep-control absolute bottom-2.5 right-2.5 p-2 rounded-lg border transition-colors ${
               isListening
                 ? 'border-red-400/60 text-red-500 bg-red-500/15 animate-pulse'
                 : 'border-gold/40 text-gold bg-gold/5 hover:bg-gold/15 hover:border-gold/60'

@@ -193,18 +193,18 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
           </div>
 
           <div className="flex flex-col items-center justify-center gap-2 mb-8">
-            <div className="bg-white p-1 rounded-md border border-border inline-flex">
+            <div className="keep-box bg-white p-1 rounded-md border border-border inline-flex">
               <button
                 onClick={() => setBillingCycle('monthly')}
                 aria-pressed={billingCycle === 'monthly'}
-                className={`px-6 py-2 rounded-md text-sm font-medium transition-colors ${billingCycle === 'monthly' ? 'bg-gold text-white' : 'text-cream/70 hover:text-cream'}`}
+                className={`keep-action-box px-6 py-2 rounded-md text-sm font-medium transition-colors ${billingCycle === 'monthly' ? 'bg-gold text-white' : 'text-cream/70 hover:text-cream'}`}
               >
                 Monthly
               </button>
               <button
                 onClick={() => setBillingCycle('annual')}
                 aria-pressed={billingCycle === 'annual'}
-                className={`px-6 py-2 rounded-md text-sm font-medium transition-colors ${billingCycle === 'annual' ? 'bg-gold text-white' : 'text-cream/70 hover:text-cream'}`}
+                className={`keep-action-box px-6 py-2 rounded-md text-sm font-medium transition-colors ${billingCycle === 'annual' ? 'bg-gold text-white' : 'text-cream/70 hover:text-cream'}`}
               >
                 Annual
               </button>
@@ -263,7 +263,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
                   : plan.features;
 
               return (
-                <div key={plan.key} className={`rounded-md border ${isActivePlan ? 'border-gold' : 'border-border'} bg-white p-6 flex flex-col`}>
+                <div key={plan.key} className="border-b border-border px-4 py-6 last:border-0 flex flex-col">
                   
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="text-xl font-semibold text-gold">
@@ -314,7 +314,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
                         <button
                           onClick={() => void handleSubscribe(plan.key)}
                           disabled={loadingPlan === plan.key}
-                          className="w-full rounded-md border border-gold px-4 py-3 text-sm font-semibold transition bg-gold text-white hover:bg-gold/90"
+                          className="keep-action-box w-full rounded-md border border-gold px-4 py-3 text-sm font-semibold transition bg-gold text-white hover:bg-gold/90"
                         >
                           {loadingPlan === plan.key ? 'Processing...' : 'Buy Now'}
                         </button>
