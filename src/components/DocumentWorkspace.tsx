@@ -235,7 +235,7 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
           <div className="text-center p-8 bg-card border border-border rounded-3xl max-w-sm mx-4">
             <h3 className="text-red-400 font-medium mb-2">Document Unavailable</h3>
             <p className="text-cream/50 text-sm mb-6">{error}</p>
-            <button onClick={() => router.push('/upload')} className="px-6 py-2 rounded-full bg-card-elevated border border-border text-cream text-sm">
+            <button onClick={() => router.push('/upload')} className="px-6 py-2 rounded-md bg-white border border-border text-cream text-sm">
               Go Back
             </button>
           </div>
@@ -466,12 +466,10 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
             {/* Ask AI Trigger */}
             <button 
               onClick={() => setIsChatOpen(true)}
-              className="w-full flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-navy to-card border border-gold/30 hover:border-gold/60 transition-colors group shadow-lg shadow-gold/5"
+              className="w-full flex items-center justify-between p-4 rounded-md bg-white border border-border hover:border-gold transition-colors group"
             >
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-gold/20 flex items-center justify-center">
-                  <svg className="w-4 h-4 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
-                </div>
+                <svg className="w-4 h-4 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
                 <div className="text-left">
                   <div className="text-gold font-medium text-sm">Ask AI</div>
                   <div className="text-cream/50 text-[10px]">Chat with this document</div>
@@ -495,18 +493,16 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
 
       {/* Ask AI Chat Modal */}
       {isChatOpen && (
-        <div className="fixed inset-x-0 top-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-50 flex justify-end bg-navy/80 backdrop-blur-sm sm:inset-0 sm:p-4">
+        <div className="fixed inset-x-0 top-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-50 flex justify-end bg-[#142d57]/45 sm:inset-0 sm:p-4">
           <div className="w-full sm:w-[400px] h-full bg-card sm:rounded-3xl border-l sm:border-y sm:border-r border-border shadow-2xl flex flex-col animate-slide-in-right">
             
             {/* Chat Header */}
             <div className="p-4 border-b border-border flex items-center justify-between bg-navy/50 sm:rounded-t-3xl">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center">
-                  <svg className="w-4 h-4 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
-                </div>
+                <svg className="w-4 h-4 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
                 <h3 className="text-cream font-medium text-sm">Ask AI</h3>
               </div>
-              <button onClick={() => setIsChatOpen(false)} className="p-2 text-cream/50 hover:text-cream bg-card rounded-full transition-colors">
+              <button onClick={() => setIsChatOpen(false)} className="p-2 text-cream/50 hover:text-cream transition-colors">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
@@ -551,13 +547,13 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
                   onChange={e => setChatInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && sendChatMessage()}
                   placeholder="Ask anything about this document..."
-                  className="w-full bg-navy border border-border rounded-full pl-5 pr-12 py-3.5 text-sm text-cream focus:border-gold/50 outline-none transition-colors"
+                  className="w-full bg-white border border-border rounded-md pl-5 pr-12 py-3.5 text-sm text-cream focus:border-gold/50 outline-none transition-colors"
                   disabled={chatLoading}
                 />
                 <button 
                   onClick={sendChatMessage}
                   disabled={!chatInput.trim() || chatLoading}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-gold text-navy flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-md bg-gold text-white flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
                 >
                   <svg className="w-4 h-4 ml-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h14M12 5l7 7-7 7" /></svg>
                 </button>

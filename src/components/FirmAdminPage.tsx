@@ -397,7 +397,7 @@ export default function FirmAdminPage() {
   };
 
   if (authLoading || (!profile && accountLoading) || loading) {
-    return <div className="min-h-screen bg-[#f7faff]"><Navbar /><div className="p-8 text-cream">Loading...</div></div>;
+    return <div className="min-h-screen bg-white"><Navbar /><div className="p-8 text-cream">Loading...</div></div>;
   }
 
   if (!org || org.owner_id !== session?.user?.id) {
@@ -406,7 +406,7 @@ export default function FirmAdminPage() {
         ? 'This account is not associated with a Firm organization.'
         : 'Only the Firm owner can access this dashboard.');
     return (
-      <div className="min-h-screen bg-[#f7faff] flex flex-col">
+      <div className="min-h-screen bg-white flex flex-col">
         <Navbar />
         <div className="p-8 text-center mt-20">
           <h2 className="text-2xl font-display text-cream mb-4">Firm Administration</h2>
@@ -437,7 +437,7 @@ export default function FirmAdminPage() {
   const seatLimit = Math.max(3, org.seats_total || 3);
 
   return (
-    <div className="min-h-screen bg-[#f7faff] flex flex-col relative">
+    <div className="min-h-screen bg-white flex flex-col relative">
       <Navbar />
       <div className="flex-1 max-w-5xl w-full mx-auto px-4 py-10 relative z-10 mt-16">
         
@@ -449,11 +449,11 @@ export default function FirmAdminPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          <div className="card p-6 border border-gold/30 bg-[#eaf2ff]">
+          <div className="card p-6">
             <h3 className="text-lg font-semibold text-gold mb-2">Pooled Drafts (This Month)</h3>
             <FirmDraftUsageNotice enabled={!!profile?.org_id} className="mt-3" />
           </div>
-          <div className="card p-6 border border-gold/30 bg-[#eaf2ff]">
+          <div className="card p-6">
             <h3 className="text-lg font-semibold text-gold mb-2">Team Seats</h3>
             <div className="flex items-end gap-2">
               <span className="text-4xl font-bold text-cream">{seatsUsed}</span>
@@ -465,7 +465,7 @@ export default function FirmAdminPage() {
             <button 
               onClick={handleBuySeat} 
               disabled={actionLoading}
-              className="mt-4 w-full py-2 rounded-xl bg-gold/10 text-gold border border-gold/30 hover:bg-gold hover:text-[#f7faff] transition-all text-sm font-medium flex items-center justify-center gap-2"
+              className="mt-4 w-full py-2 rounded-md bg-gold text-white border border-gold hover:bg-gold/90 transition-colors text-sm font-medium flex items-center justify-center gap-2"
             >
               <Plus className="w-4 h-4" /> Buy Extra Seat (₹299)
             </button>
@@ -609,7 +609,7 @@ export default function FirmAdminPage() {
                       type="button"
                       onClick={() => downloadDraftPdf(draft)}
                       disabled={pdfLoadingId === draft.id}
-                      className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-cream/80 hover:bg-[#eaf2ff] disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-cream/80 hover:text-gold disabled:opacity-50"
                     >
                       <FileDown className="h-4 w-4" /> Download
                     </button>
@@ -680,10 +680,10 @@ export default function FirmAdminPage() {
 
       {pdfPreview && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#142d57]/60 p-3 sm:p-8" role="presentation" onClick={closePdfPreview}>
-          <section className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-border bg-[#eaf2ff]" role="dialog" aria-modal="true" aria-labelledby="firm-pdf-title" onClick={(event) => event.stopPropagation()}>
+          <section className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-md border border-border bg-white" role="dialog" aria-modal="true" aria-labelledby="firm-pdf-title" onClick={(event) => event.stopPropagation()}>
             <header className="flex items-center justify-between gap-4 border-b border-border p-4">
               <h2 id="firm-pdf-title" className="truncate font-semibold text-cream">{pdfPreview.title}</h2>
-              <button type="button" onClick={closePdfPreview} className="rounded-lg px-3 py-2 text-sm text-cream/70 hover:bg-[#eaf2ff]">Close</button>
+              <button type="button" onClick={closePdfPreview} className="rounded-md px-3 py-2 text-sm text-cream/70 hover:text-gold">Close</button>
             </header>
             <iframe title={`PDF preview: ${pdfPreview.title}`} src={pdfPreview.url} className="min-h-0 flex-1 bg-white" />
           </section>

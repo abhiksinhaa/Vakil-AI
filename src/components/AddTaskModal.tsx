@@ -60,7 +60,7 @@ export default function AddTaskModal({ onClose, onSuccess, preselectedMatterId }
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-navy/90 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#142d57]/45" onClick={onClose}>
       <div className="card w-full max-w-md relative" onClick={e => e.stopPropagation()}>
         <button 
           onClick={onClose}
@@ -125,7 +125,7 @@ export default function AddTaskModal({ onClose, onSuccess, preselectedMatterId }
             <button 
               type="button" 
               onClick={onClose}
-              className="px-6 py-2 rounded-lg font-semibold text-cream border border-border hover:bg-[#eaf2ff] transition-colors"
+              className="px-6 py-2 rounded-md font-semibold text-cream border border-border hover:text-gold transition-colors"
             >
               Cancel
             </button>

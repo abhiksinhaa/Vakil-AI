@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Search, Send, Scale, BookOpen, Sparkles, AlertCircle, Lock } from 'lucide-react';
+import { ArrowLeft, Search, Send, Scale, BookOpen, AlertCircle } from 'lucide-react';
 import { supabase } from '../../src/lib/supabase';
 
 const RESEARCH_PROMPT = `You are a specialized Legal Research AI for Indian Law.
@@ -129,19 +129,16 @@ export default function ResearchContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7faff] text-[#142d57] flex flex-col font-sans relative">
-      <header className="shrink-0 px-6 py-4 flex items-center justify-between border-b border-[#d1e0f5] bg-[#f7faff] sticky top-0 z-10">
+    <div className="min-h-screen bg-white text-[#142d57] flex flex-col font-sans relative">
+      <header className="shrink-0 px-6 py-4 flex items-center justify-between border-b border-[#d1e0f5] bg-white sticky top-0 z-10">
         <div className="flex items-center gap-4">
-          <button onClick={() => router.back()} className="p-2 hover:bg-[#dceaff] rounded-full transition-colors text-[#142d57]/70">
+          <button onClick={() => router.back()} className="p-2 hover:text-[#1d5ed8] transition-colors text-[#142d57]/70">
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1d5ed8] to-[#dceaff] flex items-center justify-center border border-[#d1e0f5]">
-              <Scale className="w-5 h-5 text-[#1d5ed8]" />
-            </div>
+            <Scale className="w-5 h-5 text-[#1d5ed8]" />
             <div>
               <h1 className="text-xl font-medium tracking-tight">Legal Research</h1>
-              <p className="text-xs text-[#142d57]/60">Powered by Google Gemini Flash-Lite</p>
             </div>
           </div>
         </div>
@@ -151,9 +148,7 @@ export default function ResearchContent() {
         <div className="flex-1 overflow-y-auto py-8 space-y-6">
           {messages.length === 1 ? (
             <div className="flex flex-col items-center justify-center h-full text-center max-w-2xl mx-auto animate-in fade-in zoom-in duration-500 min-h-[60vh]">
-              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[#1d5ed8]/50 to-transparent flex items-center justify-center mb-8 border border-[#1d5ed8]">
-                <BookOpen className="w-10 h-10 text-[#1d5ed8]" />
-              </div>
+              <BookOpen className="w-8 h-8 text-[#1d5ed8] mb-6" />
               <h2 className="text-3xl font-medium mb-4 tracking-tight">Case Law & Precedent Search</h2>
               <p className="text-[#142d57]/60 mb-12">Ask specific legal questions, compare BNS/BNSS sections, or search for established case laws.</p>
               
@@ -165,10 +160,10 @@ export default function ResearchContent() {
                   <button 
                     key={i}
                     onClick={() => { setInput(chip.title); }}
-                    className="flex flex-col items-start p-5 bg-[#eaf2ff] hover:bg-[#dceaff] border border-[#d1e0f5] rounded-2xl transition-all text-left"
+                    className="flex flex-col items-start p-5 bg-white hover:text-[#1d5ed8] border-b border-[#d1e0f5] transition-colors text-left"
                   >
                     <div className="flex items-center gap-3 mb-2">
-                      <div className="p-2 bg-[#f7faff] rounded-lg">{chip.icon}</div>
+                      {chip.icon}
                       <span className="font-medium">{chip.title}</span>
                     </div>
                     <span className="text-sm text-[#142d57]/60">{chip.desc}</span>
@@ -182,13 +177,11 @@ export default function ResearchContent() {
                 <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start flex-col animate-in fade-in slide-in-from-bottom-2'}`}>
                   {msg.role === 'assistant' && (
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#1d5ed8] to-[#dceaff] flex items-center justify-center">
-                        <Sparkles className="w-4 h-4 text-white" />
-                      </div>
+                      <BookOpen className="w-4 h-4 text-[#1d5ed8]" />
                       <span className="text-sm font-medium text-[#142d57]/90">Research AI</span>
                     </div>
                   )}
-                  <div className={`${msg.role === 'user' ? 'max-w-[85%] sm:max-w-[75%] px-5 py-3.5 bg-[#eaf2ff] text-[#142d57] rounded-3xl rounded-br-sm' : 'w-full pl-11 pr-4 text-[#142d57]/90'} text-[15px] leading-relaxed whitespace-pre-wrap`}>
+                  <div className={`${msg.role === 'user' ? 'max-w-[85%] sm:max-w-[75%] px-5 py-3.5 border-l-2 border-[#1d5ed8] text-[#142d57]' : 'w-full pl-11 pr-4 text-[#142d57]/90'} text-[15px] leading-relaxed whitespace-pre-wrap`}>
                     {msg.content}
                   </div>
                 </div>
@@ -197,15 +190,8 @@ export default function ResearchContent() {
               {isLoading && (
                 <div className="flex justify-start flex-col animate-in fade-in">
                   <div className="flex items-center gap-3 mb-3">
-                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#1d5ed8] to-[#dceaff] flex items-center justify-center">
-                       <Sparkles className="w-4 h-4 text-white animate-pulse" />
-                     </div>
+                     <BookOpen className="w-4 h-4 text-[#1d5ed8]" />
                      <span className="text-sm font-medium text-[#142d57]/90">Analyzing case laws...</span>
-                  </div>
-                  <div className="pl-11 py-2 flex gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#1d5ed8]/40 animate-pulse" />
-                    <span className="w-2 h-2 rounded-full bg-[#1d5ed8]/40 animate-pulse delay-150" />
-                    <span className="w-2 h-2 rounded-full bg-[#1d5ed8]/40 animate-pulse delay-300" />
                   </div>
                 </div>
               )}
@@ -219,11 +205,9 @@ export default function ResearchContent() {
           )}
         </div>
 
-        <div className="shrink-0 pb-8 pt-4 sticky bottom-0 bg-[#f7faff] z-20">
-          <form onSubmit={handleSend} className="flex items-center gap-2 p-2 bg-[#eaf2ff] border border-[#d1e0f5] rounded-full focus-within:border-[#1d5ed8]/50 transition-all shadow-xl">
-            <div className="w-10 h-10 flex items-center justify-center rounded-full text-[#142d57]/50 shrink-0">
-              <Search className="w-5 h-5" />
-            </div>
+        <div className="shrink-0 pb-8 pt-4 sticky bottom-0 bg-white z-20">
+          <form onSubmit={handleSend} className="flex items-center gap-2 p-2 bg-white border border-[#d1e0f5] focus-within:border-[#1d5ed8] transition-colors">
+            <Search className="w-5 h-5 text-[#142d57]/50 shrink-0" />
             <input
               type="text"
               value={input}
@@ -237,7 +221,7 @@ export default function ResearchContent() {
               <button
                 type="submit"
                 disabled={isLoading || !input.trim() || !hasPremiumAccess}
-                className="w-10 h-10 flex items-center justify-center rounded-full bg-[#1d5ed8] text-white hover:bg-[#174ea6] transition-colors disabled:opacity-50"
+                className="w-10 h-10 flex items-center justify-center bg-[#1d5ed8] text-white hover:bg-[#1d5ed8]/90 transition-colors disabled:opacity-50"
               >
                 <Send className="w-4 h-4 ml-0.5" />
               </button>
@@ -252,7 +236,6 @@ export default function ResearchContent() {
           position: 'fixed',
           inset: 0,
           background: 'rgba(20, 45, 87, 0.35)',
-          backdropFilter: 'blur(8px)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -262,14 +245,13 @@ export default function ResearchContent() {
           textAlign: 'center',
         }}>
           <div style={{
-            background: '#eaf2ff',
+            background: '#ffffff',
             border: '1px solid #1d5ed8',
-            borderRadius: '20px',
-            padding: '40px 28px',
+            borderRadius: '6px',
+            padding: '32px 28px',
             maxWidth: '360px',
             width: '100%',
           }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '16px' }}>⚖️</div>
             <h2 style={{
               color: '#1d5ed8',
               fontSize: '1.4rem',
@@ -297,17 +279,17 @@ export default function ResearchContent() {
               listStyle: 'none',
               padding: 0,
             }}>
-              <li>⚖️ Legal Q&A</li>
-              <li>🔎 Case Law Research</li>
-              <li>📚 Bare Act Assistant</li>
-              <li>✍️ Draft Improvement</li>
-              <li>📄 Document Analysis</li>
+              <li>Legal Q&A</li>
+              <li>Case Law Research</li>
+              <li>Bare Act Assistant</li>
+              <li>Draft Improvement</li>
+              <li>Document Analysis</li>
             </ul>
             <a href="/pricing" style={{
               display: 'block',
-              background: 'linear-gradient(135deg, #1d5ed8, #3b7be0)',
-              color: '#f7faff',
-              borderRadius: '12px',
+              background: '#1d5ed8',
+              color: '#ffffff',
+              borderRadius: '6px',
               padding: '14px 32px',
               fontWeight: 700,
               fontSize: '0.95rem',

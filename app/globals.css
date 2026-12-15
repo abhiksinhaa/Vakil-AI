@@ -4,11 +4,12 @@
   --color-navy: #ffffff;
   --color-gold: #1d5ed8;
   --color-cream: #142d57;
-  --color-card: #eaf2ff;
+  --color-card: #ffffff;
   --color-border: #d1e0f5;
 
-  --font-display: "Playfair Display", serif;
+  --font-display: "DM Sans", sans-serif;
   --font-body: "DM Sans", sans-serif;
+  --font-sans: "DM Sans", sans-serif;
 
   --animate-fade-in: fadeIn 0.5s ease-out forwards;
 
@@ -26,19 +27,26 @@
 
 html {
   color-scheme: light;
-  background-color: #f7faff;
+  background-color: #ffffff;
   color: #142d57;
 }
 
 @layer base {
   body {
-    @apply bg-[#f7faff] text-cream font-body antialiased min-h-screen;
+    @apply bg-white text-cream font-body antialiased min-h-screen;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
   }
 
   input,
   textarea,
   select {
-    @apply bg-white border border-border text-cream rounded-lg px-3 py-2 w-full
+    @apply bg-white border border-border text-cream rounded-md px-3 py-2 w-full
       focus:outline-none focus:ring-2 focus:ring-gold/30 focus:border-gold
       placeholder:text-cream/45 transition-colors;
   }
@@ -50,20 +58,53 @@ html {
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg
-      bg-gold text-white font-semibold hover:bg-[#174ea6] transition-colors
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md
+      bg-gold text-white font-semibold hover:bg-[#1d5ed8]/90 transition-colors
       disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md
       border border-border text-cream hover:border-gold/50 hover:text-gold
       transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .card {
-    @apply bg-card border border-border rounded-xl p-5;
+    @apply bg-white border border-border rounded-lg p-5;
   }
+}
+
+button,
+input,
+textarea,
+select,
+a[class*="rounded-full"],
+a[class*="rounded-xl"],
+a[class*="rounded-2xl"],
+a[class*="rounded-3xl"] {
+  border-radius: 6px;
+}
+
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+[class~="rounded-lg"],
+[class~="rounded-xl"],
+[class~="rounded-2xl"],
+[class~="rounded-3xl"] {
+  border-radius: 6px;
+}
+
+.shadow-sm,
+.shadow-md,
+.shadow-lg,
+.shadow-xl,
+.shadow-2xl {
+  box-shadow: none;
 }
 
 .bottom-nav-spacer { display: none; }

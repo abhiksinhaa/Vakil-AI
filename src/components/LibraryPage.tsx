@@ -18,7 +18,7 @@ function DraftModal({ draft, onClose }: { draft: DraftRecord | null, onClose: ()
   if (!draft) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-navy/90 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#142d57]/45" onClick={onClose}>
       <div className="card max-w-3xl w-full max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4 mb-4 pb-4 border-b border-border">
           <div>

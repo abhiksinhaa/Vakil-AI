@@ -765,7 +765,7 @@ Situation: ${submissionForm.situation || 'Not provided'}`;
                 type="button"
                 onClick={() => void handleGenerateTap()}
                 disabled={isGenerating || accountLoading}
-                className={`w-full min-h-[56px] py-4 text-lg font-semibold shadow-lg transition-all touch-manipulation select-none rounded-lg font-bold ${isGenerating || accountLoading ? 'bg-gray-600 text-gray-300 cursor-not-allowed opacity-50 shadow-gray-600/10' : 'bg-gold text-[#f7faff] hover:bg-[#3b7be0]'}`}
+                className={`w-full min-h-[56px] py-4 text-lg font-semibold transition-colors touch-manipulation select-none rounded-md font-bold ${isGenerating || accountLoading ? 'bg-gray-600 text-gray-300 cursor-not-allowed opacity-50' : 'bg-gold text-white hover:bg-gold/90'}`}
               >
                 {isGenerating ? 'Generating...' : 'Generate Draft'}
               </button>
@@ -893,7 +893,6 @@ Situation: ${submissionForm.situation || 'Not provided'}`;
                   {/* DYNAMIC FIELDS PER DOCUMENT TYPE */}
                   {currentSchema.fields.length > 0 && (
                     <section className="space-y-6 rounded-2xl border border-border/70 p-4 relative overflow-hidden">
-                      <div className="absolute top-0 right-0 w-32 h-32 bg-gold/5 blur-[40px] pointer-events-none"></div>
                       <h3 className="font-display text-base text-gold">{currentSchema.name} Details <span className="text-sm font-sans text-cream/50">(Optional)</span></h3>
                       <div className="space-y-4">
                         {currentSchema.fields.map(field => (

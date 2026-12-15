@@ -97,7 +97,7 @@ export default function FirmInvitePrompt() {
   if (invitations.length === 0) {
     if (!error) return null;
     return (
-      <div role="alert" className="fixed bottom-4 right-4 z-[100000] max-w-sm rounded-xl border border-red-400/40 bg-[#eaf2ff] p-4 text-sm text-cream shadow-xl">
+      <div role="alert" className="fixed bottom-4 right-4 z-[100000] max-w-sm rounded-md border border-red-400/40 bg-white p-4 text-sm text-cream">
         <p>{error}</p>
         <button type="button" onClick={loadInvitations} className="mt-3 text-gold underline">
           Retry invitation check
@@ -112,7 +112,7 @@ export default function FirmInvitePrompt() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="firm-invitation-title"
-        className="w-full max-w-xl rounded-2xl border border-gold/40 bg-[#eaf2ff] p-6 text-cream shadow-2xl"
+        className="w-full max-w-xl rounded-md border border-border bg-white p-6 text-cream"
       >
         <h2 id="firm-invitation-title" className="font-display text-2xl font-bold text-gold">
           Firm invitation
@@ -124,7 +124,7 @@ export default function FirmInvitePrompt() {
             <p className="text-cream/90">
               You have been invited to join <strong>{invite.orgName}</strong> as {invite.invitedEmail}.
             </p>
-            <p className="mt-3 rounded-lg bg-[#f7faff] p-3 text-sm text-cream/75">
+            <p className="mt-3 border-l-2 border-gold pl-3 text-sm text-cream/75">
               By accepting, you understand that the owner can see Firm records you create after joining.
               Your personal records created before joining are not visible to the owner.
             </p>
@@ -139,7 +139,7 @@ export default function FirmInvitePrompt() {
                 type="button"
                 onClick={() => respond(invite, 'decline')}
                 disabled={actionId !== null}
-                className="rounded-lg border border-border px-4 py-2 text-sm text-cream/80 hover:bg-[#eaf2ff] disabled:opacity-50"
+                className="rounded-md border border-border px-4 py-2 text-sm text-cream/80 hover:text-gold disabled:opacity-50"
               >
                 {actionId === invite.id ? 'Please wait...' : 'Decline'}
               </button>

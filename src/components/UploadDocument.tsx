@@ -178,10 +178,7 @@ export default function UploadDocument() {
                 ${uploadState === 'error' ? 'border-red-500/50 bg-red-500/5' : 'border-border hover:border-gold/50 hover:bg-card-elevated'}
               `}
             >
-              <div className={`
-                w-16 h-16 rounded-full flex items-center justify-center mb-4 transition-colors
-                ${uploadState === 'error' ? 'bg-red-500/10 text-red-500' : 'bg-gold/10 text-gold group-hover:bg-gold/20'}
-              `}>
+              <div className={`mb-4 ${uploadState === 'error' ? 'text-red-500' : 'text-gold'}`}>
                 <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                 </svg>
@@ -210,7 +207,7 @@ export default function UploadDocument() {
             /* Uploading State */
             <div className="bg-card border border-border rounded-3xl p-6">
               <div className="flex items-center gap-4 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-gold/10 text-gold flex items-center justify-center shrink-0">
+                <div className="text-gold shrink-0">
                   {uploadState === 'processing' ? (
                     <svg className="w-6 h-6 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />

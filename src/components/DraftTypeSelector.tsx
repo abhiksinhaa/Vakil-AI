@@ -148,7 +148,7 @@ export default function DraftTypeSelector({ onSelect, defaultMatterId, defaultDr
           id="matter-select"
           value={selectedMatter}
           onChange={(e) => setSelectedMatter(e.target.value)}
-          className="w-full text-base py-3 rounded-xl border border-gold/30 bg-[#eaf2ff] text-cream focus:border-gold focus:ring-1 focus:ring-gold outline-none transition-colors"
+          className="w-full text-base py-3 rounded-md border border-border bg-white text-cream focus:border-gold focus:ring-1 focus:ring-gold outline-none transition-colors"
         >
           {SELECTABLE_MATTERS.map((matter) => (
             <option key={matter.id} value={matter.id}>
@@ -167,7 +167,7 @@ export default function DraftTypeSelector({ onSelect, defaultMatterId, defaultDr
             id="draft-select"
             value={selectedDraft}
             onChange={(e) => setSelectedDraft(e.target.value)}
-            className="w-full text-base py-3 rounded-xl border border-gold/30 bg-[#eaf2ff] text-cream focus:border-gold focus:ring-1 focus:ring-gold outline-none transition-colors"
+            className="w-full text-base py-3 rounded-md border border-border bg-white text-cream focus:border-gold focus:ring-1 focus:ring-gold outline-none transition-colors"
           >
             {existingDraftIds.map((draftId) => {
               const draft = DRAFT_TYPES[draftId];

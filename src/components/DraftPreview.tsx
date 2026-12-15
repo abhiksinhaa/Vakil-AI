@@ -390,7 +390,7 @@ export default function DraftPreview({
   return (
     <div className="card h-full flex flex-col min-h-[400px] lg:min-h-0">
       {showEmailModal && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-navy/90 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#142d57]/45">
           <div className="card max-w-sm w-full space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg text-cream">Email Draft</h3>
@@ -422,7 +422,7 @@ export default function DraftPreview({
         </div>
       )}
       {showProfileModal && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-navy/90 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#142d57]/45">
           <div className="card max-w-md w-full space-y-4">
             <div className="space-y-2 text-center">
               <h3 className="font-display text-xl text-cream">Complete Your Profile</h3>
@@ -535,21 +535,20 @@ export default function DraftPreview({
 
         {!isGenerating && !error && !draft && (
           <div className="flex flex-col items-center justify-center h-full min-h-[280px] text-center px-6">
-            <div className="w-16 h-16 rounded-full border border-border flex items-center justify-center mb-4">
-              <svg
-                className="w-8 h-8 text-gold/40"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-            </div>
+            <svg
+              className="w-8 h-8 text-gold/60 mb-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
             <p className="text-cream/50 text-sm">
               Fill the form and click Generate — your draft will appear here
             </p>
@@ -580,13 +579,13 @@ export default function DraftPreview({
             </>
           ) : (
             <>
-              <button type="button" onClick={startEdit} title="Edit Draft" className="p-2.5 rounded-xl bg-navy/40 border border-border text-cream/70 hover:bg-gold/10 hover:text-gold hover:border-gold/30 transition-all">
+              <button type="button" onClick={startEdit} title="Edit Draft" className="p-2.5 text-cream/70 hover:text-gold transition-colors">
                 <Edit2 className="w-4 h-4" />
               </button>
-              <button type="button" onClick={handleCopy} title="Copy to clipboard" className="p-2.5 rounded-xl bg-navy/40 border border-border text-cream/70 hover:bg-gold/10 hover:text-gold hover:border-gold/30 transition-all">
+              <button type="button" onClick={handleCopy} title="Copy to clipboard" className="p-2.5 text-cream/70 hover:text-gold transition-colors">
                 {copied ? <span className="text-emerald-400 text-xs font-bold px-1">✓</span> : <Copy className="w-4 h-4" />}
               </button>
-              <button type="button" onClick={handleDownloadTxt} title="Download .txt" className="p-2.5 rounded-xl bg-navy/40 border border-border text-cream/70 hover:bg-gold/10 hover:text-gold hover:border-gold/30 transition-all">
+              <button type="button" onClick={handleDownloadTxt} title="Download .txt" className="p-2.5 text-cream/70 hover:text-gold transition-colors">
                 <FileText className="w-4 h-4" />
               </button>
               <button
@@ -594,14 +593,14 @@ export default function DraftPreview({
                 onClick={handleDownloadPdf}
                 disabled={isPdfLoading}
                 title="Download PDF"
-                className="p-2.5 rounded-xl bg-navy/40 border border-border text-cream/70 hover:bg-gold/10 hover:text-gold hover:border-gold/30 transition-all disabled:opacity-50"
+                className="p-2.5 text-cream/70 hover:text-gold transition-colors disabled:opacity-50"
               >
                 {isPdfLoading ? <span className="w-4 h-4 border-2 border-gold/30 border-t-gold rounded-full animate-spin inline-block" /> : <Download className="w-4 h-4" />}
               </button>
-              <button type="button" onClick={handleWhatsApp} title="Share on WhatsApp" className="p-2.5 rounded-xl bg-navy/40 border border-border text-cream/70 hover:bg-[#25D366]/20 hover:text-[#25D366] hover:border-[#25D366]/30 transition-all">
+              <button type="button" onClick={handleWhatsApp} title="Share on WhatsApp" className="p-2.5 text-cream/70 hover:text-gold transition-colors">
                 <MessageCircle className="w-4 h-4" />
               </button>
-              <button type="button" onClick={handleEmail} title="Email Draft" className="p-2.5 rounded-xl bg-navy/40 border border-border text-cream/70 hover:bg-gold/10 hover:text-gold hover:border-gold/30 transition-all">
+              <button type="button" onClick={handleEmail} title="Email Draft" className="p-2.5 text-cream/70 hover:text-gold transition-colors">
                 <Mail className="w-4 h-4" />
               </button>
 

@@ -40,7 +40,7 @@ function ViewModal({ draft, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-navy/90 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#142d57]/45"
       onClick={onClose}
     >
       <div

@@ -190,14 +190,14 @@ export default function Dashboard() {
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
         {showPaymentSuccess && profile?.plan !== 'firm' ? (
           <div className="mb-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-4 text-sm text-emerald-200">
-            🎉 Welcome to Premium! Your plan is now active.
+            Welcome to Premium! Your plan is now active.
           </div>
         ) : null}
         
         {/* Greeting Section */}
         <header className="mb-6 mt-2">
           <h1 className="font-display text-xl sm:text-2xl text-cream font-semibold tracking-tight">
-            {getGreetingTime()}, {displayName} 👋
+            {getGreetingTime()}, {displayName}
           </h1>
           <p className="text-cream/60 text-sm mt-1">
             Let's get your legal work done.
@@ -215,7 +215,7 @@ export default function Dashboard() {
         {/* Stats Cards Row */}
         <div className="flex gap-3 overflow-x-auto pb-4 mb-6 -mx-4 px-4 sm:mx-0 sm:px-0 hide-scrollbar snap-x">
           <Link href="/tasks" className="shrink-0 snap-start group">
-            <div style={{ background: '#eaf2ff', border: '1px solid #d1e0f5', borderRadius: '12px', padding: '16px', minWidth: '140px' }} className="group-hover:border-gold/40 transition-colors">
+            <div style={{ background: '#ffffff', border: '1px solid #d1e0f5', borderRadius: '6px', padding: '16px', minWidth: '140px' }} className="group-hover:border-gold/40 transition-colors">
               <svg className="w-5 h-5 text-gold mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
               <div className="text-2xl font-bold text-cream mb-0.5">{pendingTasksCount}</div>
               <div className="text-sm text-cream/80 font-medium">My Tasks</div>
@@ -223,27 +223,27 @@ export default function Dashboard() {
             </div>
           </Link>
           <Link href="/matters" className="shrink-0 snap-start group">
-            <div style={{ background: '#eaf2ff', border: '1px solid #d1e0f5', borderRadius: '12px', padding: '16px', minWidth: '140px' }} className="group-hover:border-blue-400/40 transition-colors">
-              <svg className="w-5 h-5 text-blue-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            <div style={{ background: '#ffffff', border: '1px solid #d1e0f5', borderRadius: '6px', padding: '16px', minWidth: '140px' }} className="group-hover:border-gold/40 transition-colors">
+              <svg className="w-5 h-5 text-gold mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
               <div className="text-2xl font-bold text-cream mb-0.5">{hearingsCount}</div>
               <div className="text-sm text-cream/80 font-medium">Hearings</div>
-              <div className="text-xs text-blue-400 mt-1 opacity-80">Today</div>
+              <div className="text-xs text-gold mt-1 opacity-80">Today</div>
             </div>
           </Link>
           <Link href="/library" className="shrink-0 snap-start group">
-            <div style={{ background: '#eaf2ff', border: '1px solid #d1e0f5', borderRadius: '12px', padding: '16px', minWidth: '140px' }} className="group-hover:border-emerald-500/40 transition-colors">
-              <svg className="w-5 h-5 text-emerald-500 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>
+            <div style={{ background: '#ffffff', border: '1px solid #d1e0f5', borderRadius: '6px', padding: '16px', minWidth: '140px' }} className="group-hover:border-gold/40 transition-colors">
+              <svg className="w-5 h-5 text-gold mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>
               <div className="text-2xl font-bold text-cream mb-0.5">{draftsCount}</div>
               <div className="text-sm text-cream/80 font-medium">Recent Drafts</div>
-              <div className="text-xs text-emerald-500 mt-1 opacity-80">Edited recently</div>
+              <div className="text-xs text-gold mt-1 opacity-80">Edited recently</div>
             </div>
           </Link>
           <Link href="/tasks" className="shrink-0 snap-start group">
-            <div style={{ background: '#eaf2ff', border: '1px solid #d1e0f5', borderRadius: '12px', padding: '16px', minWidth: '140px' }} className="group-hover:border-red-400/40 transition-colors">
-              <svg className="w-5 h-5 text-red-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <div style={{ background: '#ffffff', border: '1px solid #d1e0f5', borderRadius: '6px', padding: '16px', minWidth: '140px' }} className="group-hover:border-gold/40 transition-colors">
+              <svg className="w-5 h-5 text-gold mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
               <div className="text-2xl font-bold text-cream mb-0.5">{deadlinesCount}</div>
               <div className="text-sm text-cream/80 font-medium">Deadlines</div>
-              <div className="text-xs text-red-400 mt-1 opacity-80">Approaching</div>
+              <div className="text-xs text-gold mt-1 opacity-80">Approaching</div>
             </div>
           </Link>
         </div>
@@ -254,7 +254,7 @@ export default function Dashboard() {
             <h2 className="font-display text-lg text-cream mb-3 font-semibold tracking-wide">Quick Actions</h2>
             <div className="space-y-2">
               <Link href="/generate" className="block group">
-                <div style={{ background: '#eaf2ff', border: '1px solid #d1e0f5', borderRadius: '10px', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} className="group-hover:border-gold/40 transition-colors">
+                <div style={{ background: '#ffffff', border: '1px solid #d1e0f5', borderRadius: '6px', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} className="group-hover:border-gold/40 transition-colors">
                   <div className="flex items-center gap-3">
                     <svg className="w-5 h-5 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                     <span className="text-cream font-medium text-sm">Create Draft</span>
@@ -264,7 +264,7 @@ export default function Dashboard() {
               </Link>
               
               <Link href="/upload" className="block group">
-                <div style={{ background: '#eaf2ff', border: '1px solid #d1e0f5', borderRadius: '10px', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} className="group-hover:border-gold/40 transition-colors">
+                <div style={{ background: '#ffffff', border: '1px solid #d1e0f5', borderRadius: '6px', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} className="group-hover:border-gold/40 transition-colors">
                   <div className="flex items-center gap-3">
                     <svg className="w-5 h-5 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
                     <span className="text-cream font-medium text-sm">Upload Document</span>
@@ -274,7 +274,7 @@ export default function Dashboard() {
               </Link>
               
               <button onClick={() => setShowAddTask(true)} className="w-full text-left group">
-                <div style={{ background: '#eaf2ff', border: '1px solid #d1e0f5', borderRadius: '10px', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} className="group-hover:border-gold/40 transition-colors">
+                <div style={{ background: '#ffffff', border: '1px solid #d1e0f5', borderRadius: '6px', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} className="group-hover:border-gold/40 transition-colors">
                   <div className="flex items-center gap-3">
                     <svg className="w-5 h-5 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     <span className="text-cream font-medium text-sm">Add Task</span>
@@ -284,7 +284,7 @@ export default function Dashboard() {
               </button>
               
               <button onClick={() => setShowNoteInput(!showNoteInput)} className="w-full text-left group">
-                <div style={{ background: '#eaf2ff', border: '1px solid #d1e0f5', borderRadius: '10px', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} className="group-hover:border-gold/40 transition-colors">
+                <div style={{ background: '#ffffff', border: '1px solid #d1e0f5', borderRadius: '6px', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} className="group-hover:border-gold/40 transition-colors">
                   <div className="flex items-center gap-3">
                     <svg className="w-5 h-5 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                     <span className="text-cream font-medium text-sm">Add Note</span>
@@ -294,7 +294,7 @@ export default function Dashboard() {
               </button>
 
               <Link href="/research" className="block group">
-                <div style={{ background: '#eaf2ff', border: '1px solid #d1e0f5', borderRadius: '10px', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} className="group-hover:border-gold/40 transition-colors">
+                <div style={{ background: '#ffffff', border: '1px solid #d1e0f5', borderRadius: '6px', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} className="group-hover:border-gold/40 transition-colors">
                   <div className="flex items-center gap-3">
                     <svg className="w-5 h-5 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     <span className="text-cream font-medium text-sm">Ask Draftee AI</span>
@@ -304,7 +304,7 @@ export default function Dashboard() {
               </Link>
               
               {showNoteInput && (
-                <div className="mt-2 p-3 bg-[#f7faff] border border-border rounded-lg flex gap-2">
+                <div className="mt-2 p-3 bg-white border border-border rounded-md flex gap-2">
                   <input 
                     type="text" 
                     placeholder="Type a quick note..."
@@ -346,13 +346,13 @@ export default function Dashboard() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="firm-welcome-title"
-            className="relative w-full max-w-lg rounded-2xl border border-gold/50 bg-[#eaf2ff] p-7 text-center shadow-2xl"
+            className="relative w-full max-w-lg rounded-lg border border-gold/50 bg-white p-7 text-center"
           >
             <button
               type="button"
               onClick={dismissFirmWelcome}
               aria-label="Close welcome message"
-              className="absolute right-4 top-4 rounded-lg px-3 py-1 text-sm text-cream/70 hover:bg-[#dceaff] hover:text-cream"
+              className="absolute right-4 top-4 rounded-md px-3 py-1 text-sm text-cream/70 hover:text-gold"
             >
               Close
             </button>

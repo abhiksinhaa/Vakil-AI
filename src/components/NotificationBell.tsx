@@ -148,7 +148,7 @@ export default function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="p-2 rounded-lg border border-border text-cream/70 hover:border-gold/40 hover:text-gold transition-colors relative"
+        className="p-2 text-cream/70 hover:text-gold transition-colors relative"
         aria-label="Notifications"
       >
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -179,9 +179,13 @@ export default function NotificationBell() {
               return (
                 <div key={n.id} className={`px-4 py-3 border-b border-border/50 last:border-0 ${isUnread ? 'bg-gold/5' : ''}`}>
                   <div className="flex items-start gap-3">
-                    <div className="mt-0.5">
-                      {n.type === 'task' ? '📋' : '⚖️'}
-                    </div>
+                    <svg className="mt-0.5 h-5 w-5 shrink-0 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                      {n.type === 'task' ? (
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5h6m-7 4h8m-8 4h8m-8 4h5M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+                      ) : (
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm7 0v6h6" />
+                      )}
+                    </svg>
                     <div>
                       <p className={`text-sm ${isUnread ? 'font-medium text-cream' : 'text-cream/70'}`}>
                         {n.title}

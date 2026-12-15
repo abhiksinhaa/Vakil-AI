@@ -127,7 +127,7 @@ export default function DraftDetailContent() {
       <div
         style={{
           minHeight: '100vh',
-          background: '#f7faff',
+          background: '#ffffff',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -144,7 +144,7 @@ export default function DraftDetailContent() {
       <div
         style={{
           minHeight: '100vh',
-          background: '#f7faff',
+          background: '#ffffff',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -165,12 +165,12 @@ export default function DraftDetailContent() {
   }) : ''
 
   const actions = [
-    { label: '✏️ Edit', fn: handleEdit },
-    { label: copied ? '✓ Copied!' : '📋 Copy', fn: handleCopy },
-    { label: '📄 .txt', fn: handleTxt },
-    { label: '📑 PDF', fn: handlePDF },
-    { label: '💬 WhatsApp', fn: handleWhatsApp },
-    { label: '📧 Email', fn: handleEmail },
+    { label: 'Edit', fn: handleEdit },
+    { label: copied ? 'Copied!' : 'Copy', fn: handleCopy },
+    { label: '.txt', fn: handleTxt },
+    { label: 'PDF', fn: handlePDF },
+    { label: 'WhatsApp', fn: handleWhatsApp },
+    { label: 'Email', fn: handleEmail },
   ]
 
   return (
@@ -178,7 +178,7 @@ export default function DraftDetailContent() {
       className="draft-detail-print-root"
       style={{
         minHeight: '100vh',
-        background: '#f7faff',
+        background: '#ffffff',
         color: '#142d57',
         padding: '24px 20px 100px',
         maxWidth: '720px',
@@ -247,9 +247,9 @@ export default function DraftDetailContent() {
       <div
         className="draft-detail-print-content"
         style={{
-          background: '#eaf2ff',
+          background: '#ffffff',
           border: '1px solid #d1e0f5',
-          borderRadius: '14px',
+          borderRadius: '6px',
           padding: '24px',
           fontSize: '0.95rem',
           lineHeight: 1.8,
@@ -273,9 +273,9 @@ export default function DraftDetailContent() {
               key={label}
               onClick={fn}
               style={{
-                background: '#eaf2ff',
+                background: '#ffffff',
                 border: '1px solid #d1e0f5',
-                borderRadius: '10px',
+                borderRadius: '6px',
                 color: '#142d57',
                 padding: '12px 8px',
                 fontSize: '0.82rem',
@@ -291,19 +291,19 @@ export default function DraftDetailContent() {
         <div style={{
           textAlign: 'center',
           padding: '20px',
-          background: '#eaf2ff',
+          background: '#ffffff',
           border: '1px solid #1d5ed8',
-          borderRadius: '12px',
+          borderRadius: '6px',
           marginTop: '20px',
         }}>
           <p style={{ color: '#142d57', marginBottom: '12px', fontSize: '0.95rem' }}>
-            ✨ Upgrade to Premium to download, share and edit drafts.
+            Upgrade to Premium to download, share and edit drafts.
           </p>
           <a href="/pricing" style={{
             display: 'inline-block',
-            background: 'linear-gradient(135deg, #1d5ed8, #3b7be0)',
-            color: '#f7faff',
-            borderRadius: '10px',
+            background: '#1d5ed8',
+            color: '#ffffff',
+            borderRadius: '6px',
             padding: '12px 28px',
             fontWeight: 700,
             fontSize: '0.9rem',

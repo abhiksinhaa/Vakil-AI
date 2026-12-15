@@ -72,7 +72,7 @@ export default function ReferAndEarn() {
           <h1 className="font-display text-2xl sm:text-3xl text-gold">Refer & Earn</h1>
         </div>
 
-        <section className="card space-y-4 mb-6 border-gold/30 bg-gradient-to-br from-navy to-gold/5">
+        <section className="card space-y-4 mb-6">
           <p className="text-lg text-cream font-medium">
             A referral counts only when your friend buys a Basic or Pro plan.
           </p>
@@ -104,7 +104,7 @@ export default function ReferAndEarn() {
               
               <div className="flex flex-col sm:flex-row gap-3">
                 <div className="flex-1 bg-navy/50 border border-border rounded-xl px-4 py-3 flex items-center overflow-hidden justify-center">
-                  <span className="text-cream/90 font-mono tracking-widest text-lg font-semibold">
+                  <span className="text-cream/90 font-sans tracking-widest text-lg font-semibold">
                     {referralLink || 'LOADING...'}
                   </span>
                 </div>

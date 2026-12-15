@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { submitFeedback } from '../lib/userAccount';
 
 export default function FeedbackModal({ onClose }) {
-  const [type, setType] = useState('Bug Report 🐛');
+  const [type, setType] = useState('Bug Report \u{1F41B}');
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
   const [rating, setRating] = useState(5);
@@ -13,11 +13,11 @@ export default function FeedbackModal({ onClose }) {
   const [error, setError] = useState(null);
 
   const feedbackTypes = [
-    'Bug Report 🐛',
-    'Feature Request ✨',
-    'General Feedback 💬',
-    'Draft Quality Issue ⚖️',
-    'Other'
+    { value: 'Bug Report \u{1F41B}', label: 'Bug Report' },
+    { value: 'Feature Request \u{2728}', label: 'Feature Request' },
+    { value: 'General Feedback \u{1F4AC}', label: 'General Feedback' },
+    { value: 'Draft Quality Issue \u{2696}\u{FE0F}', label: 'Draft Quality Issue' },
+    { value: 'Other', label: 'Other' },
   ];
 
   const handleSubmit = async (e) => {
@@ -49,7 +49,7 @@ export default function FeedbackModal({ onClose }) {
         </div>
         <button
           onClick={onClose}
-          className="p-2 rounded-full hover:bg-gold/10 text-cream/70 hover:text-gold transition-colors"
+          className="p-2 text-cream/70 hover:text-gold transition-colors"
           aria-label="Close"
         >
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -86,8 +86,8 @@ export default function FeedbackModal({ onClose }) {
                   className="w-full bg-navy/50 border border-border rounded-xl p-3 text-cream focus:border-gold/50 focus:ring-1 focus:ring-gold/50 transition-all appearance-none"
                   style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23fef6e4' opacity='0.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1rem center', backgroundSize: '1.5em 1.5em', paddingRight: '2.5rem' }}
                 >
-                  {feedbackTypes.map(ft => (
-                    <option key={ft} value={ft} className="bg-navy">{ft}</option>
+                  {feedbackTypes.map(({ value, label }) => (
+                    <option key={value} value={value} className="bg-white">{label}</option>
                   ))}
                 </select>
               </div>
@@ -136,7 +136,7 @@ export default function FeedbackModal({ onClose }) {
                       className="p-2 transition-transform hover:scale-110 focus:outline-none"
                     >
                       <svg
-                        className={`w-8 h-8 ${rating >= star ? 'text-gold drop-shadow-[0_0_8px_rgba(255,215,0,0.5)]' : 'text-cream/20'}`}
+                        className={`w-8 h-8 ${rating >= star ? 'text-gold' : 'text-cream/20'}`}
                         fill="currentColor"
                         viewBox="0 0 20 20"
                       >
@@ -150,7 +150,7 @@ export default function FeedbackModal({ onClose }) {
               <button
                 type="submit"
                 disabled={isSubmitting || !subject.trim() || !description.trim()}
-                className="btn-primary w-full py-4 text-lg font-medium shadow-[0_0_15px_rgba(255,215,0,0.3)] hover:shadow-[0_0_25px_rgba(255,215,0,0.5)] disabled:shadow-none transition-all duration-300"
+                className="btn-primary w-full py-3 text-base font-semibold"
               >
                 {isSubmitting ? 'Sending...' : 'Send Feedback'}
               </button>

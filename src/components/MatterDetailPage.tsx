@@ -10,7 +10,6 @@ import AddTaskModal from './AddTaskModal';
 import { useApp } from '../context/AppContext';
 import { supabase } from '../lib/supabase';
 import type { Matter, Task, DraftRecord, Hearing } from '../lib/types';
-import { getMatterColor } from './MatterCard';
 import { stripMarkdown } from '../lib/stripMarkdown';
 import { createRecord } from '../lib/recordApi';
 
@@ -22,7 +21,7 @@ function DraftModal({ draft, onClose }: { draft: DraftRecord | null, onClose: ()
   if (!draft) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-navy/90 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#142d57]/45" onClick={onClose}>
       <div className="card max-w-3xl w-full max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4 mb-4 pb-4 border-b border-border">
           <div>
@@ -146,15 +145,12 @@ export default function MatterDetailPage({ id }: MatterDetailPageProps) {
     );
   }
 
-  const color = getMatterColor(matter.case_type);
-
   return (
     <div className="min-h-screen bg-navy pb-24">
       <Navbar />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        <header className="mb-8 relative pl-6">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 rounded-full" style={{ backgroundColor: color }} />
+        <header className="mb-8">
           <div className="flex items-center gap-3 mb-2">
             <button 
               onClick={() => router.back()}
@@ -286,7 +282,7 @@ export default function MatterDetailPage({ id }: MatterDetailPageProps) {
       )}
 
       {showAddHearing && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy/90 p-4" role="presentation">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#142d57]/45 p-4" role="presentation">
           <form onSubmit={handleAddHearing} className="card w-full max-w-md space-y-4" role="dialog" aria-modal="true" aria-labelledby="add-hearing-title">
             <h2 id="add-hearing-title" className="font-display text-xl text-gold">Add Hearing</h2>
             <label className="block text-sm text-cream/80">

@@ -6,9 +6,6 @@ import { supabase } from '../lib/supabase';
 import { applyReferralOnSignup, ensureUserRecords } from '../lib/userAccount';
 
 const REFERRAL_STORAGE_KEY = 'draftee_ref';
-import AuthAnimatedBackground from './auth/AuthAnimatedBackground';
-import AuthLawyerWalk from './auth/AuthLawyerWalk';
-import '../styles/authScene.css';
 
 function friendlyAuthError(code, fallback) {
   switch (code) {
@@ -144,21 +141,16 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: 'log
   };
 
   return (
-    <div className="auth-page relative min-h-screen flex flex-col items-center justify-center px-4 py-12 pb-36 sm:pb-40">
-      <AuthAnimatedBackground />
-      <AuthLawyerWalk />
-
-      <div className="w-full max-w-md relative z-10">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-white px-4 py-12 pb-36 sm:pb-40">
+      <div className="w-full max-w-md">
         <div className="text-center mb-10 flex flex-col items-center">
-          <h1 className="font-display text-5xl sm:text-6xl font-semibold text-gold mb-2 drop-shadow-[0_0_24px_rgba(201,168,76,0.35)]">
+          <h1 className="font-display text-5xl sm:text-6xl font-semibold text-gold mb-2">
             Draftee
           </h1>
-          <p className="text-cream/60 text-sm">
-            AI-powered legal drafts for Indian advocates
-          </p>
+          <p className="text-cream/60 text-sm">Legal drafts for Indian advocates</p>
         </div>
 
-        <div className="card auth-form-glow bg-card/95 backdrop-blur-md border-gold/20">
+        <div className="card">
           <h2 className="font-display text-xl text-cream mb-6">
             {isLogin ? 'Welcome back' : 'Create your account'}
           </h2>

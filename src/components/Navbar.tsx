@@ -51,7 +51,7 @@ function NavDropdown({ open, onClose, align = 'right', children }) {
   return (
     <div
       ref={ref}
-      className={`absolute top-full mt-2 min-w-[200px] py-1.5 rounded-xl border border-border bg-card shadow-xl z-[60] transition-all duration-200 ${
+      className={`absolute top-full mt-2 min-w-[200px] py-1.5 rounded-md border border-border bg-white z-[60] transition-all duration-200 ${
         align === 'right' ? 'right-0' : 'left-0'
       } ${open ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'}`}
       role="menu"
@@ -135,7 +135,7 @@ export default function Navbar() {
 
   return (
     <>
-    <nav className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-50">
+    <nav className="border-b border-border bg-white sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         {/* Left: Hamburger → Logo */}
         <div className="flex items-center gap-3">
@@ -167,7 +167,7 @@ export default function Navbar() {
                 left: 0,
                 width: '280px',
                 height: '100vh',
-                background: '#f7faff',
+                background: '#ffffff',
                 borderRight: '1px solid #d1e0f5',
                 padding: '24px 20px',
                 zIndex: 99999,
@@ -175,7 +175,6 @@ export default function Navbar() {
                 flexDirection: 'column',
                 gap: '4px',
                 overflowY: 'auto',
-                boxShadow: '4px 0 24px rgba(20,45,87,0.14)',
                 pointerEvents: 'all',
               }}
             >
@@ -221,11 +220,11 @@ export default function Navbar() {
                     padding: '14px 16px',
                     color: '#142d57',
                     textDecoration: 'none',
-                    borderRadius: '8px',
+                    borderRadius: '6px',
                     fontSize: '0.95rem',
                     cursor: 'pointer',
                   }}
-                  className="hover:bg-[#eaf2ff] transition-colors"
+                  className="hover:text-gold transition-colors"
                 >
                   <svg className="w-5 h-5 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     {icon}
@@ -257,8 +256,8 @@ export default function Navbar() {
             <button
               type="button"
               onClick={openProfile}
-              className={`w-9 h-9 rounded-full bg-[#d1e0f5] text-cream flex items-center justify-center font-medium text-sm transition-all hover:bg-gold/20 hover:text-gold ${
-                profileOpen ? 'bg-gold/20 text-gold' : ''
+              className={`w-9 h-9 rounded-full border border-border bg-white text-cream flex items-center justify-center font-medium text-sm transition-colors hover:text-gold ${
+                profileOpen ? 'text-gold' : ''
               }`}
               aria-label="Profile menu"
               aria-expanded={profileOpen}
@@ -270,10 +269,10 @@ export default function Navbar() {
             <NavDropdown open={profileOpen} onClose={() => setProfileOpen(false)}>
               {session ? (
                 <>
-                  <Link href="/profile" onClick={closeAll} className="block w-full text-left px-4 py-2.5 text-sm transition-colors text-cream/80 hover:bg-gold/10 hover:text-gold">
+                  <Link href="/profile" onClick={closeAll} className="block w-full text-left px-4 py-2.5 text-sm transition-colors text-cream/80 hover:text-gold">
                     My Profile
                   </Link>
-                  <Link href="/settings" onClick={closeAll} className="block w-full text-left px-4 py-2.5 text-sm transition-colors text-cream/80 hover:bg-gold/10 hover:text-gold">
+                  <Link href="/settings" onClick={closeAll} className="block w-full text-left px-4 py-2.5 text-sm transition-colors text-cream/80 hover:text-gold">
                     Settings
                   </Link>
                   <div className="h-px bg-border my-1" />
@@ -287,7 +286,7 @@ export default function Navbar() {
                 </>
               ) : (
                 <>
-                  <Link href="/login" onClick={closeAll} className="block w-full text-left px-4 py-2.5 text-sm transition-colors text-cream/80 hover:bg-gold/10 hover:text-gold">
+                  <Link href="/login" onClick={closeAll}                   className="block w-full text-left px-4 py-2.5 text-sm transition-colors text-cream/80 hover:text-gold">
                     Sign In
                   </Link>
                 </>
