@@ -83,7 +83,7 @@ export default function LandingPage() {
         <div className="landing-hero-content">
           <h1 className="landing-h1">AI legal drafts in seconds only for lawyers, advocates and law firms.</h1>
           <p className="landing-p landing-hero-subtext">
-            Create legal drafts quickly with tools built for lawyers, advocates and law firms.
+            The AI drafting workspace built for Indian lawyers. Choose a document, add the key facts, and get a structured draft in seconds. Then manage your matters, tasks and hearings in the same place.
           </p>
           <div className="landing-hero-btns">
             {session ? (
@@ -155,6 +155,205 @@ export default function LandingPage() {
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5M8 10h5M8 13h3" /></svg>
           <span>Legal research</span>
         </div>
+      </section>
+
+      {/* Why Draftee.in? */}
+      <section className="landing-section landing-why-section">
+        <div className="landing-why-layout">
+          <div className="landing-why-intro">
+            <h2 className="landing-h2 landing-section-heading">Why Draftee.in?</h2>
+            <p className="landing-p">
+              General AI chatbots answer anything. Draftee is built for one job: Indian legal drafting.
+            </p>
+          </div>
+          <ul className="landing-why-list">
+            <li>
+              <strong>No prompt writing:</strong> Pick the document type, fill in a few key details, and generate.
+            </li>
+            <li>
+              <strong>Your work stays organised:</strong> Drafts, matters, tasks, hearings and deadlines live together. A chat window forgets your matter.
+            </li>
+            <li>
+              <strong>Draft in English or Hindi.</strong>
+            </li>
+            <li>
+              <strong>Clean PDFs:</strong> Download without branding or watermarks.
+            </li>
+            <li>
+              <strong>Private by design:</strong> Your documents are stored privately, and a law firm&apos;s records are never visible to another.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      {/* Who is Draftee for? */}
+      <section className="landing-section landing-audience-section">
+        <h2 className="landing-h2">Who is Draftee for?</h2>
+        <div className="landing-grid">
+          <div className="landing-feature">
+            <h3 className="landing-audience-title">Junior lawyers:</h3>
+            <ul className="landing-audience-list">
+              <li>Get a first draft of notices, petitions and affidavits in seconds instead of starting from a blank page.</li>
+              <li>Learn the structure of each document by reviewing a complete draft.</li>
+              <li>Track tasks and hearing dates so nothing is missed.</li>
+            </ul>
+          </div>
+          <div className="landing-feature">
+            <h3 className="landing-audience-title">Senior lawyers:</h3>
+            <ul className="landing-audience-list">
+              <li>Delegate the routine drafting and spend time on review and strategy.</li>
+              <li>Keep every matter, draft and deadline in one workspace.</li>
+              <li>Upload a document and work on it with Draftee.</li>
+            </ul>
+          </div>
+          <div className="landing-feature">
+            <h3 className="landing-audience-title">Law firms:</h3>
+            <ul className="landing-audience-list">
+              <li>One Firm plan with 500 pooled drafts a month, shared by the owner and two members.</li>
+              <li>The owner invites members and sees an admin dashboard: drafts per member, tasks, hearings and deadlines.</li>
+              <li>Review any document as a private PDF, with no download needed.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Everything you need, in one workspace */}
+      <section className="landing-section landing-workspace-section">
+        <h2 className="landing-h2">Everything you need, in one workspace</h2>
+
+        <div className="landing-workspace-groups">
+          <div className="landing-workspace-group">
+            <h3 className="landing-workspace-category">DRAFTING</h3>
+            <div className="landing-workspace-items">
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Create Draft</div>
+                <p className="landing-workspace-desc">
+                  Choose a legal matter and a document type, fill in a few key details, and Draftee generates a complete, structured draft. Documents that need more detail open a guided form.
+                </p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Draft in English or Hindi</div>
+                <p className="landing-workspace-desc">Pick the language of your draft before you generate it.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Voice input</div>
+                <p className="landing-workspace-desc">Speak the key facts instead of typing them.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Profile auto-fill</div>
+                <p className="landing-workspace-desc">Save your advocate details once and they are filled into your drafts for you.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Draft History</div>
+                <p className="landing-workspace-desc">Every draft you generate is saved, so you can find it, reopen it and download it again.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Share and export</div>
+                <p className="landing-workspace-desc">Copy a draft, download it as a clean PDF with no branding or watermark, or send it by WhatsApp or email.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="landing-workspace-group">
+            <h3 className="landing-workspace-category">DOCUMENTS</h3>
+            <div className="landing-workspace-items">
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Upload Document</div>
+                <p className="landing-workspace-desc">
+                  Upload an existing PDF and work on it in a document workspace, with a summary, its key details and AI tools to help you improve it.
+                </p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Library</div>
+                <p className="landing-workspace-desc">Browse documents by category and legal matter to find the right document type quickly.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="landing-workspace-group">
+            <h3 className="landing-workspace-category">CASE WORK</h3>
+            <div className="landing-workspace-items">
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Matters</div>
+                <p className="landing-workspace-desc">Create a matter for each client or case and keep its details, drafts and related work together.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Tasks</div>
+                <p className="landing-workspace-desc">Add tasks, set priority and due dates, and mark them done.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Deadlines</div>
+                <p className="landing-workspace-desc">See which due dates are approaching so nothing is missed.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Hearings</div>
+                <p className="landing-workspace-desc">Record hearing dates with the court and notes, and see today&apos;s hearings on your home screen.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Quick Notes</div>
+                <p className="landing-workspace-desc">Save a quick note in a few seconds, from the home screen.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="landing-workspace-group">
+            <h3 className="landing-workspace-category">RESEARCH AND LEARNING</h3>
+            <div className="landing-workspace-items">
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Ask Draftee AI</div>
+                <p className="landing-workspace-desc">Search case laws, BNSS sections and legal precedents. Always verify results against the original source.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Legal Insights</div>
+                <p className="landing-workspace-desc">Read short updates and articles on Supreme Court and High Court developments and other legal topics.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="landing-workspace-group">
+            <h3 className="landing-workspace-category">FOR LAW FIRMS</h3>
+            <div className="landing-workspace-items">
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Firm plan</div>
+                <p className="landing-workspace-desc">500 pooled drafts a month shared by the owner and two members.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Team invites</div>
+                <p className="landing-workspace-desc">The owner invites members, who accept or decline from their own account.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Admin dashboard</div>
+                <p className="landing-workspace-desc">The owner sees drafts per member and the tasks, hearings and deadlines the team adds, with due dates.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Private document review</div>
+                <p className="landing-workspace-desc">View a team document as a PDF inside the dashboard, or download it.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="landing-workspace-group">
+            <h3 className="landing-workspace-category">ACCOUNT</h3>
+            <div className="landing-workspace-items">
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Notifications</div>
+                <p className="landing-workspace-desc">Get reminders and updates.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Help Center</div>
+                <p className="landing-workspace-desc">Answers to common questions.</p>
+              </div>
+              <div className="landing-workspace-item">
+                <div className="landing-workspace-name">Refer and Earn</div>
+                <p className="landing-workspace-desc">Invite colleagues and earn rewards on Basic and Pro plans.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p className="landing-ai-disclaimer">
+          Draftee drafts are AI-generated. Always review them before filing.
+        </p>
       </section>
 
       <section className="landing-demo-section">

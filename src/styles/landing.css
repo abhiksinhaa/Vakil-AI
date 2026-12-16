@@ -517,6 +517,115 @@
   color: var(--landing-text);
 }
 
+.landing-section-heading {
+  margin-bottom: 1rem;
+}
+
+.landing-why-section,
+.landing-audience-section,
+.landing-workspace-section {
+  border-bottom: 1px solid var(--landing-border);
+}
+
+.landing-why-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 3rem;
+}
+
+.landing-why-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-why-list li {
+  padding: 1rem 0;
+  border-top: 1px solid var(--landing-border);
+  color: var(--landing-muted);
+  line-height: 1.65;
+}
+
+.landing-why-list li:last-child {
+  border-bottom: 1px solid var(--landing-border);
+}
+
+.landing-why-list strong {
+  color: var(--landing-text);
+  font-weight: 700;
+}
+
+.landing-audience-title {
+  margin: 0 0 1rem;
+  color: var(--landing-primary);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.landing-audience-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-audience-list li {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--landing-border);
+  color: var(--landing-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.landing-workspace-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+}
+
+.landing-workspace-category {
+  margin: 0 0 0.75rem;
+  color: var(--landing-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.landing-workspace-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 2.5rem;
+  border-top: 1px solid var(--landing-border);
+}
+
+.landing-workspace-item {
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--landing-border);
+}
+
+.landing-workspace-name {
+  margin-bottom: 0.35rem;
+  color: var(--landing-text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.landing-workspace-desc {
+  margin: 0;
+  color: var(--landing-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.landing-ai-disclaimer {
+  margin: 2.5rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--landing-border);
+  color: var(--landing-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
 .landing-cta {
   padding: 4rem 6%;
   background: #172b4d;
@@ -700,6 +809,16 @@
 
   .landing-cta {
     padding: 3.5rem 5%;
+  }
+
+  .landing-why-layout,
+  .landing-workspace-items {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .landing-why-layout {
+    gap: 1.75rem;
   }
 
   .landing-footer {
