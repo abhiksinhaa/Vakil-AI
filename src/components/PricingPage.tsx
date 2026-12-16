@@ -304,36 +304,36 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
                     setSelectedPlanKey(plan.key);
                   }}
                   style={{ borderRadius: 10 }}
-                  className={`keep-control min-w-[114px] shrink-0 snap-start sm:min-w-0 flex flex-col items-center justify-between bg-white px-3 py-3.5 text-center transition-colors ${
+                  className={`keep-control min-w-[114px] shrink-0 snap-start sm:min-w-0 flex flex-col items-center justify-between px-3 py-3.5 text-center transition-colors ${
                     isSelected
-                      ? 'border-2 border-gold ring-2 ring-gold/15'
-                      : 'border border-border hover:border-gold/50'
+                      ? 'border border-[#1d4ed8] bg-[#1d4ed8] text-white'
+                      : 'border border-border bg-white text-cream hover:border-gold/50'
                   }`}
                 >
                   <div className="flex min-h-[18px] flex-wrap items-center justify-center gap-1 mb-1">
                     {'isPopular' in plan && plan.isPopular && (
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-gold">
+                      <span className={`text-[10px] font-semibold uppercase tracking-wide ${isSelected ? 'text-white' : 'text-cream'}`}>
                         Most Popular
                       </span>
                     )}
                     {isActivePlan && (
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-cream/80">
+                      <span className={`text-[10px] font-semibold uppercase tracking-wide ${isSelected ? 'text-white' : 'text-cream'}`}>
                         Current Plan
                       </span>
                     )}
                   </div>
 
-                  <span className="text-sm sm:text-base font-bold text-cream leading-snug">
+                  <span className={`text-sm sm:text-base font-bold leading-snug ${isSelected ? 'text-white' : 'text-cream'}`}>
                     {displayName}
                   </span>
 
                   <div className="mt-2">
                     {plan.key === 'free' ? (
-                      <p className="text-lg sm:text-xl font-extrabold text-gold leading-tight">₹0</p>
+                      <p className={`text-lg sm:text-xl font-extrabold leading-tight ${isSelected ? 'text-white' : 'text-cream'}`}>₹0</p>
                     ) : (
-                      <p className="text-lg sm:text-xl font-extrabold text-gold leading-tight">
+                      <p className={`text-lg sm:text-xl font-extrabold leading-tight ${isSelected ? 'text-white' : 'text-cream'}`}>
                         {formatRupees(billingCycle === 'annual' ? plan.annualAmount : plan.monthlyAmount)}
-                        <span className="block text-[11px] font-medium text-cream/65 mt-0.5">
+                        <span className={`block text-[11px] font-medium mt-0.5 ${isSelected ? 'text-white' : 'text-cream/75'}`}>
                           /{billingCycle === 'annual' ? 'year' : 'month'}
                         </span>
                       </p>
