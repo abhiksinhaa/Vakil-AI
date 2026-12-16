@@ -42,9 +42,13 @@ export default function LandingPage() {
     <div className="landing-body">
       {/* Navbar */}
       <nav className={`landing-nav ${scrolled ? 'scrolled' : ''}`}>
-        <Link href="/" className="landing-logo">
+        <Link href="/" className="landing-logo" aria-label="Draftee.in home">
           <img src="/logo.png" alt="Draftee"
             style={{ height: '36px', width: 'auto', objectFit: 'contain' }} />
+          <span className="landing-wordmark" aria-hidden="true">
+            <span className="landing-wordmark-brand">Draftee</span>
+            <span className="landing-wordmark-tld">.in</span>
+          </span>
         </Link>
         <div className={`landing-nav-menu ${mobileMenuOpen ? 'mobile-open' : ''}`}>
           <div className="landing-nav-links">
