@@ -7,19 +7,13 @@ import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import { useApp } from '../context/AppContext';
 import { startCheckout } from '../lib/razorpay';
 import { createClient } from '../lib/supabase';
-import { getExistingPlanDraftLimit, getFreeTrialStatus, normalizePlan, PLAN_CONFIG } from '../lib/plans';
+import { getFreeTrialStatus, normalizePlan, PLAN_CONFIG } from '../lib/plans';
 import { checkDraftAllowance } from '../lib/userAccount';
 
 console.log('SUPABASE URL:', process.env.NEXT_PUBLIC_SUPABASE_URL)
 console.log('SUPABASE KEY exists:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
 
 const PLANS = [
-  {
-    key: 'free',
-    label: PLAN_CONFIG.free.label,
-    drafts: `${PLAN_CONFIG.free.draftsLimit} lifetime drafts`,
-    features: PLAN_CONFIG.free.features,
-  },
   {
     key: 'basic',
     label: PLAN_CONFIG.basic.label,
@@ -71,7 +65,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
   const [currentPlan, setCurrentPlan] = useState<string>('Free');
   const [dbPlan, setDbPlan] = useState<string>('free');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
-  const [selectedPlanKey, setSelectedPlanKey] = useState<'free' | 'basic' | 'pro' | 'firm'>('pro');
+  const [selectedPlanKey, setSelectedPlanKey] = useState<'basic' | 'pro' | 'firm'>('pro');
   const [hasManualSelection, setHasManualSelection] = useState(false);
 
   useEffect(() => {
@@ -166,49 +160,28 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
 
   const getPlanDetails = (plan: (typeof PLANS)[number]) => {
     const isActivePlan = activePlanKey === plan.key;
-    const freeRemaining = freeAllowance?.remaining;
-    const freeLabel = trialActive
-      ? '7-Day Free Trial'
-      : trial
-        ? 'Free Trial Ended'
-        : freeEnded
-          ? 'Free (Ended)'
-          : 'Free';
-    const existingFreeLimit = getExistingPlanDraftLimit('free');
     const storedPaidLimit = plan.key === 'firm'
       ? profile?.organizations?.drafts_limit ?? profile?.drafts_limit
       : profile?.drafts_limit;
-    const currentPaidLimit = isActivePlan && plan.key !== 'free' && typeof storedPaidLimit === 'number'
+    const currentPaidLimit = isActivePlan && typeof storedPaidLimit === 'number'
       ? storedPaidLimit
       : null;
-    const draftDescription = plan.key === 'free'
-      ? trialActive
-        ? `${trial?.daysLeft} ${trial?.daysLeft === 1 ? 'day' : 'days'} left, ${freeRemaining ?? PLAN_CONFIG.free.draftsLimit} drafts left today`
-        : freeEnded
-          ? 'Free access ended. Choose Basic or Pro to continue.'
-          : `${freeRemaining ?? existingFreeLimit ?? PLAN_CONFIG.free.existingDraftsLimit} free drafts remaining`
-      : currentPaidLimit !== null
-        ? `${currentPaidLimit}${plan.key === 'firm' ? ' pooled' : ''} drafts/month`
-        : plan.drafts;
-    const features = plan.key === 'free'
-      ? trialActive
-        ? [`${trial?.daysLeft} days remaining`, `${freeRemaining ?? PLAN_CONFIG.free.draftsLimit} drafts left today`, ...PLAN_CONFIG.free.features.slice(2)]
-        : freeEnded
-          ? ['Free allowance ended', 'Upgrade to Basic or Pro to draft more']
-          : [`${freeRemaining ?? existingFreeLimit ?? PLAN_CONFIG.free.existingDraftsLimit} lifetime drafts remaining`, 'Standard generation speed']
-      : currentPaidLimit !== null
-        ? [`${currentPaidLimit}${plan.key === 'firm' ? ' pooled' : ''} drafts/month`, ...plan.features.slice(1)]
-        : plan.features;
+    const draftDescription = currentPaidLimit !== null
+      ? `${currentPaidLimit}${plan.key === 'firm' ? ' pooled' : ''} drafts/month`
+      : plan.drafts;
+    const features = currentPaidLimit !== null
+      ? [`${currentPaidLimit}${plan.key === 'firm' ? ' pooled' : ''} drafts/month`, ...plan.features.slice(1)]
+      : plan.features;
 
     return {
       isActivePlan,
-      displayName: plan.key === 'free' ? freeLabel : plan.label,
+      displayName: plan.label,
       draftDescription,
       features,
     };
   };
 
-  const selectedPlan = PLANS.find((plan) => plan.key === selectedPlanKey) ?? PLANS[2];
+  const selectedPlan = PLANS.find((plan) => plan.key === selectedPlanKey) ?? PLANS[1];
   const selectedDetails = getPlanDetails(selectedPlan);
 
   return (
@@ -287,7 +260,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
           <div
             role="radiogroup"
             aria-label="Subscription plans"
-            className="flex flex-nowrap gap-2.5 overflow-x-auto pb-2 snap-x snap-mandatory sm:grid sm:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0"
+            className="grid grid-cols-3 gap-2 sm:gap-3"
           >
             {PLANS.map((plan) => {
               const { isActivePlan, displayName } = getPlanDetails(plan);
@@ -304,40 +277,36 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
                     setSelectedPlanKey(plan.key);
                   }}
                   style={{ borderRadius: 10 }}
-                  className={`keep-control min-w-[114px] shrink-0 snap-start sm:min-w-0 flex flex-col items-center justify-between px-3 py-3.5 text-center transition-colors ${
+                  className={`keep-control min-w-0 flex flex-col items-center justify-between px-2 py-3 sm:px-3 sm:py-3.5 text-center transition-colors ${
                     isSelected
                       ? 'border border-[#1d4ed8] bg-[#1d4ed8] text-white'
                       : 'border border-border bg-white text-cream hover:border-gold/50'
                   }`}
                 >
-                  <div className="flex min-h-[18px] flex-wrap items-center justify-center gap-1 mb-1">
+                  <div className="flex min-h-[16px] flex-wrap items-center justify-center gap-1 mb-1">
                     {'isPopular' in plan && plan.isPopular && (
-                      <span className={`text-[10px] font-semibold uppercase tracking-wide ${isSelected ? 'text-white' : 'text-cream'}`}>
+                      <span className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide leading-tight ${isSelected ? 'text-white' : 'text-cream'}`}>
                         Most Popular
                       </span>
                     )}
                     {isActivePlan && (
-                      <span className={`text-[10px] font-semibold uppercase tracking-wide ${isSelected ? 'text-white' : 'text-cream'}`}>
+                      <span className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide leading-tight ${isSelected ? 'text-white' : 'text-cream'}`}>
                         Current Plan
                       </span>
                     )}
                   </div>
 
-                  <span className={`text-sm sm:text-base font-bold leading-snug ${isSelected ? 'text-white' : 'text-cream'}`}>
+                  <span className={`text-xs sm:text-base font-bold leading-snug ${isSelected ? 'text-white' : 'text-cream'}`}>
                     {displayName}
                   </span>
 
-                  <div className="mt-2">
-                    {plan.key === 'free' ? (
-                      <p className={`text-lg sm:text-xl font-extrabold leading-tight ${isSelected ? 'text-white' : 'text-cream'}`}>₹0</p>
-                    ) : (
-                      <p className={`text-lg sm:text-xl font-extrabold leading-tight ${isSelected ? 'text-white' : 'text-cream'}`}>
-                        {formatRupees(billingCycle === 'annual' ? plan.annualAmount : plan.monthlyAmount)}
-                        <span className={`block text-[11px] font-medium mt-0.5 ${isSelected ? 'text-white' : 'text-cream/75'}`}>
-                          /{billingCycle === 'annual' ? 'year' : 'month'}
-                        </span>
-                      </p>
-                    )}
+                  <div className="mt-1.5 sm:mt-2">
+                    <p className={`text-base sm:text-xl font-extrabold leading-tight whitespace-nowrap ${isSelected ? 'text-white' : 'text-cream'}`}>
+                      {formatRupees(billingCycle === 'annual' ? plan.annualAmount : plan.monthlyAmount)}
+                      <span className={`block text-[10px] sm:text-[11px] font-medium mt-0.5 ${isSelected ? 'text-white' : 'text-cream/75'}`}>
+                        /{billingCycle === 'annual' ? 'year' : 'month'}
+                      </span>
+                    </p>
                   </div>
                 </button>
               );
@@ -347,7 +316,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
           <div className="mt-6 border-t border-border pt-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
               <p className="text-sm font-medium text-cream">{selectedDetails.draftDescription}</p>
-              {selectedPlan.key !== 'free' && billingCycle === 'annual' ? (
+              {billingCycle === 'annual' ? (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-cream/75">
                   <span>{formatRupees(Math.round(selectedPlan.annualAmount / 12))}/month effective</span>
                   <span className="font-semibold text-gold">
@@ -366,23 +335,21 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
               ))}
             </ul>
 
-            {selectedPlan.key !== 'free' ? (
-              selectedDetails.isActivePlan ? (
-                <div className="keep-box w-full py-3.5 text-center text-sm sm:text-base font-semibold text-gold border-gold/40">
-                  Current Plan
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void handleSubscribe(selectedPlan.key)}
-                  disabled={loadingPlan === selectedPlan.key}
-                  style={{ borderRadius: 10 }}
-                  className="keep-action-box w-full bg-gold border border-gold px-6 py-3.5 text-sm sm:text-base font-semibold text-white transition hover:bg-gold/90 disabled:opacity-60"
-                >
-                  {loadingPlan === selectedPlan.key ? 'Processing...' : 'Buy Now'}
-                </button>
-              )
-            ) : null}
+            {selectedDetails.isActivePlan ? (
+              <div className="keep-box w-full py-3.5 text-center text-sm sm:text-base font-semibold text-gold border-gold/40">
+                Current Plan
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handleSubscribe(selectedPlan.key)}
+                disabled={loadingPlan === selectedPlan.key}
+                style={{ borderRadius: 10 }}
+                className="keep-action-box w-full bg-gold border border-gold px-6 py-3.5 text-sm sm:text-base font-semibold text-white transition hover:bg-gold/90 disabled:opacity-60"
+              >
+                {loadingPlan === selectedPlan.key ? 'Processing...' : 'Buy Now'}
+              </button>
+            )}
           </div>
 
           <div className="mt-8 flex flex-wrap justify-center gap-4">
