@@ -156,11 +156,30 @@ export interface Task {
 export interface Hearing {
   id: string;
   user_id: string;
-  matter_id: string;
+  matter_id?: string | null;
+  case_id?: string | null;
   hearing_date: string;
-  hearing_time?: string;
-  court_name?: string;
-  notes?: string;
-  status: 'upcoming' | 'completed';
+  hearing_time?: string | null;
+  court_name?: string | null;
+  notes?: string | null;
+  status: 'tentative' | 'confirmed' | 'upcoming' | 'completed';
   created_at?: string;
+}
+
+export interface CaseRecord {
+  id: string;
+  user_id: string;
+  matter_id?: string | null;
+  court_category: string;
+  state?: string | null;
+  case_type_code: string;
+  case_type_custom?: string | null;
+  case_number: string;
+  case_year?: number | null;
+  cnr?: string | null;
+  petitioner_name: string;
+  respondent_name: string;
+  provider: string;
+  created_at?: string;
+  updated_at?: string;
 }

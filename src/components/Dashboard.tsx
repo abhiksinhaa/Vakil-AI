@@ -9,6 +9,7 @@ import { useApp } from '../context/AppContext';
 import { createRecord } from '../lib/recordApi';
 import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import { createClient } from '../lib/supabase';
+import { getIstDateKey } from '../lib/plans';
 import type { Matter } from '../lib/types';
 import MatterCard from './MatterCard';
 import AddTaskModal from './AddTaskModal';
@@ -134,13 +135,9 @@ export default function Dashboard() {
       .eq('user_id', userId);
     if (dCount !== null) setDraftsCount(dCount);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    
-    const todayStr = today.toISOString().split('T')[0];
-    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    const now = new Date();
+    const todayStr = getIstDateKey(now);
+    const tomorrowStr = getIstDateKey(new Date(now.getTime() + 24 * 60 * 60 * 1000));
 
     const { count: hCount } = await supabase
       .from('hearings')
@@ -224,7 +221,7 @@ export default function Dashboard() {
               <div className="text-[11px] text-gold/80 leading-tight mt-0.5">Pending</div>
             </div>
           </Link>
-          <Link href="/matters" className="group min-w-0 border-r border-border px-2 py-1.5 sm:px-3 sm:py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+          <Link href="/hearings" className="group min-w-0 border-r border-border px-2 py-1.5 sm:px-3 sm:py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
             <div className="contents">
               <div className="flex items-center gap-1.5 mb-0.5">
                 <svg className="w-3.5 h-3.5 shrink-0 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
