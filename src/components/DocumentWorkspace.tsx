@@ -4,12 +4,30 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Navbar from './Navbar';
 import BottomNav from './BottomNav';
+import DraftPreview from './DraftPreview';
+import DocumentReviewOverlay from './DocumentReviewOverlay';
+import DocumentDiffView from './DocumentDiffView';
 import { useApp } from '../context/AppContext';
 import { supabase } from '../lib/supabase';
 import { fetchAuthenticatedBlob, updateRecord } from '../lib/recordApi';
+import {
+  DISCLAIMER,
+  filterSelectedAnchoredIssues,
+  shouldShowRegenerateButton,
+  type AnalyzedIssue,
+} from '../lib/documentAi';
 
 type Tab = 'overview' | 'content' | 'details';
-type AIAction = 'summary' | 'analyze' | 'risks' | 'extract' | 'find_mistakes' | null;
+type AIAction = 'summary' | 'analyze' | 'risks' | 'extract' | null;
+
+interface ReviewState {
+  draftId: string;
+  documentHash: string;
+  extractedText: string;
+  filename: string;
+  summary: string;
+  issues: AnalyzedIssue[];
+}
 
 interface Message {
   role: 'user' | 'assistant';
@@ -18,7 +36,7 @@ interface Message {
 
 export default function DocumentWorkspace({ draftId }: { draftId: string }) {
   const router = useRouter();
-  const { session } = useApp();
+  const { session, profile, refreshAccount } = useApp();
 
   const [doc, setDoc] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -27,14 +45,30 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
 
-  // AI State
+  // AI State (other 4 actions + Ask AI)
   const [aiAction, setAiAction] = useState<AIAction>(null);
   const [aiResult, setAiResult] = useState<any>(null);
   const [aiLoading, setAiLoading] = useState(false);
-  const [fixLoading, setFixLoading] = useState(false);
-  const [fixResult, setFixResult] = useState<any>(null);
-  const [selectedIssueIds, setSelectedIssueIds] = useState<string[]>([]);
   const [showIndicTextNotice, setShowIndicTextNotice] = useState(false);
+
+  // Review & Regenerate Flow State
+  const [reviewState, setReviewState] = useState<ReviewState | null>(null);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [noIssuesFound, setNoIssuesFound] = useState(false);
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
+  const [hasReviewedOnce, setHasReviewedOnce] = useState(false);
+  const [selectedIssueIds, setSelectedIssueIds] = useState<string[]>([]);
+
+  const [regenLoading, setRegenLoading] = useState(false);
+  const [regenError, setRegenError] = useState<string | null>(null);
+  const [revisedDraft, setRevisedDraft] = useState('');
+  const [revisedDraftId, setRevisedDraftId] = useState<string | null>(null);
+  const [revisedTitle, setRevisedTitle] = useState('');
+  const [originalTextForDiff, setOriginalTextForDiff] = useState('');
+  const [compareWithOriginal, setCompareWithOriginal] = useState(false);
+  const [isSavingRevised, setIsSavingRevised] = useState(false);
+  const [revisedSaveSuccess, setRevisedSaveSuccess] = useState(false);
 
   // Chat State
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -48,6 +82,26 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
   const [savingAction, setSavingAction] = useState(false);
   
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const previewBoxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Clear review/regenerate state whenever active document changes.
+    setReviewState(null);
+    setReviewLoading(false);
+    setReviewError(null);
+    setNoIssuesFound(false);
+    setIsReviewOpen(false);
+    setHasReviewedOnce(false);
+    setSelectedIssueIds([]);
+    setRegenLoading(false);
+    setRegenError(null);
+    setRevisedDraft('');
+    setRevisedDraftId(null);
+    setRevisedTitle('');
+    setOriginalTextForDiff('');
+    setCompareWithOriginal(false);
+    setRevisedSaveSuccess(false);
+  }, [draftId]);
 
   useEffect(() => {
     if (isChatOpen) {
@@ -103,8 +157,6 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
     if (!action) return;
     setAiAction(action);
     setAiResult(null);
-    setFixResult(null);
-    setSelectedIssueIds([]);
     setAiLoading(true);
 
     try {
@@ -191,37 +243,156 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
     }
   };
 
-  const fixAllMistakes = async () => {
-    if (!aiResult?.issues?.length || fixLoading) return;
-    setFixLoading(true);
-    setFixResult(null);
+  const handleStartDocumentReview = async () => {
+    if (reviewLoading) return;
+    setReviewLoading(true);
+    setReviewError(null);
+    setNoIssuesFound(false);
+
     try {
       const { data: { session: authSession }, error: authError } = await supabase.auth.getSession();
-      if (authError || !authSession?.access_token) throw new Error('Authentication required.');
-      const issuesToFix = selectedIssueIds.length > 0
-        ? aiResult.issues.filter((issue: any) => selectedIssueIds.includes(issue.id))
-        : aiResult.issues;
-      const patches = issuesToFix.map((issue: any) => ({
-        id: issue.id,
-        original_text: issue.original_text,
-        replacement_text: issue.suggested_replacement_text,
-      }));
+      if (authError || !authSession?.access_token) {
+        throw new Error(authError?.message || 'Authentication required. Please sign in again.');
+      }
+
       const response = await fetch('/api/document-ai', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${authSession.access_token}`,
         },
-        body: JSON.stringify({ draftId, actionType: 'fix_draft', patches }),
+        body: JSON.stringify({
+          draftId,
+          actionType: 'find_mistakes',
+        }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : data.error?.message || 'Fix failed.');
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = typeof data?.error === 'string'
+          ? data.error
+          : data?.error?.message || 'Failed to inspect the document.';
+        throw new Error(message);
+      }
+
       setShowIndicTextNotice(Boolean(data.containsIndicText));
-      setFixResult(data.result);
+      const issues: AnalyzedIssue[] = Array.isArray(data?.result?.issues) ? data.result.issues : [];
+      if (issues.length === 0) {
+        setReviewState(null);
+        setSelectedIssueIds([]);
+        setNoIssuesFound(true);
+        setIsReviewOpen(false);
+        return;
+      }
+
+      const nextReviewState: ReviewState = {
+        draftId,
+        documentHash: String(data.result.documentHash || ''),
+        extractedText: String(data.result.extractedText || ''),
+        filename: String(data.result.filename || doc?.party1_name || 'Document'),
+        summary: String(data.result.summary || ''),
+        issues,
+      };
+      setReviewState(nextReviewState);
+      setSelectedIssueIds(issues.filter((issue) => issue.anchored).map((issue) => issue.id));
+      setIsReviewOpen(true);
+      setHasReviewedOnce(false);
     } catch (err: any) {
-      setFixResult({ error: err.message });
+      setReviewError(err?.message || 'Could not analyze the document. Please try again.');
     } finally {
-      setFixLoading(false);
+      setReviewLoading(false);
+    }
+  };
+
+  const handleToggleIssueSelection = (issueId: string) => {
+    setSelectedIssueIds((current) =>
+      current.includes(issueId)
+        ? current.filter((id) => id !== issueId)
+        : [...current, issueId],
+    );
+  };
+
+  const handleCloseReview = () => {
+    setIsReviewOpen(false);
+    setHasReviewedOnce(true);
+  };
+
+  const handleRegenerateDraft = async () => {
+    if (!reviewState || reviewState.draftId !== draftId || regenLoading) return;
+
+    const selectedAnchoredIssues = filterSelectedAnchoredIssues(reviewState.issues, selectedIssueIds);
+    if (selectedAnchoredIssues.length === 0) {
+      setRegenError('Select at least one matched issue to regenerate.');
+      return;
+    }
+
+    setActiveTab('overview');
+    setRegenLoading(true);
+    setRegenError(null);
+    setCompareWithOriginal(false);
+    previewBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    try {
+      const { data: { session: authSession }, error: authError } = await supabase.auth.getSession();
+      if (authError || !authSession?.access_token) {
+        throw new Error(authError?.message || 'Authentication required. Please sign in again.');
+      }
+
+      const response = await fetch('/api/document-ai', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authSession.access_token}`,
+        },
+        body: JSON.stringify({
+          draftId,
+          actionType: 'regenerate_draft',
+          documentHash: reviewState.documentHash,
+          selectedIssues: selectedAnchoredIssues.map((issue) => ({
+            id: issue.id,
+            original_text: issue.original_text,
+            problem: issue.problem,
+            suggested_replacement_text: issue.suggested_replacement_text,
+          })),
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (response.status === 409) {
+          setReviewState(null);
+          setHasReviewedOnce(false);
+          setSelectedIssueIds([]);
+        }
+        const message = typeof data?.error === 'string'
+          ? data.error
+          : data?.error?.message || 'Failed to regenerate the draft.';
+        throw new Error(message);
+      }
+
+      setShowIndicTextNotice(Boolean(data.containsIndicText));
+      setRevisedDraft(String(data.result.revised_draft || ''));
+      setRevisedDraftId(data.result.draft_id || null);
+      setRevisedTitle(String(data.result.title || `Revised: ${reviewState.filename}`));
+      setOriginalTextForDiff(reviewState.extractedText);
+      setRevisedSaveSuccess(true);
+    } catch (err: any) {
+      setRegenError(err?.message || 'Regeneration failed. Please try again.');
+    } finally {
+      setRegenLoading(false);
+    }
+  };
+
+  const handleSaveRevisedDraft = async () => {
+    if (!revisedDraftId || isSavingRevised) return;
+    setIsSavingRevised(true);
+    try {
+      await updateRecord(revisedDraftId, { type: 'draft', generatedDraft: revisedDraft });
+      setRevisedSaveSuccess(true);
+    } catch (err: any) {
+      setRegenError(err?.message || 'Failed to update saved draft.');
+    } finally {
+      setIsSavingRevised(false);
     }
   };
 
@@ -279,82 +450,19 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
         </div>
       );
     }
-    if (aiAction === 'risks' || aiAction === 'find_mistakes') {
+    if (aiAction === 'risks') {
       return (
         <div className="space-y-3">
           {Array.isArray(aiResult.issues) ? aiResult.issues.map((issue: any) => (
             <div key={issue.id} className="rounded-xl border border-border bg-navy p-4">
-              {aiAction === 'find_mistakes' && (
-                <label className="mb-2 flex items-center gap-2 text-xs text-cream/60">
-                  <input
-                    type="checkbox"
-                    checked={selectedIssueIds.includes(issue.id)}
-                    onChange={(event) => setSelectedIssueIds((current) =>
-                      event.target.checked
-                        ? [...current, issue.id]
-                        : current.filter((id) => id !== issue.id))}
-                  />
-                  Select for targeted fix
-                </label>
-              )}
               <div className="flex items-center justify-between gap-3 mb-2">
                 <div className="font-medium text-cream text-sm">{issue.problem}</div>
-                <span className={`text-xs px-2 py-1 rounded-full ${issue.severity === 'High' ? 'bg-red-500/15 text-red-300' : issue.severity === 'Medium' ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'}`}>{issue.severity}</span>
+                <span className={`text-xs px-2 py-1 rounded-full ${issue.severity === 'High' ? 'bg-red-50 text-red-700' : issue.severity === 'Medium' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`}>{issue.severity}</span>
               </div>
               {issue.original_text && <div className="text-xs text-cream/50 mb-1">Original: {issue.original_text}</div>}
               {issue.suggested_replacement_text && <div className="text-sm text-cream/80">Suggested: {issue.suggested_replacement_text}</div>}
             </div>
           )) : <p className="text-cream/70">No issues were identified.</p>}
-          {aiAction === 'find_mistakes' && aiResult.issues?.length > 0 && (
-            <button
-              onClick={fixAllMistakes}
-              disabled={fixLoading}
-              className="mt-2 w-full rounded-xl bg-gold px-4 py-3 text-sm font-medium text-navy disabled:opacity-50"
-            >
-              {fixLoading
-                ? 'Applying targeted fixes...'
-                : selectedIssueIds.length > 0
-                  ? `Fix ${selectedIssueIds.length} selected issue${selectedIssueIds.length === 1 ? '' : 's'}`
-                  : 'Fix all identified issues'}
-            </button>
-          )}
-          {fixResult && (
-            <div className="rounded-xl border border-border bg-navy p-4 space-y-3">
-              {fixResult.error ? (
-                <p className="text-sm text-red-300">{fixResult.error}</p>
-              ) : (
-                <>
-                  <div className="text-sm font-medium text-cream">Patch result</div>
-                  {fixResult.accepted?.length > 0 && fixResult.accepted.map((change: any) => (
-                    <div key={change.id} className="text-xs space-y-1">
-                      <div className="text-red-300/80">Before: {change.originalText}</div>
-                      <div className="text-emerald-300/80">After: {change.replacementText}</div>
-                    </div>
-                  ))}
-                  {fixResult.skipped?.length > 0 && fixResult.skipped.map((skip: any) => (
-                    <div key={skip.id} className="text-xs text-amber-300">Skipped {skip.id}: {skip.reason}</div>
-                  ))}
-                  {fixResult.patched_text && (
-                    <button
-                      onClick={() => {
-                        const blob = new Blob([fixResult.patched_text], { type: 'text/plain;charset=utf-8' });
-                        const url = URL.createObjectURL(blob);
-                        const anchor = document.createElement('a');
-                        anchor.href = url;
-                        anchor.download = 'fixed-document.txt';
-                        anchor.click();
-                        URL.revokeObjectURL(url);
-                      }}
-                      className="rounded-xl border border-gold/40 px-4 py-2 text-xs font-medium text-gold"
-                    >
-                      Download fixed text document
-                    </button>
-                  )}
-                  <div className="text-xs text-cream/50">{fixResult.disclaimer}</div>
-                </>
-              )}
-            </div>
-          )}
         </div>
       );
     }
@@ -540,6 +648,72 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
                   </div>
                 )}
 
+                {/* Revised Draft Preview Box (same page, same box) */}
+                {(regenLoading || revisedDraft || regenError) && (
+                  <div
+                    ref={previewBoxRef}
+                    id="revised-draft-preview-box"
+                    className="keep-box bg-white border border-border rounded-lg p-5 space-y-4 animate-fade-in"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-gold block">
+                          Revised Document Draft
+                        </span>
+                        <h3 className="text-base font-semibold text-cream truncate">
+                          {revisedTitle || `Revised: ${doc.party1_name || 'Document'}`}
+                        </h3>
+                      </div>
+
+                      {revisedDraft && !regenLoading && !regenError && (
+                        <button
+                          type="button"
+                          onClick={() => setCompareWithOriginal((prev) => !prev)}
+                          aria-pressed={compareWithOriginal}
+                          className={`keep-control px-3 py-1.5 rounded border text-xs font-medium transition-colors ${
+                            compareWithOriginal
+                              ? 'bg-gold text-white border-gold'
+                              : 'bg-white text-cream border-border hover:border-gold hover:text-gold'
+                          }`}
+                        >
+                          {compareWithOriginal ? 'Back to Draft Preview' : 'Compare with original'}
+                        </button>
+                      )}
+                    </div>
+
+                    {compareWithOriginal && revisedDraft && !regenLoading && !regenError ? (
+                      <DocumentDiffView
+                        originalText={originalTextForDiff || reviewState?.extractedText || ''}
+                        revisedText={revisedDraft}
+                      />
+                    ) : (
+                      <DraftPreview
+                        draft={revisedDraft}
+                        draftId={revisedDraftId}
+                        onDraftChange={(next) => {
+                          setRevisedDraft(next);
+                          setRevisedSaveSuccess(false);
+                        }}
+                        formData={{ draftType: revisedTitle || `Revised: ${doc.party1_name || 'Document'}` }}
+                        onRegenerate={handleRegenerateDraft}
+                        onSave={handleSaveRevisedDraft}
+                        isGenerating={regenLoading}
+                        isSaving={isSavingRevised}
+                        saveSuccess={revisedSaveSuccess}
+                        error={regenError}
+                        offlineWarning={null}
+                        onRetry={handleRegenerateDraft}
+                        profile={profile}
+                        refreshAccount={refreshAccount}
+                      />
+                    )}
+
+                    <p className="text-xs text-cream/60 pt-2 border-t border-border">
+                      {DISCLAIMER}
+                    </p>
+                  </div>
+                )}
+
                 {/* Pre-existing Summary */}
                 {!aiAction && doc.generated_draft && (
                   <div className="bg-card border border-border rounded-2xl p-6">
@@ -605,7 +779,6 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
                   { id: 'analyze', title: 'Analyze Document', desc: 'Understand obligations & structure', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' },
                   { id: 'risks', title: 'Find Risks & Issues', desc: 'Identify unfavorable clauses', icon: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z' },
                   { id: 'extract', title: 'Extract Key Information', desc: 'Parties, dates, amounts', icon: 'M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z' },
-                  { id: 'find_mistakes', title: 'Find Mistakes', desc: 'List exact text issues', icon: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z' },
                 ].map(action => (
                   <button 
                     key={action.id}
@@ -643,18 +816,95 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
               <svg className="w-5 h-5 text-gold group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5l7 7-7 7" /></svg>
             </button>
             
-            <div className="pt-2 text-center">
-              <button 
-                onClick={() => router.push('/generate')}
-                className="text-xs text-cream/40 hover:text-gold transition-colors underline underline-offset-4"
+            <div className="pt-2 space-y-2.5">
+              <button
+                type="button"
+                onClick={handleStartDocumentReview}
+                disabled={reviewLoading}
+                className="keep-action-box w-full py-2.5 px-4 rounded-md bg-gold text-white text-sm font-medium hover:bg-gold/90 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
               >
-                Create new Draft from this Document
+                {reviewLoading ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin inline-block" />
+                    Checking document issues...
+                  </>
+                ) : (
+                  'Create new draft from this document'
+                )}
               </button>
+
+              {reviewError && (
+                <div className="keep-box rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 space-y-2">
+                  <p>{reviewError}</p>
+                  <button
+                    type="button"
+                    onClick={handleStartDocumentReview}
+                    className="font-semibold underline underline-offset-2 hover:text-red-900"
+                  >
+                    Retry check
+                  </button>
+                </div>
+              )}
+
+              {noIssuesFound && (
+                <div className="keep-box rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                  No issues found in this document.
+                </div>
+              )}
+
+              {reviewState &&
+                reviewState.draftId === draftId &&
+                shouldShowRegenerateButton({
+                  issuesCount: reviewState.issues.length,
+                  noIssuesFound,
+                  isReviewOpen,
+                  hasReviewedOnce,
+                }) && (
+                  <div className="keep-box rounded-md border border-border bg-white p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-xs text-cream/75">
+                      <span>
+                        {filterSelectedAnchoredIssues(reviewState.issues, selectedIssueIds).length} of{' '}
+                        {reviewState.issues.length} selected
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIsReviewOpen(true)}
+                        className="text-gold font-medium hover:underline"
+                      >
+                        Reopen review
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRegenerateDraft}
+                      disabled={
+                        regenLoading ||
+                        filterSelectedAnchoredIssues(reviewState.issues, selectedIssueIds).length === 0
+                      }
+                      className="keep-action-box w-full py-2.5 px-4 rounded-md bg-gold text-white text-sm font-medium hover:bg-gold/90 transition-colors disabled:opacity-50"
+                    >
+                      {regenLoading ? 'Regenerating draft...' : 'Regenerate with AI'}
+                    </button>
+                  </div>
+                )}
             </div>
             
           </div>
         </div>
       </main>
+
+      {/* Review Screen Modal */}
+      {reviewState && reviewState.draftId === draftId && (
+        <DocumentReviewOverlay
+          isOpen={isReviewOpen}
+          filename={reviewState.filename}
+          extractedText={reviewState.extractedText}
+          issues={reviewState.issues}
+          selectedIds={selectedIssueIds}
+          onToggleIssue={handleToggleIssueSelection}
+          onClose={handleCloseReview}
+        />
+      )}
 
       {/* Ask AI Chat Modal */}
       {isChatOpen && (

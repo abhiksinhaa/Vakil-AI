@@ -86,3 +86,8 @@ revoke all on function public.check_document_ai_usage_limit(uuid, timestamptz, t
   from public;
 grant execute on function public.check_document_ai_usage_limit(uuid, timestamptz, timestamptz, integer, integer)
   to service_role;
+
+-- Rollback (non-destructive; run only if reverting this feature):
+-- REVOKE ALL ON FUNCTION public.check_document_ai_usage_limit(uuid, timestamptz, timestamptz, integer, integer) FROM service_role;
+-- DROP FUNCTION IF EXISTS public.check_document_ai_usage_limit(uuid, timestamptz, timestamptz, integer, integer);
+-- DROP TABLE IF EXISTS public.document_ai_usage;

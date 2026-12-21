@@ -41,3 +41,9 @@ begin
   end if;
 end
 $migration$;
+
+-- Rollback (non-destructive; run only if reverting this feature):
+-- DROP POLICY IF EXISTS "Users can insert their document AI results" ON public.document_ai_results;
+-- DROP POLICY IF EXISTS "Users can read their document AI results" ON public.document_ai_results;
+-- DROP INDEX IF EXISTS public.document_ai_results_draft_created_idx;
+-- DROP TABLE IF EXISTS public.document_ai_results;
