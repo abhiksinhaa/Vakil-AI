@@ -17,6 +17,34 @@ function buildPdfDocument(draft) {
       rel="stylesheet"
     />
     <style>
+      @font-face {
+        font-family: 'Noto Serif Devanagari';
+        src: url('/fonts/NotoSerifDevanagari-Regular.ttf') format('truetype');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Noto Serif Devanagari';
+        src: url('/fonts/NotoSerifDevanagari-SemiBold.ttf') format('truetype');
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Noto Serif Bengali';
+        src: url('/fonts/NotoSerifBengali-Regular.ttf') format('truetype');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Noto Serif Bengali';
+        src: url('/fonts/NotoSerifBengali-SemiBold.ttf') format('truetype');
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+      }
       .draftee-pdf-root {
         width: 210mm;
         min-height: 297mm;
@@ -24,7 +52,7 @@ function buildPdfDocument(draft) {
         padding: 18mm 20mm 22mm;
         background: #ffffff;
         color: #1a1a1a;
-        font-family: 'Noto Serif', 'Noto Serif Devanagari', 'Times New Roman', Times, serif;
+        font-family: 'Noto Serif', 'Noto Serif Devanagari', 'Noto Serif Bengali', 'Times New Roman', Times, serif;
         font-size: 11pt;
         line-height: 1.55;
       }
@@ -58,7 +86,11 @@ export async function createDraftPdfBlob(draft) {
   document.body.appendChild(wrapper);
 
   try {
-    await document.fonts.ready;
+    await Promise.allSettled([
+      document.fonts.load('400 11pt "Noto Serif Devanagari"'),
+      document.fonts.load('400 11pt "Noto Serif Bengali"'),
+      document.fonts.ready,
+    ]);
     await new Promise((r) => setTimeout(r, 300));
 
     const html2pdf = (await import('html2pdf.js')).default;
