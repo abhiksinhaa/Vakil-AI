@@ -7,6 +7,7 @@ import BottomNav from './BottomNav';
 import { useApp } from '../context/AppContext';
 import { supabase } from '../lib/supabase';
 import { createRecord } from '../lib/recordApi';
+import { DOCUMENT_UPLOAD_SIZE_ERROR, MAX_DOCUMENT_UPLOAD_BYTES } from '../lib/documentUploadConfig';
 
 // Helper to format "time ago"
 function timeAgo(dateString: string) {
@@ -61,8 +62,6 @@ export default function UploadDocument() {
     fetchRecentUploads();
   }, [session?.user?.id]);
 
-  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -75,8 +74,8 @@ export default function UploadDocument() {
     }
 
     // Validate size
-    if (file.size > MAX_FILE_SIZE) {
-      setErrorMessage('File is too large. Maximum supported size is 10 MB.');
+    if (file.size >= MAX_DOCUMENT_UPLOAD_BYTES) {
+      setErrorMessage(DOCUMENT_UPLOAD_SIZE_ERROR);
       setUploadState('error');
       return;
     }
@@ -92,9 +91,10 @@ export default function UploadDocument() {
 
     try {
       const {
-        data: { user },
+        data: { session: authSession },
         error: userError,
-      } = await supabase.auth.getUser();
+      } = await supabase.auth.getSession();
+      const user = authSession?.user;
 
       console.log('Authenticated user:', user?.id);
       if (userError) console.error('Auth error:', userError);
@@ -108,7 +108,7 @@ export default function UploadDocument() {
       const filePath = `${user.id}/${uniqueId}.pdf`;
 
       setUploadProgress(40);
-      
+
       const { error: uploadError } = await supabase.storage
         .from('documents')
         .upload(filePath, file);
@@ -189,7 +189,7 @@ export default function UploadDocument() {
                 Upload your legal document
               </h3>
               <p className="text-cream/50 text-sm mb-6">
-                PDF supported (Max 10 MB)
+                PDF supported (under 4 MB)
               </p>
 
               <button className="keep-control rounded-full bg-card-elevated border border-border px-6 py-2.5 text-sm font-medium text-cream group-hover:border-gold/50 transition-colors">
