@@ -1,4 +1,4 @@
-create table if not exists public.document_ai_usage (
+﻿create table if not exists public.document_ai_usage (
   user_id uuid not null references auth.users(id) on delete cascade,
   window_type text not null check (window_type in ('hour', 'day')),
   window_start timestamptz not null,
@@ -56,7 +56,7 @@ begin
       v_day_count,
       greatest(1, extract(epoch from ((p_hour_start + interval '1 hour') - now()))::integer);
     return;
-  end;
+  end if;
 
   if v_day_count >= p_day_limit then
     return query select false,
@@ -64,7 +64,7 @@ begin
       v_day_count,
       greatest(1, extract(epoch from ((p_day_start + interval '1 day') - now()))::integer);
     return;
-  end;
+  end if;
 
   update public.document_ai_usage
   set call_count = call_count + 1, updated_at = now()
