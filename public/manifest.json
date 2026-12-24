@@ -1,7 +1,10 @@
 {
+  "id": "/",
   "name": "Draftee",
   "short_name": "Draftee",
-  "start_url": "/",
+  "description": "AI-powered legal drafting and case workspace for Indian advocates.",
+  "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
   "theme_color": "#ffffff",
   "background_color": "#ffffff",

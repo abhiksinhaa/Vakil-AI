@@ -1,18 +1,27 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { supabase } from '../lib/supabase';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { RefreshCw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import {
+  NOTIFICATIONS_UPDATED_EVENT,
+  fetchNotificationsList,
+  markNotificationsReadRequest,
+  type NotificationItem,
+} from '../lib/webPushClient';
 
-interface Notification {
-  id: string;
-  title: string;
-  type: 'task' | 'hearing';
-  date: string;
-  isRead: boolean;
-}
-
-function NavDropdown({ open, onClose, align = 'right', children }: any) {
+function NavDropdown({
+  open,
+  onClose,
+  align = 'right',
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  align?: 'left' | 'right';
+  children: React.ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -40,7 +49,7 @@ function NavDropdown({ open, onClose, align = 'right', children }: any) {
   return (
     <div
       ref={ref}
-      className={`absolute top-full mt-2 w-72 max-w-[calc(100vw-2rem)] py-2 rounded-xl border border-border bg-card shadow-xl z-[60] transition-all duration-200 ${
+      className={`keep-box absolute top-full mt-2 w-80 max-w-[calc(100vw-2rem)] py-2 rounded-md border border-border bg-white shadow-xl z-[60] transition-all duration-200 ${
         align === 'right' ? 'right-0' : 'left-0'
       } ${open ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'}`}
       role="menu"
@@ -51,153 +60,231 @@ function NavDropdown({ open, onClose, align = 'right', children }: any) {
   );
 }
 
+function formatNotificationTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export default function NotificationBell() {
+  const router = useRouter();
   const { session } = useApp();
   const [open, setOpen] = useState(false);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  const loadNotifications = useCallback(
+    async (silent = false) => {
+      if (!session?.user?.id) return;
+      if (silent) setRefreshing(true);
+      else setLoading(true);
+      setError('');
+
+      try {
+        const data = await fetchNotificationsList();
+        setNotifications(data.notifications);
+      } catch (err) {
+        console.error('[NotificationBell] Failed to load notifications:', err);
+        setError('Could not refresh notifications.');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [session?.user?.id],
+  );
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('draftee_read_notifications');
-      if (stored) {
-        try {
-          setReadIds(new Set(JSON.parse(stored)));
-        } catch (e) {}
-      }
+    if (!session?.user?.id) {
+      setNotifications([]);
+      return;
     }
-  }, []);
+    void loadNotifications(false);
 
-  const saveReadIds = (ids: Set<string>) => {
-    setReadIds(ids);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('draftee_read_notifications', JSON.stringify(Array.from(ids)));
+    const onUpdated = () => void loadNotifications(true);
+    const onFocus = () => void loadNotifications(true);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void loadNotifications(true);
+      }
+    };
+    const onSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'draftee-push-received') {
+        void loadNotifications(true);
+      }
+    };
+
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, onUpdated);
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', onSwMessage);
+    }
+
+    const intervalId = window.setInterval(() => {
+      void loadNotifications(true);
+    }, 60_000);
+
+    return () => {
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, onUpdated);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', onSwMessage);
+      }
+      window.clearInterval(intervalId);
+    };
+  }, [session?.user?.id, loadNotifications]);
+
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  const handleToggleOpen = () => {
+    const nextOpen = !open;
+    setOpen(nextOpen);
+    if (nextOpen) {
+      void loadNotifications(true);
     }
   };
 
-  useEffect(() => {
-    if (!session?.user?.id) return;
-
-    const fetchNotifications = async () => {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const dayAfterTomorrow = new Date(today);
-      dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 2);
-
-      const todayStr = today.toISOString().split('T')[0];
-      const tomorrowStr = tomorrow.toISOString().split('T')[0];
-
-      // Fetch tasks due today or tomorrow
-      const { data: tasksData } = await supabase
-        .from('tasks')
-        .select('id, title, due_date')
-        .eq('user_id', session.user.id)
-        .eq('status', 'pending')
-        .in('due_date', [todayStr, tomorrowStr]);
-
-      // Fetch hearings today or tomorrow
-      const { data: hearingsData } = await supabase
-        .from('hearings')
-        .select('id, court_name, hearing_date')
-        .eq('user_id', session.user.id)
-        .in('hearing_date', [todayStr, tomorrowStr]);
-
-      const notifs: Notification[] = [];
-
-      (tasksData || []).forEach(task => {
-        notifs.push({
-          id: `task-${task.id}`,
-          title: `Task due: ${task.title}`,
-          type: 'task',
-          date: task.due_date,
-          isRead: readIds.has(`task-${task.id}`),
-        });
-      });
-
-      (hearingsData || []).forEach(hearing => {
-        notifs.push({
-          id: `hearing-${hearing.id}`,
-          title: `Hearing: ${hearing.court_name || 'Court'}`,
-          type: 'hearing',
-          date: hearing.hearing_date,
-          isRead: readIds.has(`hearing-${hearing.id}`),
-        });
-      });
-
-      notifs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-      setNotifications(notifs.slice(0, 5));
-    };
-
-    fetchNotifications();
-    // In a real app we might set up a realtime subscription or poll, but fetching on mount is fine for now.
-  }, [session?.user?.id, readIds]); // Added readIds to dep array to keep isRead in sync, but it might cause re-fetch. Better to just update state.
-
-  const unreadCount = notifications.filter(n => !readIds.has(n.id)).length;
-
-  const markAllRead = () => {
-    const newReadIds = new Set(readIds);
-    notifications.forEach(n => newReadIds.add(n.id));
-    saveReadIds(newReadIds);
+  const handleNotificationTap = async (item: NotificationItem) => {
+    if (!item.isRead) {
+      setNotifications((prev) =>
+        prev.map((entry) => (entry.id === item.id ? { ...entry, isRead: true } : entry)),
+      );
+      try {
+        await markNotificationsReadRequest({ notificationId: item.id });
+      } catch (err) {
+        console.error('[NotificationBell] Mark read failed:', err);
+      }
+    }
     setOpen(false);
+    router.push(item.link || '/dashboard');
+  };
+
+  const handleMarkAllRead = async () => {
+    if (unreadCount === 0) return;
+    setNotifications((prev) => prev.map((entry) => ({ ...entry, isRead: true })));
+    try {
+      await markNotificationsReadRequest({ markAll: true });
+    } catch (err) {
+      console.error('[NotificationBell] Mark all read failed:', err);
+      void loadNotifications(true);
+    }
   };
 
   return (
     <div className="relative shrink-0">
       <button
         type="button"
-        onClick={() => setOpen(!open)}
+        onClick={handleToggleOpen}
         className="p-2 text-cream/70 hover:text-gold transition-colors relative"
-        aria-label="Notifications"
+        aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+        aria-expanded={open}
       >
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+          />
         </svg>
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1.5 w-2 h-2 rounded-full bg-danger"></span>
+          <span
+            data-testid="unread-badge"
+            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center leading-none"
+          >
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
         )}
       </button>
 
       <NavDropdown open={open} onClose={() => setOpen(false)}>
-        <div className="px-4 py-2 border-b border-border flex justify-between items-center">
-          <h3 className="font-semibold text-cream">Notifications</h3>
-          {unreadCount > 0 && (
-            <button onClick={markAllRead} className="text-xs text-gold hover:underline">
-              Mark all read
+        <div className="px-4 py-2 border-b border-border flex justify-between items-center gap-2">
+          <h3 className="font-semibold text-sm text-cream">Notifications</h3>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void loadNotifications(true)}
+              disabled={refreshing}
+              aria-label="Refresh notifications"
+              title="Refresh"
+              className="p-1 text-cream/60 hover:text-gold transition-colors disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             </button>
-          )}
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={() => void handleMarkAllRead()}
+                className="text-xs text-gold hover:underline font-medium"
+              >
+                Mark all read
+              </button>
+            )}
+          </div>
         </div>
-        <div className="max-h-[300px] overflow-y-auto">
-          {notifications.length === 0 ? (
-            <div className="px-4 py-6 text-center text-sm text-cream/50">
-              No new notifications
+
+        <div className="max-h-[320px] overflow-y-auto">
+          {loading ? (
+            <div className="px-4 py-6 text-center text-sm text-cream/55">
+              Loading notifications...
+            </div>
+          ) : error ? (
+            <div className="px-4 py-5 text-center space-y-2">
+              <p className="text-xs text-red-600">{error}</p>
+              <button
+                type="button"
+                onClick={() => void loadNotifications(false)}
+                className="text-xs font-medium text-gold hover:underline"
+              >
+                Try again
+              </button>
+            </div>
+          ) : notifications.length === 0 ? (
+            <div className="px-4 py-6 text-center text-sm text-cream/55">
+              No notifications yet
             </div>
           ) : (
-            notifications.map(n => {
-              const isUnread = !readIds.has(n.id);
-              return (
-                <div key={n.id} className={`px-4 py-3 border-b border-border/50 last:border-0 ${isUnread ? 'bg-gold/5' : ''}`}>
-                  <div className="flex items-start gap-3">
-                    <svg className="mt-0.5 h-5 w-5 shrink-0 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                      {n.type === 'task' ? (
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5h6m-7 4h8m-8 4h8m-8 4h5M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-                      ) : (
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm7 0v6h6" />
-                      )}
-                    </svg>
-                    <div>
-                      <p className={`text-sm ${isUnread ? 'font-medium text-cream' : 'text-cream/70'}`}>
-                        {n.title}
+            notifications.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => void handleNotificationTap(item)}
+                className={`w-full text-left px-4 py-3 border-b border-border/60 last:border-0 transition-colors hover:bg-[#f4f8ff] ${
+                  !item.isRead ? 'bg-[#f4f8ff]/80' : 'bg-white'
+                }`}
+              >
+                <div className="flex items-start gap-2.5">
+                  <span
+                    className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${
+                      !item.isRead ? 'bg-gold' : 'bg-transparent'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className={`text-sm leading-snug ${!item.isRead ? 'font-semibold text-cream' : 'text-cream/75'}`}>
+                      {item.title}
+                    </p>
+                    {item.body && (
+                      <p className="text-xs text-cream/65 mt-1 line-clamp-2 leading-relaxed">
+                        {item.body}
                       </p>
-                      <p className="text-xs text-cream/40 mt-1">
-                        {n.date}
-                      </p>
-                    </div>
+                    )}
+                    <p className="text-[11px] text-cream/45 mt-1">
+                      {formatNotificationTime(item.createdAt)}
+                    </p>
                   </div>
                 </div>
-              );
-            })
+              </button>
+            ))
           )}
         </div>
       </NavDropdown>

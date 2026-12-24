@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { createRecord } from '../lib/recordApi';
+import { notifyTaskSaved } from '../lib/webPushClient';
 import { useApp } from '../context/AppContext';
 import type { Matter } from '../lib/types';
 
@@ -50,6 +51,7 @@ export default function AddTaskModal({ onClose, onSuccess, preselectedMatterId }
         due_date: formData.due_date || null,
         priority: formData.priority,
       });
+      notifyTaskSaved();
       onSuccess();
       onClose();
     } catch (error) {

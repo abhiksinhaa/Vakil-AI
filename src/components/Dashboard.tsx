@@ -7,7 +7,9 @@ import Navbar from './Navbar';
 import LegalInsightsCarousel from './LegalInsightsCarousel';
 import { useApp } from '../context/AppContext';
 import { createRecord } from '../lib/recordApi';
+import { notifyTaskSaved } from '../lib/webPushClient';
 import FirmDraftUsageNotice from './FirmDraftUsageNotice';
+import PushNotificationBanner from './PushNotificationBanner';
 import { createClient } from '../lib/supabase';
 import { getIstDateKey } from '../lib/plans';
 import type { Matter } from '../lib/types';
@@ -169,6 +171,7 @@ export default function Dashboard() {
         status: 'pending',
         priority: 'normal',
       });
+      notifyTaskSaved();
       setNoteText('');
       setShowNoteInput(false);
       await loadDashboardData();
@@ -205,6 +208,7 @@ export default function Dashboard() {
           enabled={profile?.plan === 'firm' || profile?.org_id != null}
           className="mb-6"
         />
+        <PushNotificationBanner />
         {welcomeDismissError && (
           <p role="alert" className="mb-6 text-sm text-amber-200">{welcomeDismissError}</p>
         )}
