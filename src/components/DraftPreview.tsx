@@ -276,17 +276,24 @@ export default function DraftPreview({
     
     setEmailSending(true);
     try {
-      const { data: userData } = await supabase.auth.getUser();
-      const userId = userData?.user?.id;
-      
+      if (!draftId) {
+        throw new Error('Please wait for the draft to save or click Save first.');
+      }
+
+      const { data: { session: authSession } } = await supabase.auth.getSession();
+      if (!authSession?.access_token) {
+        throw new Error('Please sign in again before emailing a draft.');
+      }
+
       const res = await fetch('/api/email-draft', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authSession.access_token}`,
+        },
         body: JSON.stringify({
-          draftContent: displayDraft,
-          draftType: formData?.draftType,
-          recipientEmail: emailRecipient,
-          userId,
+          draftId,
+          recipientEmail: emailRecipient.trim(),
         }),
       });
       

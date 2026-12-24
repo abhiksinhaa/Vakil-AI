@@ -567,7 +567,7 @@ Situation: ${submissionForm.situation || 'Not provided'}`;
     setIsSaving(true);
     try {
       const submissionForm = getSubmissionForm();
-      await saveDraft({
+      const saved = await saveDraft({
         draftType: submissionForm.draftType === 'Affidavit' ? `Affidavit - ${submissionForm.affidavitSubType}` : submissionForm.draftType,
         selectedDocumentType: submissionForm.draftTypeLabel || submissionForm.draftType,
         party1Name: submissionForm.party1Name,
@@ -582,6 +582,9 @@ Situation: ${submissionForm.situation || 'Not provided'}`;
         // We'll keep default unlocked true, or fetch from state. For simplicity, since it's an auto-saved draft, it's safer to just let the backend handle it or omit if it exists.
         // Actually we can re-evaluate or use `allowance`.
       });
+      if (saved?.id) {
+        setDraftId(saved.id);
+      }
       setSaveSuccess(true);
     } catch (err) {
       console.error(err);

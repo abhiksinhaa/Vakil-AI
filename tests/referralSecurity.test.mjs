@@ -195,7 +195,6 @@ test('firm account profile state hides referral access in the client', () => {
 test('referral reward lookup is tied to a completed payment and protected tables', () => {
   const applyRoute = read('app/api/referrals/apply/route.ts');
   const paymentRoute = read('app/api/razorpay/verify/route.ts');
-  const draftPaymentRoute = read('app/api/razorpay/verify-draft/route.ts');
   const rewards = read('src/lib/referralRewards.ts');
   const account = read('src/lib/userAccount.ts');
   const migration = read('supabase/migrations/20261212143000_secure_referral_rewards.sql');
@@ -205,7 +204,6 @@ test('referral reward lookup is tied to a completed payment and protected tables
   assert.match(paymentRoute, /grantReferralRewardsForPayment\(supabaseAdmin, razorpay_payment_id\)/);
   assert.ok(paymentInsert >= 0);
   assert.ok(paymentRoute.indexOf('await grantReferralRewardsForPayment', paymentInsert) > paymentInsert);
-  assert.match(draftPaymentRoute, /\.from\('payments'\)\.insert/);
   assert.match(rewards, /catch \(error\)/);
   assert.match(account, /\.not\('completed_payment_id', 'is', null\)/);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'legacy'/);

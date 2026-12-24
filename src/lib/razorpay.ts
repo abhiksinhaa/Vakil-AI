@@ -41,8 +41,11 @@ export async function startCheckout({ plan, billingCycle = 'monthly', userId, us
   // 1. Create Order
   const orderRes = await fetch('/api/razorpay/create-order', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ plan, billingCycle, userId }),
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({ plan, billingCycle }),
   });
 
   const orderData = await orderRes.json();
