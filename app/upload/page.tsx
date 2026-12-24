@@ -1,10 +1,5 @@
-import type { Metadata } from 'next';
-import UploadContent from './UploadContent';
-
-export const metadata: Metadata = {
-  robots: { index: false },
-};
+import { redirect } from 'next/navigation';
 
 export default function UploadPage() {
-  return <UploadContent />;
+  redirect('/dashboard');
 }

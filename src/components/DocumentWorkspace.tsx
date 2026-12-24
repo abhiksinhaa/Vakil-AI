@@ -498,7 +498,7 @@ export default function DocumentWorkspace({ draftId }: { draftId: string }) {
           <div className="text-center p-8 bg-card border border-border rounded-3xl max-w-sm mx-4">
             <h3 className="text-red-400 font-medium mb-2">Document Unavailable</h3>
             <p className="text-cream/50 text-sm mb-6">{error}</p>
-            <button onClick={() => router.push('/upload')} className="px-6 py-2 rounded-md bg-white border border-border text-cream text-sm">
+            <button onClick={() => router.push('/dashboard')} className="px-6 py-2 rounded-md bg-white border border-border text-cream text-sm">
               Go Back
             </button>
           </div>
