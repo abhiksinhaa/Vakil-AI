@@ -8,6 +8,16 @@ import { useApp } from '../context/AppContext';
 import { supabase } from '../lib/supabase';
 import { isProfileComplete } from '../lib/isProfileComplete';
 import { updateProfile } from '../lib/userAccount';
+import {
+  fetchNotificationPreferences,
+  getActivePushSubscription,
+  isIosOutsideHomeScreen,
+  isWebPushSupported,
+  subscribeBrowserPush,
+  unsubscribeBrowserPush,
+  updateNotificationPreferences,
+  type NotificationPreferences,
+} from '../lib/webPushClient';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar',
@@ -61,6 +71,18 @@ export default function ProfilePage() {
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  // Notification settings state
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPreferences>({
+    task_reminders: true,
+    product_updates: false,
+  });
+  const [savingPrefKey, setSavingPrefKey] = useState<keyof NotificationPreferences | null>(null);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushSupported, setPushSupported] = useState(false);
+  const [iosNeedsInstall, setIosNeedsInstall] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [notifStatusMessage, setNotifStatusMessage] = useState('');
 
   // Fetch profile
   const fetchProfile = async () => {
@@ -141,14 +163,76 @@ export default function ProfilePage() {
   };
 
   useEffect(() => {
+    setIosNeedsInstall(isIosOutsideHomeScreen());
+    setPushSupported(isWebPushSupported());
+    if (isWebPushSupported()) {
+      void getActivePushSubscription()
+        .then((sub) => setPushSubscribed(Boolean(sub)))
+        .catch(() => setPushSubscribed(false));
+    }
+
     if (session?.user?.id) {
       fetchProfile();
       fetchPlan();
       fetchDrafts();
+      void fetchNotificationPreferences()
+        .then((prefs) => setNotifPrefs(prefs))
+        .catch((err) => console.error('Failed to load notification preferences:', err));
     } else {
       setLoadingProfile(false);
     }
   }, [session?.user?.id]);
+
+  const handleToggleNotifPref = async (key: keyof NotificationPreferences) => {
+    if (savingPrefKey) return;
+    const nextValue = !notifPrefs[key];
+    setNotifPrefs((prev) => ({ ...prev, [key]: nextValue }));
+    setSavingPrefKey(key);
+    setNotifStatusMessage('');
+    try {
+      const saved = await updateNotificationPreferences({ [key]: nextValue });
+      setNotifPrefs(saved);
+    } catch (err) {
+      setNotifPrefs((prev) => ({ ...prev, [key]: !nextValue }));
+      setNotifStatusMessage(
+        err instanceof Error ? err.message : 'Could not update preference.',
+      );
+    } finally {
+      setSavingPrefKey(null);
+    }
+  };
+
+  const handleEnableDevicePush = async () => {
+    setPushBusy(true);
+    setNotifStatusMessage('');
+    try {
+      await subscribeBrowserPush();
+      setPushSubscribed(true);
+      setNotifStatusMessage('Push notifications enabled on this device.');
+    } catch (err) {
+      setNotifStatusMessage(
+        err instanceof Error ? err.message : 'Could not enable push notifications.',
+      );
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleDisableDevicePush = async () => {
+    setPushBusy(true);
+    setNotifStatusMessage('');
+    try {
+      await unsubscribeBrowserPush();
+      setPushSubscribed(false);
+      setNotifStatusMessage('Push notifications turned off for this device.');
+    } catch (err) {
+      setNotifStatusMessage(
+        err instanceof Error ? err.message : 'Could not turn off push notifications.',
+      );
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   const handleSaveForm = async () => {
     if (!session?.user?.id) {
@@ -520,6 +604,112 @@ export default function ProfilePage() {
                   Edit Profile
                 </button>
               </div>
+            </section>
+
+            {/* NOTIFICATION PREFERENCES */}
+            <section className="pt-8 border-t border-[#d1e0f5]">
+              <h2 className="text-xl font-bold text-[#142d57] mb-2">Notifications</h2>
+              <p className="text-sm text-[#142d57]/65 mb-5">
+                Choose which reminders and updates you receive.
+              </p>
+
+              <div className="keep-box rounded-md border border-[#d1e0f5] bg-white divide-y divide-[#d1e0f5]">
+                <div className="p-4 flex items-center justify-between gap-4">
+                  <div>
+                    <div className="text-sm font-semibold text-[#142d57]">Task reminders</div>
+                    <p className="text-xs text-[#142d57]/65 mt-0.5">
+                      Daily summary at 9 AM IST for pending and overdue tasks.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={notifPrefs.task_reminders}
+                    aria-label="Toggle task reminders"
+                    disabled={savingPrefKey === 'task_reminders'}
+                    onClick={() => void handleToggleNotifPref('task_reminders')}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+                      notifPrefs.task_reminders
+                        ? 'bg-[#1d5ed8] border-[#1d5ed8]'
+                        : 'bg-slate-200 border-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        notifPrefs.task_reminders ? 'translate-x-5' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="p-4 flex items-center justify-between gap-4">
+                  <div>
+                    <div className="text-sm font-semibold text-[#142d57]">Product updates &amp; offers</div>
+                    <p className="text-xs text-[#142d57]/65 mt-0.5">
+                      Optional push alerts for new features and plan offers.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={notifPrefs.product_updates}
+                    aria-label="Toggle product updates"
+                    disabled={savingPrefKey === 'product_updates'}
+                    onClick={() => void handleToggleNotifPref('product_updates')}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+                      notifPrefs.product_updates
+                        ? 'bg-[#1d5ed8] border-[#1d5ed8]'
+                        : 'bg-slate-200 border-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        notifPrefs.product_updates ? 'translate-x-5' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-semibold text-[#142d57]">Device push notifications</div>
+                    <p className="text-xs text-[#142d57]/65 mt-0.5">
+                      {iosNeedsInstall
+                        ? 'On iPhone, tap Share then Add to Home Screen, and open Draftee from your Home Screen to enable push alerts.'
+                        : pushSubscribed
+                          ? 'This browser is subscribed for background push notifications.'
+                          : pushSupported
+                            ? 'Allow this browser to show alerts when Draftee is closed.'
+                            : 'Browser push is not supported in this browser.'}
+                    </p>
+                  </div>
+                  {!iosNeedsInstall && pushSupported && (
+                    pushSubscribed ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleDisableDevicePush()}
+                        disabled={pushBusy}
+                        className="rounded-md border border-[#d1e0f5] px-4 py-2 text-xs font-semibold text-[#142d57] hover:border-[#1d5ed8] hover:text-[#1d5ed8] transition disabled:opacity-50"
+                      >
+                        {pushBusy ? 'Updating…' : 'Turn off on this device'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void handleEnableDevicePush()}
+                        disabled={pushBusy}
+                        className="keep-action-box rounded-md bg-[#1d5ed8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1d5ed8]/90 transition disabled:opacity-50"
+                      >
+                        {pushBusy ? 'Enabling…' : 'Enable push'}
+                      </button>
+                    )
+                  )}
+                </div>
+              </div>
+
+              {notifStatusMessage && (
+                <p className="mt-3 text-xs text-[#1d5ed8]">{notifStatusMessage}</p>
+              )}
             </section>
 
             {/* MY DRAFTS SECTION */}
