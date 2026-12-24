@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Search, Send, Scale, BookOpen, AlertCircle } from 'lucide-react';
 import { supabase } from '../../src/lib/supabase';
+import { isEffectivePaidPlan } from '../../src/lib/planExpiry';
 
 const RESEARCH_PROMPT = `You are a specialized Legal Research AI for Indian Law.
 Your primary focus is:
@@ -14,7 +15,12 @@ Always cite the exact sections and verifiable case laws. If unsure about a speci
 
 export default function ResearchContent() {
   const router = useRouter();
-  const [profile, setProfile] = useState<{ plan?: string | null } | null>(null);
+  const [profile, setProfile] = useState<{
+    plan?: string | null;
+    plan_expires_at?: string | null;
+    org_id?: string | null;
+    organizations?: any;
+  } | null>(null);
   
   const [messages, setMessages] = useState([
     { id: 'welcome', role: 'assistant', content: 'Welcome to the Legal Research Assistant. How can I help you analyze case laws, precedents, or understand the new BNS/BNSS/BSA laws today?' }
@@ -25,10 +31,7 @@ export default function ResearchContent() {
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const isPremium =
-    profile?.plan !== 'free' &&
-    profile?.plan !== null &&
-    profile?.plan !== undefined;
+  const isPremium = isEffectivePaidPlan(profile);
 
   useEffect(() => {
     const fetchFreshProfile = async () => {
@@ -38,7 +41,7 @@ export default function ResearchContent() {
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('plan')
+        .select('plan, plan_expires_at, org_id, organizations(*)')
         .eq('id', user.id)
         .single();
 

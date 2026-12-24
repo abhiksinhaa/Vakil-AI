@@ -7,7 +7,8 @@ import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import { useApp } from '../context/AppContext';
 import { startCheckout } from '../lib/razorpay';
 import { createClient } from '../lib/supabase';
-import { getFreeTrialStatus, normalizePlan, PLAN_CONFIG } from '../lib/plans';
+import { getFreeTrialStatus, PLAN_CONFIG } from '../lib/plans';
+import { getEffectivePlan } from '../lib/planExpiry';
 import { checkDraftAllowance } from '../lib/userAccount';
 
 console.log('SUPABASE URL:', process.env.NEXT_PUBLIC_SUPABASE_URL)
@@ -88,14 +89,13 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
       try {
         const { data } = await createClient()
           .from('profiles')
-          .select('plan, drafts_limit')
-          .eq('user_id', session.user.id)
+          .select('plan, drafts_limit, plan_expires_at, org_id, organizations(*)')
+          .eq('id', session.user.id)
           .single();
         if (data) {
-          const planStr = data.plan || 'free';
-          const normalizedPlan = normalizePlan(planStr);
-          setDbPlan(normalizedPlan);
-          setCurrentPlan(PLAN_CONFIG[normalizedPlan].label);
+          const effectivePlan = getEffectivePlan(data);
+          setDbPlan(effectivePlan);
+          setCurrentPlan(PLAN_CONFIG[effectivePlan].label);
         }
       } catch (err) {
         console.error('Failed to fetch fresh plan', err);
@@ -135,7 +135,8 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
     }
   };
 
-  const activePlanKey = normalizePlan(dbPlan !== 'free' ? dbPlan : profile?.plan || 'free');
+  const effectiveProfilePlan = getEffectivePlan(profile);
+  const activePlanKey = dbPlan !== 'free' ? getEffectivePlan({ plan: dbPlan }) : effectiveProfilePlan;
 
   useEffect(() => {
     if (hasManualSelection) return;
@@ -146,10 +147,10 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
     }
   }, [activePlanKey, hasManualSelection]);
 
-  const trial = profile?.plan === 'free' ? getFreeTrialStatus(profile.created_at) : null;
+  const trial = activePlanKey === 'free' ? getFreeTrialStatus(profile?.created_at) : null;
   const trialActive = Boolean(trial?.active);
   const freeEnded = Boolean(trial && !trial.active) ||
-    (profile?.plan === 'free' && freeAllowance?.remaining === 0);
+    (activePlanKey === 'free' && freeAllowance?.remaining === 0);
   const displayedCurrentPlan = activePlanKey === 'free'
     ? trialActive
       ? '7-Day Free Trial'
@@ -253,7 +254,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
           {error ? <div className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600">{error}</div> : null}
 
           <FirmDraftUsageNotice
-            enabled={profile?.plan === 'firm' || profile?.org_id != null}
+            enabled={activePlanKey === 'firm'}
             className="mx-auto mb-5"
           />
 

@@ -7,6 +7,7 @@ import Navbar from './Navbar';
 import { useApp } from '../context/AppContext';
 import { supabase } from '../lib/supabase';
 import { isProfileComplete } from '../lib/isProfileComplete';
+import { getEffectivePlan } from '../lib/planExpiry';
 import { updateProfile } from '../lib/userAccount';
 
 const INDIAN_STATES = [
@@ -122,18 +123,11 @@ export default function ProfilePage() {
     try {
       const { data: profile } = await supabase
         .from('profiles')
-        .select('plan, drafts_used, drafts_limit, plan_expires_at')
-        .eq('user_id', session.user.id)
+        .select('plan, drafts_used, drafts_limit, plan_expires_at, org_id, organizations(*)')
+        .eq('id', session.user.id)
         .single();
       if (profile) {
-        if (profile.plan !== 'free' && profile.plan_expires_at) {
-          const expired = new Date(profile.plan_expires_at) < new Date();
-          if (expired) {
-            setCurrentPlan('free');
-            return;
-          }
-        }
-        setCurrentPlan(profile.plan || 'free');
+        setCurrentPlan(getEffectivePlan(profile));
       }
     } catch (err) {
       console.error('Failed to fetch plan:', err);

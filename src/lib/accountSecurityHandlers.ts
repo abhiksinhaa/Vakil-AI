@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { buildSubscriptionPayload } from './subscription';
 import { getIstDateKey, PLAN_CONFIG } from './plans';
 import { getFirmContext } from './firmDraftUsage';
+import { resolveServerEffectivePlan } from './planExpiryServer';
 
 type AuthenticatedUser = {
   id: string;
@@ -152,11 +153,31 @@ export async function handleEnsureUserRecords(req: Request, deps: SecurityHandle
 
   try {
     const db = deps.adminDb();
-    const profile = await ensureProfile(db, user);
-    const subscription = await ensureSubscription(db, user.id);
-    const normalizedSubscription = await normalizeSubscription(db, subscription);
+    let profile = await ensureProfile(db, user);
+    let subscription = await ensureSubscription(db, user.id);
+    subscription = await normalizeSubscription(db, subscription);
 
-    return Response.json({ profile, subscription: normalizedSubscription });
+    const resolved = await resolveServerEffectivePlan(db, user.id, {
+      syncExpired: true,
+      profile,
+      subscription,
+    });
+    if (resolved.details.isExpired) {
+      const refreshedProfile = await findProfile(db, user.id);
+      if (refreshedProfile.error) throw refreshedProfile.error;
+      if (refreshedProfile.data) profile = refreshedProfile.data;
+      const refreshedSub = await findSubscription(db, user.id);
+      if (refreshedSub.error) throw refreshedSub.error;
+      if (refreshedSub.data) subscription = refreshedSub.data;
+    } else if (
+      resolved.details.plan === 'free' &&
+      subscription?.plan &&
+      String(subscription.plan).toLowerCase() !== 'free'
+    ) {
+      subscription = { ...subscription, plan: 'free' };
+    }
+
+    return Response.json({ profile, subscription });
   } catch (error) {
     console.error('[account/ensure-records]', error);
     return Response.json({ error: 'Unable to initialize account records.' }, { status: 500 });

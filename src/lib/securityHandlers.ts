@@ -6,6 +6,7 @@ import {
   type BillingCycle,
   type PaidPlan,
 } from './plans';
+import { getEffectivePlanDetails, isOrganizationPlanActive } from './planExpiry';
 import { stripMarkdown } from './stripMarkdown';
 
 export type AuthenticatedUser = {
@@ -184,7 +185,7 @@ export async function handleEmailDraft(
 
     const { data: profile, error: profileError } = await db
       .from('profiles')
-      .select('plan, org_id')
+      .select('plan, plan_expires_at, org_id')
       .eq('id', authenticatedUser.id)
       .maybeSingle();
     if (profileError) throw profileError;
@@ -206,11 +207,21 @@ export async function handleEmailDraft(
       .maybeSingle();
     if (subError) throw subError;
 
-    const premiumPlans = ['basic', 'pro', 'premium', 'firm'];
-    const isPremium =
-      premiumPlans.includes(String(profile?.plan || '').toLowerCase()) ||
-      premiumPlans.includes(String(subscription?.plan || '').toLowerCase()) ||
-      (profile?.org_id !== null && profile?.org_id !== undefined);
+    let firmContextActive: boolean | undefined;
+    if (profile?.org_id) {
+      const { data: organization, error: orgError } = await db
+        .from('organizations')
+        .select('id, owner_id, plan_started_at, plan_expires_at, refunded_at')
+        .eq('id', profile.org_id)
+        .maybeSingle();
+      if (orgError) throw orgError;
+      firmContextActive = isOrganizationPlanActive(organization);
+    }
+
+    const isPremium = getEffectivePlanDetails(profile, {
+      subscription,
+      firmContextActive,
+    }).isPaid;
 
     if (!isPremium) {
       return Response.json({ error: 'Premium feature.' }, { status: 403 });

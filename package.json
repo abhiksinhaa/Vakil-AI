@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --experimental-strip-types --test tests/legalDocumentLibrary.test.mjs tests/dynamicDocuments.test.mjs tests/dynamicDocumentSecurity.test.mjs tests/plans.test.mjs tests/trialEntitlements.test.mjs tests/accountWriteSecurity.test.mjs tests/firmFeaturesPhaseA.test.mjs tests/firmFeaturesPhaseB.test.mjs tests/firmFeaturesPhaseC.test.mjs tests/firmFeaturesPhaseDE.test.mjs tests/referralSecurity.test.mjs tests/hearingsCalendar.test.mjs tests/documentAi.test.mjs tests/securityRoutes.test.mjs",
+    "test": "node --experimental-strip-types --test tests/legalDocumentLibrary.test.mjs tests/dynamicDocuments.test.mjs tests/dynamicDocumentSecurity.test.mjs tests/plans.test.mjs tests/trialEntitlements.test.mjs tests/accountWriteSecurity.test.mjs tests/firmFeaturesPhaseA.test.mjs tests/firmFeaturesPhaseB.test.mjs tests/firmFeaturesPhaseC.test.mjs tests/firmFeaturesPhaseDE.test.mjs tests/referralSecurity.test.mjs tests/hearingsCalendar.test.mjs tests/documentAi.test.mjs tests/securityRoutes.test.mjs tests/planExpiry.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

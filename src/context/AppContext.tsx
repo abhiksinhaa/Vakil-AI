@@ -173,7 +173,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFontSizeMode,
       profile,
       subscription,
-      isPro: isProActive(subscription) || ['basic', 'pro', 'premium', 'firm'].includes(profile?.plan || '') || profile?.org_id != null,
+      isPro: isProActive(subscription, profile),
       accountLoading,
       refreshAccount,
       setProfile,

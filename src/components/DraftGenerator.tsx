@@ -26,6 +26,7 @@ import { DRAFT_TYPES as NEW_DRAFT_TYPES } from '../data/legalDraftTypes';
 import type { Profile } from '../lib/types';
 import { supabase } from '../lib/supabase';
 import { getFreeTrialStatus } from '../lib/plans';
+import { getEffectivePlanDetails } from '../lib/planExpiry';
 
 const AFFIDAVIT_SUB_TYPES = [
   "General Affidavit",
@@ -137,8 +138,9 @@ export default function DraftGenerator() {
   const [actionBusy, setActionBusy] = useState(false);
   const feedbackTimeoutRef = useRef<number | null>(null);
 
-  const isPremium = ['basic', 'pro', 'premium', 'firm'].includes(profile?.plan as string) || profile?.org_id != null;
-  const isFirmAccount = profile?.plan === 'firm' || profile?.org_id != null;
+  const effectiveDetails = getEffectivePlanDetails(profile);
+  const isPremium = effectiveDetails.isPaid;
+  const isFirmAccount = effectiveDetails.isFirm;
 
   // Feedback popup tracking (separate from rate limiting - uses localStorage)
   const THRESHOLD_KEY = 'draftee_feedback_threshold';
@@ -151,7 +153,7 @@ export default function DraftGenerator() {
       
       const { data, error } = await supabase
         .from('profiles')
-        .select('plan, drafts_used, drafts_limit, full_name, advocate_name, org_id, created_at')
+        .select('plan, drafts_used, drafts_limit, plan_expires_at, full_name, advocate_name, org_id, organizations(*), created_at')
         .eq('id', user.id)
         .single()
       
@@ -229,7 +231,7 @@ export default function DraftGenerator() {
       }));
       setProfileFilled(isUserProfileComplete(profile));
 
-      setPlan(profile.plan || 'free');
+      setPlan(getEffectivePlanDetails(profile).plan);
     }
   }, [profile]);
 
@@ -747,7 +749,7 @@ Situation: ${submissionForm.situation || 'Not provided'}`;
 
             <div className="sticky bottom-0 z-[40] bg-navy/95 backdrop-blur-sm pt-2 pb-2 sm:pb-0 mt-4">
               <FirmDraftUsageNotice
-                enabled={profile?.plan === 'firm' || profile?.org_id != null}
+                enabled={isFirmAccount}
                 className="mb-3 text-center"
               />
               <p style={{
