@@ -10,6 +10,7 @@ import { saveDraft } from '../lib/db';
 import { checkDraftAllowance } from '../lib/userAccount';
 import { DraftGenerationError, generateLegalDraft } from '../lib/claude';
 import { getFreeTrialStatus } from '../lib/plans';
+import { getEffectivePlanDetails } from '../lib/planExpiry';
 import {
   buildDynamicDocumentPrompt,
   getActiveFields,
@@ -78,7 +79,8 @@ export default function DynamicDocumentForm({ definition }: { definition: Dynami
 
   const fields = useMemo(() => getActiveFields(definition, values), [definition, values]);
   const fieldErrors = (field: DynamicField) => errors.some((error) => error.startsWith(`${field.label} `));
-  const trial = profile?.plan === 'free' ? getFreeTrialStatus(profile.created_at) : null;
+  const effectiveDetails = getEffectivePlanDetails(profile);
+  const trial = effectiveDetails.plan === 'free' ? getFreeTrialStatus(profile?.created_at) : null;
 
   useEffect(() => {
     if (!session?.user?.id || accountLoading) return;
@@ -278,7 +280,7 @@ export default function DynamicDocumentForm({ definition }: { definition: Dynami
           )}
 
           <FirmDraftUsageNotice
-            enabled={profile?.plan === 'firm' || profile?.org_id != null}
+            enabled={effectiveDetails.isFirm}
             className="text-center"
           />
 

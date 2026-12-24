@@ -12,6 +12,7 @@ import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import PushNotificationBanner from './PushNotificationBanner';
 import { createClient } from '../lib/supabase';
 import { getIstDateKey } from '../lib/plans';
+import { getEffectivePlan } from '../lib/planExpiry';
 import type { Matter } from '../lib/types';
 import MatterCard from './MatterCard';
 import AddTaskModal from './AddTaskModal';
@@ -56,8 +57,10 @@ export default function Dashboard() {
     return () => window.clearTimeout(timer);
   }, [paymentSuccess, refreshAccount]);
 
+  const effectivePlan = getEffectivePlan(profile);
+
   useEffect(() => {
-    if (!session?.user?.id || profile?.plan !== 'firm' || !profile.org_id) return;
+    if (!session?.user?.id || effectivePlan !== 'firm' || !profile?.org_id) return;
     let active = true;
 
     const checkWelcomeNotice = async () => {
@@ -85,7 +88,7 @@ export default function Dashboard() {
     return () => {
       active = false;
     };
-  }, [session?.user?.id, profile?.org_id, profile?.plan]);
+  }, [session?.user?.id, profile?.org_id, effectivePlan]);
 
   const dismissFirmWelcome = async () => {
     setShowFirmWelcome(false);
@@ -188,7 +191,7 @@ export default function Dashboard() {
       <Navbar />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        {showPaymentSuccess && profile?.plan !== 'firm' ? (
+        {showPaymentSuccess && effectivePlan !== 'firm' ? (
           <div className="mb-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-4 text-sm text-emerald-200">
             Welcome to Premium! Your plan is now active.
           </div>
@@ -205,7 +208,7 @@ export default function Dashboard() {
         </header>
 
         <FirmDraftUsageNotice
-          enabled={profile?.plan === 'firm' || profile?.org_id != null}
+          enabled={effectivePlan === 'firm'}
           className="mb-6"
         />
         <PushNotificationBanner />

@@ -1,6 +1,9 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { adminDb } from '../../../../src/lib/supabaseAdmin';
+import { fetchRazorpayOrder } from '../../../../src/lib/razorpayServer';
+import { grantReferralRewardsForPayment } from '../../../../src/lib/referralRewards';
+import { processCapturedPaymentWebhook } from '../../../../src/lib/razorpayExpiryHandlers';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,6 +31,17 @@ export async function POST(req: Request) {
   try {
     const payload = JSON.parse(rawBody);
     const event = payload?.event;
+
+    if (event === 'payment.captured' || event === 'order.paid') {
+      const db = adminDb();
+      const result = await processCapturedPaymentWebhook(db, {
+        paymentEntity: payload?.payload?.payment?.entity,
+        orderEntity: payload?.payload?.order?.entity,
+        fetchOrder: fetchRazorpayOrder,
+        grantReferralRewards: grantReferralRewardsForPayment,
+      });
+      return NextResponse.json(result.body, { status: result.status });
+    }
 
     if (event !== 'payment.refunded') {
       return NextResponse.json({ received: true });

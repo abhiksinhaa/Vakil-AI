@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '../lib/supabase';
 import { useApp } from '../context/AppContext';
 import { isFirmReferralRestricted } from '../lib/referralEligibility';
+import { getEffectivePlanDetails } from '../lib/planExpiry';
+import { getExistingPlanDraftLimit, PLAN_CONFIG } from '../lib/plans';
 import {
   fetchReferralStats,
   getReferralLink,
@@ -404,11 +406,19 @@ export default function SettingsPage() {
     }
   };
 
-  const planLabel = subscription?.plan && subscription.plan !== 'free' ? `${String(subscription.plan).charAt(0).toUpperCase()}${String(subscription.plan).slice(1)} subscriber` : 'Free plan';
-  const draftLimit = profile?.drafts_limit ?? 30;
-  const usedDrafts = profile?.drafts_used ?? subscription?.drafts_used ?? 0;
+  const effectiveDetails = getEffectivePlanDetails(profile, { subscription });
+  const effectivePlan = effectiveDetails.plan;
+  const planLabel = effectivePlan !== 'free'
+    ? `${PLAN_CONFIG[effectivePlan].label} subscriber`
+    : effectiveDetails.isExpired
+      ? 'Free plan (expired)'
+      : 'Free plan';
+  const draftLimit = effectivePlan === 'free'
+    ? getExistingPlanDraftLimit('free')
+    : (profile?.drafts_limit ?? getExistingPlanDraftLimit(effectivePlan));
+  const usedDrafts = effectivePlan === 'free' ? 0 : (profile?.drafts_used ?? subscription?.drafts_used ?? 0);
   const remainingDrafts = Math.max(0, draftLimit - usedDrafts);
-  const isFirmAccount = profile?.plan === 'firm' || profile?.org_id != null;
+  const isFirmAccount = effectivePlan === 'firm';
   const chatUsage = subscription?.chat_count ?? 0;
 
   const usageHistory = useMemo(
@@ -552,9 +562,15 @@ export default function SettingsPage() {
               <div className="grid gap-4 pt-6 sm:grid-cols-2">
                 <div className="rounded-3xl border border-border bg-navy/60 p-4">
                   <p className="text-cream/70 text-sm">Plan</p>
-                  <p className="mt-2 font-medium text-cream">{subscription?.plan === 'basic' ? 'Basic Annual' : 'Free'}</p>
+                  <p className="mt-2 font-medium text-cream">
+                    {effectivePlan === 'free'
+                      ? 'Free'
+                      : `${PLAN_CONFIG[effectivePlan].label}${effectiveDetails.expiresAt ? ` (expires ${new Date(effectiveDetails.expiresAt).toLocaleDateString('en-IN')})` : ''}`}
+                  </p>
                   {isPro ? (
                     <p className="text-cream/50 text-sm mt-1">Status: Active</p>
+                  ) : effectiveDetails.isExpired ? (
+                    <p className="text-cream/50 text-sm mt-1">Status: Expired (Free)</p>
                   ) : null}
                 </div>
                 <div className="rounded-3xl border border-border bg-navy/60 p-4">
@@ -572,7 +588,7 @@ export default function SettingsPage() {
                   <Download className="inline h-4 w-4 mr-2 align-text-bottom" /> Export data
                 </button>
                 <button type="button" onClick={() => router.push('/pricing')} className="btn-primary keep-action-box px-4 py-3 text-sm">
-                  {subscription?.plan === 'basic' ? 'Upgrade plan' : 'Upgrade to Basic'}
+                  {effectivePlan !== 'free' ? 'Upgrade plan' : 'Upgrade to Basic'}
                 </button>
               </div>
             </section>

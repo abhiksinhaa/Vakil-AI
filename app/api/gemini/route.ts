@@ -18,6 +18,7 @@ import {
 import { requireUser } from '../../../src/lib/supabaseAdmin';
 import { getDynamicDocument } from '../../../src/lib/legal-documents/registry';
 import { getExistingPlanDraftLimit, normalizePlan } from '../../../src/lib/plans';
+import { resolveServerEffectivePlan } from '../../../src/lib/planExpiryServer';
 
 function buildJurisdictionPrompt(state: string, courtLevel: string): string {
   const courtFormats: Record<string, string> = {
@@ -225,75 +226,38 @@ export async function POST(req: Request) {
       .eq('id', userId)
       .maybeSingle();
 
-    const rawProfilePlan = String(profile.plan || '').toLowerCase();
-    const profilePlan = normalizePlan(rawProfilePlan);
-    const subscriptionPlan = normalizePlan(subscription?.plan);
-    const hasKnownProfilePlan = ['basic', 'pro', 'premium', 'firm'].includes(rawProfilePlan);
-    const hasKnownSubscriptionPlan = ['basic', 'pro', 'premium', 'firm'].includes(String(subscription?.plan || '').toLowerCase());
-    const entitlementPlan = hasKnownProfilePlan
-      ? profilePlan
-      : rawProfilePlan === 'free' || !rawProfilePlan
-        ? 'free'
-        : hasKnownSubscriptionPlan
-          ? subscriptionPlan
-          : 'free';
-    profile.plan = entitlementPlan;
-    profile.drafts_limit = Number(profile.drafts_limit ?? getExistingPlanDraftLimit(entitlementPlan));
-    const firmContext = profile.org_id
-      ? await getFirmContext(supabaseAdmin, userId, profile.org_id)
-      : null;
-    const firmContextActive = firmContext?.isActive === true;
+    const now = new Date();
+    const resolvedEntitlement = await resolveServerEffectivePlan(supabaseAdmin, userId, {
+      now,
+      syncExpired: true,
+      profile,
+      subscription,
+    });
 
-    if (rawProfilePlan === 'firm' && !firmContextActive) {
-      return Response.json(
-        {
-          error: {
-            code: 'FIRM_INACTIVE',
-            message: 'This Firm plan is expired, refunded, or no longer active.',
-          },
-          code: 'FIRM_INACTIVE',
-        },
-        { status: 403 }
-      );
+    const firmContext = resolvedEntitlement.firmContext;
+    const firmContextActive = firmContext?.isActive === true;
+    const effectivePlan = resolvedEntitlement.details.plan;
+
+    if (effectivePlan === 'free') {
+      profile.plan = 'free';
+      profile.drafts_limit = getExistingPlanDraftLimit('free');
+      profile.plan_expires_at = null;
+      if (resolvedEntitlement.details.reason === 'expired_firm') {
+        profile.org_id = null;
+        profile.organizations = null;
+      }
+    } else {
+      profile.plan = effectivePlan;
+      profile.drafts_limit = Number(profile.drafts_limit ?? getExistingPlanDraftLimit(effectivePlan));
     }
 
     // Ask Draftee AI is premium-only; draft generation uses the configured draft allowance.
     if (isChatRequest) {
-      const premiumPlans = ['basic', 'pro', 'premium', 'firm'];
-      const isPremium = premiumPlans.includes(profile.plan || '') ||
-                        premiumPlans.includes(subscription?.plan || '') ||
-                        firmContextActive;
-
-      if (!isPremium) {
+      if (!resolvedEntitlement.details.isPaid) {
         return Response.json({
           error: 'Ask Draftee AI requires a Premium plan. Please upgrade.'
         }, { status: 403 });
       }
-    }
-
-    const now = new Date()
-    const expiresAt = profile.plan_expires_at
-        ? new Date(profile.plan_expires_at)
-        : null
-
-    // If plan expired, preserve the existing downgrade behavior.
-    if (
-        !firmContextActive &&
-        profile.plan !== 'free' &&
-        expiresAt && 
-        expiresAt < now
-    ) {
-        await supabaseAdmin
-          .from('profiles')
-          .update({ 
-            plan: 'free',
-            drafts_limit: getExistingPlanDraftLimit('free'),
-            drafts_used: 0,
-          })
-          .eq('id', userId)
-        
-        profile.plan = 'free'
-        profile.drafts_limit = getExistingPlanDraftLimit('free')
     }
 
     console.log('Draft check:', {

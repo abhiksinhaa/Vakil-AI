@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { isProfileComplete } from '@/lib/isProfileComplete'
+import { isEffectivePaidPlan } from '@/lib/planExpiry'
 
 export default function DraftDetailContent() {
   const params = useParams()
@@ -51,8 +52,8 @@ export default function DraftDetailContent() {
 
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
-        .select('*')
-        .eq('user_id', user.id)
+        .select('*, organizations(*)')
+        .eq('id', user.id)
         .single()
 
       if (profileError) {
@@ -61,7 +62,7 @@ export default function DraftDetailContent() {
 
       setDraft(draftData)
       setProfile(profileData)
-      setIsPremium(Boolean(profileData?.plan === 'basic' && profileData?.plan_expires_at != null && new Date(profileData.plan_expires_at) > new Date()))
+      setIsPremium(isEffectivePaidPlan(profileData))
       setLoading(false)
     }
 

@@ -11,6 +11,7 @@ import {
   normalizePlan,
   PLAN_CONFIG,
 } from './plans';
+import { getEffectivePlanDetails } from './planExpiry';
 
 export const PLAN_PRICING = PLAN_CONFIG;
 
@@ -47,14 +48,17 @@ async function getCurrentUser(): Promise<User | null> {
 
 export async function checkAndHandlePlanExpiry(userId: string, profile?: Partial<Profile> | null | undefined) {
   const currentProfile = profile ?? await getProfileRow(userId);
-  const normalizedPlan = normalizePlan(currentProfile?.plan);
+  const effective = getEffectivePlanDetails(currentProfile);
+  const freeLimit = getExistingPlanDraftLimit('free');
 
   return {
-    plan: normalizedPlan as Profile['plan'],
-    draftsLimit: Number(currentProfile?.drafts_limit ?? getExistingPlanDraftLimit(currentProfile?.plan)),
-    draftsUsed: Number(currentProfile?.drafts_used ?? 0),
-    planExpiresAt: currentProfile?.plan_expires_at ?? null,
-    reset: false,
+    plan: effective.plan as Profile['plan'],
+    draftsLimit: effective.isExpired
+      ? freeLimit
+      : Number(currentProfile?.drafts_limit ?? getExistingPlanDraftLimit(effective.plan)),
+    draftsUsed: effective.isExpired ? 0 : Number(currentProfile?.drafts_used ?? 0),
+    planExpiresAt: effective.isExpired ? null : (effective.expiresAt ?? currentProfile?.plan_expires_at ?? null),
+    reset: effective.isExpired,
   };
 }
 
@@ -143,7 +147,10 @@ export async function updateTheme(theme: 'dark' | 'light') {
   return updateProfile({ theme });
 }
 
-export function isProActive(sub: Subscription | null) {
+export function isProActive(sub: Subscription | null, profile?: Partial<Profile> | null) {
+  if (profile) {
+    return getEffectivePlanDetails(profile, { subscription: sub }).isPaid;
+  }
   if (!sub) return false;
   return String(sub.plan).toLowerCase() !== 'free';
 }
@@ -166,14 +173,17 @@ export async function calculateDraftAllowance(
   supabaseClient: any = supabase,
   now = new Date(),
 ) {
-  const userPlan = normalizePlan(profile?.plan);
-  const isPro = userPlan !== 'free';
+  const effective = getEffectivePlanDetails(profile, { now });
+  const userPlan = effective.plan;
+  const isPro = effective.isPaid;
   let limit = isPro
     ? Number(profile?.drafts_limit ?? getExistingPlanDraftLimit(userPlan))
-    : Number(profile?.drafts_limit ?? getExistingPlanDraftLimit('free'));
+    : effective.isExpired
+      ? getExistingPlanDraftLimit('free')
+      : Number(profile?.drafts_limit ?? getExistingPlanDraftLimit('free'));
   let isPooled = false;
 
-  if (profile?.org_id && profile?.organizations) {
+  if (effective.isFirm && profile?.org_id && profile?.organizations) {
     const orgData: any = profile.organizations;
     const orgLimit = Array.isArray(orgData) ? orgData[0]?.drafts_limit : orgData?.drafts_limit;
     if (orgLimit) limit = orgLimit;
@@ -285,11 +295,11 @@ export async function checkDraftAllowance() {
 }
 
 export async function checkChatAllowance() {
-  const sub = await fetchSubscription();
-  const pro = isProActive(sub);
+  const [sub, profile] = await Promise.all([fetchSubscription(), fetchProfile()]);
+  const pro = isProActive(sub, profile);
 
   if (pro) {
-    return { allowed: true, isPro: true, used: sub!.chat_count ?? 0, limit: null, remaining: null };
+    return { allowed: true, isPro: true, used: sub?.chat_count ?? 0, limit: null, remaining: null };
   }
 
   const used = sub?.chat_count ?? 0;
