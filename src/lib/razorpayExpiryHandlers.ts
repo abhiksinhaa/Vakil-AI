@@ -391,6 +391,25 @@ export async function applyVerifiedPlanEntitlement(
   return { expiresAt: nextExpiresAtIso };
 }
 
+export function computePaymentInsertFields(params: {
+  userId: string;
+  orderId: string;
+  paymentId: string;
+  plan: string;
+  amountPaise: number;
+  createdAtIso: string;
+}) {
+  return {
+    user_id: params.userId,
+    razorpay_order_id: params.orderId,
+    razorpay_payment_id: params.paymentId,
+    plan: params.plan,
+    amount_paise: params.amountPaise,
+    status: 'success',
+    created_at: params.createdAtIso,
+  };
+}
+
 export async function processCapturedPaymentWebhook(
   db: any,
   params: {
@@ -407,6 +426,16 @@ export async function processCapturedPaymentWebhook(
     : params.orderEntity?.id
       ? String(params.orderEntity.id)
       : '';
+
+  if (params.paymentEntity?.subscription_id || params.paymentEntity?.invoice_id) {
+    // Subscription charges are applied authoritatively via subscription.charged / verify.
+    if (!orderId) {
+      return {
+        status: 200,
+        body: { received: true, applied: false, reason: 'subscription_payment_handled_by_subscription_webhook' },
+      };
+    }
+  }
 
   if (!paymentId || !orderId) {
     return {
@@ -439,6 +468,16 @@ export async function processCapturedPaymentWebhook(
   const order = params.orderEntity?.notes?.userId && Number(params.orderEntity?.amount) > 0
     ? (params.orderEntity as VerifiedOrderLike)
     : await params.fetchOrder(orderId);
+
+  if (
+    !order?.notes?.userId &&
+    (params.paymentEntity?.subscription_id || params.paymentEntity?.invoice_id)
+  ) {
+    return {
+      status: 200,
+      body: { received: true, applied: false, reason: 'subscription_payment_handled_by_subscription_webhook' },
+    };
+  }
 
   const terms = validateOrderPaymentTerms(order);
   if (!terms.ok) {

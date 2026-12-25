@@ -4,6 +4,11 @@ import { adminDb } from '../../../../src/lib/supabaseAdmin';
 import { fetchRazorpayOrder } from '../../../../src/lib/razorpayServer';
 import { grantReferralRewardsForPayment } from '../../../../src/lib/referralRewards';
 import { processCapturedPaymentWebhook } from '../../../../src/lib/razorpayExpiryHandlers';
+import {
+  cancelUserAutopayImmediately,
+  processAutopayWebhookEvent,
+  SUPPORTED_AUTOPAY_WEBHOOK_EVENTS,
+} from '../../../../src/lib/autopayHandlers';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -38,6 +43,21 @@ export async function POST(req: Request) {
         paymentEntity: payload?.payload?.payment?.entity,
         orderEntity: payload?.payload?.order?.entity,
         fetchOrder: fetchRazorpayOrder,
+        grantReferralRewards: grantReferralRewardsForPayment,
+      });
+      return NextResponse.json(result.body, { status: result.status });
+    }
+
+    if (typeof event === 'string' && SUPPORTED_AUTOPAY_WEBHOOK_EVENTS.has(event)) {
+      const db = adminDb();
+      const headerEventId = req.headers.get('x-razorpay-event-id')?.trim();
+      const eventKey = headerEventId
+        ? `${event}:${headerEventId}`
+        : `${event}:${crypto.createHash('sha256').update(rawBody).digest('hex')}`;
+      const result = await processAutopayWebhookEvent(db, {
+        event,
+        eventKey,
+        payload,
         grantReferralRewards: grantReferralRewardsForPayment,
       });
       return NextResponse.json(result.body, { status: result.status });
@@ -100,6 +120,17 @@ export async function POST(req: Request) {
     if (firmRefundError) {
       console.error('[razorpay/webhook] Firm refund state update failed:', firmRefundError);
       return NextResponse.json({ error: 'Could not update Firm refund state' }, { status: 500 });
+    }
+
+    try {
+      await cancelUserAutopayImmediately(db, {
+        userId: payment.user_id,
+        paymentId: payment.razorpay_payment_id,
+        razorpaySubscriptionId: paymentEntity?.subscription_id ?? null,
+      });
+    } catch (autopayCancelError) {
+      console.error('[razorpay/webhook] Autopay cancellation on refund failed:', autopayCancelError);
+      return NextResponse.json({ error: 'Could not cancel refunded Autopay subscription' }, { status: 500 });
     }
 
     const { data: otherValidPayments, error: newerPaymentError } = await db
