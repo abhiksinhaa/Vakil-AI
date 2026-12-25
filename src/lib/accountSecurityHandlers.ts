@@ -3,6 +3,8 @@ import { buildSubscriptionPayload } from './subscription';
 import { getIstDateKey, PLAN_CONFIG } from './plans';
 import { getFirmContext } from './firmDraftUsage';
 import { resolveServerEffectivePlan } from './planExpiryServer';
+import { cancelUserAutopayImmediately } from './autopayHandlers';
+import type { cancelRazorpaySubscription } from './razorpayServer';
 
 type AuthenticatedUser = {
   id: string;
@@ -17,6 +19,7 @@ type SecurityHandlerDependencies = {
 
 type DeleteAccountDependencies = SecurityHandlerDependencies & {
   deleteAuthUser: (userId: string) => Promise<void>;
+  cancelAutopaySubscription?: typeof cancelRazorpaySubscription;
 };
 
 function unauthorizedResponse() {
@@ -391,6 +394,10 @@ export async function handleDeleteAccount(req: Request, deps: DeleteAccountDepen
 
   try {
     const db = deps.adminDb();
+    await cancelUserAutopayImmediately(db, {
+      userId: user.id,
+      cancelSubscription: deps.cancelAutopaySubscription,
+    });
     const results = await Promise.all([
       db.from('profiles').delete().eq('id', user.id),
       db.from('subscriptions').delete().eq('id', user.id),

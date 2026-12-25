@@ -7,6 +7,7 @@ import {
   type PaidPlan,
 } from './plans';
 import { getEffectivePlanDetails, isOrganizationPlanActive } from './planExpiry';
+import { hasBlockingAutopaySubscription } from './autopayHandlers';
 import { stripMarkdown } from './stripMarkdown';
 
 export type AuthenticatedUser = {
@@ -68,6 +69,7 @@ export async function handleRazorpayCreateOrder(
   req: Request,
   deps: {
     requireUser: RequireUserFn;
+    adminDb?: AdminDbFn;
     createOrder?: (params: {
       amount: number;
       currency: string;
@@ -97,6 +99,21 @@ export async function handleRazorpayCreateOrder(
 
   if ((!validPlan && !validFirmSeat) || !validCycle) {
     return Response.json({ error: 'Invalid plan or billing cycle' }, { status: 400 });
+  }
+
+  if (deps.adminDb && !validFirmSeat) {
+    const db = deps.adminDb();
+    const { blocked } = await hasBlockingAutopaySubscription(db, authenticatedUser.id);
+    if (blocked) {
+      return Response.json(
+        {
+          error:
+            'You already have an active Autopay subscription. Cancel autopay in Profile before changing plans or making a one-time purchase.',
+          code: 'AUTOPAY_ACTIVE',
+        },
+        { status: 409 },
+      );
+    }
   }
 
   const selectedCycle = billingCycle as BillingCycle;
