@@ -5,12 +5,7 @@ import Link from 'next/link';
 import Navbar from './Navbar';
 import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import { useApp } from '../context/AppContext';
-import {
-  fetchAutopayStatus,
-  startAutopayCheckout,
-  startCheckout,
-  type AutopayStatusResponse,
-} from '../lib/razorpay';
+import { startCheckout } from '../lib/razorpay';
 import { createClient } from '../lib/supabase';
 import { getFreeTrialStatus, PLAN_CONFIG } from '../lib/plans';
 import { getEffectivePlan } from '../lib/planExpiry';
@@ -73,24 +68,12 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
   const [selectedPlanKey, setSelectedPlanKey] = useState<'basic' | 'pro' | 'firm'>('pro');
   const [hasManualSelection, setHasManualSelection] = useState(false);
-  const [autopayStatus, setAutopayStatus] = useState<AutopayStatusResponse | null>(null);
-  const [autopayLoading, setAutopayLoading] = useState<string | null>(null);
 
   useEffect(() => {
     if (session?.user?.id) {
       refreshAccount().catch(err => console.error('Failed to refresh account on pricing page mount', err));
     }
   }, [session?.user?.id]); // Only run when the authenticated user changes
-
-  useEffect(() => {
-    if (!session?.user?.id) {
-      setAutopayStatus(null);
-      return;
-    }
-    fetchAutopayStatus()
-      .then((status) => setAutopayStatus(status))
-      .catch((err) => console.error('Failed to load autopay status:', err));
-  }, [session?.user?.id]);
 
   useEffect(() => {
     if (!session?.user?.id) return;
@@ -127,11 +110,6 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
       return;
     }
 
-    if (autopayStatus?.liveBlocked) {
-      setError('You already have an active Autopay subscription. Cancel autopay in Profile before changing plans or making a one-time purchase.');
-      return;
-    }
-
     setLoadingPlan(plan);
     setError(null);
     setMessage(null);
@@ -154,42 +132,6 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
       setError(err?.message || 'Unable to start checkout.');
     } finally {
       setLoadingPlan(null);
-    }
-  };
-
-  const handleStartAutopay = async (plan: 'basic' | 'pro' | 'test', cycle: 'monthly' | 'annual') => {
-    if (!session?.user?.id) {
-      setError('Please sign in to set up Autopay.');
-      return;
-    }
-
-    setAutopayLoading(plan);
-    setError(null);
-    setMessage(null);
-
-    try {
-      await startAutopayCheckout({
-        plan,
-        billingCycle: cycle,
-        userEmail: session.user.email,
-        userName: profile?.full_name || session.user.email,
-        onSuccess: async (result) => {
-          await refreshAccount();
-          const refreshed = await fetchAutopayStatus().catch(() => null);
-          if (refreshed) setAutopayStatus(refreshed);
-          if (result?.deferredStartAt) {
-            setMessage(
-              `Autopay mandate saved. Your first charge starts after ${new Date(result.deferredStartAt).toLocaleDateString('en-IN')}.`,
-            );
-          } else {
-            window.location.href = '/dashboard?payment=success';
-          }
-        },
-      });
-    } catch (err: any) {
-      setError(err?.message || 'Unable to start Autopay.');
-    } finally {
-      setAutopayLoading(null);
     }
   };
 
@@ -242,23 +184,6 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
 
   const selectedPlan = PLANS.find((plan) => plan.key === selectedPlanKey) ?? PLANS[1];
   const selectedDetails = getPlanDetails(selectedPlan);
-  const autopaySub = autopayStatus?.subscription ?? null;
-  const autopayLiveBlocked = Boolean(autopayStatus?.liveBlocked);
-  const autopayOpenCycleRunning = Boolean(
-    autopaySub && ['authenticated', 'active', 'pending', 'halted'].includes(autopaySub.status),
-  );
-  const autopayAvailableForSelected =
-    Boolean(autopayStatus?.eligible) &&
-    selectedPlan.key !== 'firm' &&
-    Boolean(
-      selectedPlan.key === 'basic'
-        ? autopayStatus?.availablePlans?.basic?.[billingCycle]
-        : autopayStatus?.availablePlans?.pro?.[billingCycle],
-    );
-  const existingPaidExpiryText =
-    activePlanKey !== 'free' && profile?.plan_expires_at && new Date(profile.plan_expires_at) > new Date()
-      ? new Date(profile.plan_expires_at).toLocaleDateString('en-IN')
-      : null;
 
   return (
     <div
@@ -411,20 +336,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
               ))}
             </ul>
 
-            {autopayLiveBlocked ? (
-              <div className="keep-box w-full border border-[#1d5ed8]/40 bg-[#f8fbff] px-4 py-3.5 text-center text-sm text-[#142d57]">
-                <p className="font-semibold">Autopay is currently active on your account.</p>
-                <p className="mt-1 text-xs text-[#142d57]/75">
-                  Cancel autopay in Profile before changing plans or making a one-time purchase.
-                </p>
-                <Link
-                  href="/profile"
-                  className="mt-2 inline-block text-xs font-semibold text-[#1d5ed8] underline"
-                >
-                  Go to Profile to cancel autopay
-                </Link>
-              </div>
-            ) : selectedDetails.isActivePlan ? (
+            {selectedDetails.isActivePlan ? (
               <div className="keep-box w-full py-3.5 text-center text-sm sm:text-base font-semibold text-gold border-gold/40">
                 Current Plan
               </div>
@@ -439,59 +351,6 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
                 {loadingPlan === selectedPlan.key ? 'Processing...' : 'Buy Now'}
               </button>
             )}
-
-            {autopayAvailableForSelected && !autopayOpenCycleRunning ? (
-              <div className="mt-4 keep-box rounded-md border border-[#d1e0f5] bg-[#f8fbff] p-4 text-sm text-[#142d57]">
-                <p className="font-semibold">Or set up Autopay (Auto-renewal)</p>
-                <ul className="mt-2 space-y-1 text-xs text-[#142d57]/80">
-                  <li>
-                    Amount &amp; frequency:{' '}
-                    <strong>
-                      {formatRupees(billingCycle === 'annual' ? selectedPlan.annualAmount : selectedPlan.monthlyAmount)}
-                    </strong>{' '}
-                    every <strong>{billingCycle === 'annual' ? 'year' : 'month'}</strong>.
-                  </li>
-                  <li>Auto-renewal: Renews automatically until you cancel.</li>
-                  {existingPaidExpiryText ? (
-                    <li>
-                      Current plan timing: Your first Autopay charge starts after {existingPaidExpiryText}.
-                    </li>
-                  ) : null}
-                  <li>
-                    How to cancel: Go to <strong>Profile → Cancel autopay</strong> anytime. Your access stays active until the paid period ends (or cancels immediately if before your first charge).
-                  </li>
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => void handleStartAutopay(selectedPlan.key as 'basic' | 'pro', billingCycle)}
-                  disabled={autopayLoading !== null}
-                  className="mt-3 w-full rounded-md border border-[#1d5ed8] bg-white px-4 py-2.5 text-sm font-semibold text-[#1d5ed8] hover:bg-[#1d5ed8] hover:text-white transition disabled:opacity-60"
-                >
-                  {autopayLoading === selectedPlan.key
-                    ? 'Setting up Autopay...'
-                    : `Enable ${selectedDetails.displayName} Autopay (${formatRupees(billingCycle === 'annual' ? selectedPlan.annualAmount : selectedPlan.monthlyAmount)}/${billingCycle === 'annual' ? 'yr' : 'mo'})`}
-                </button>
-              </div>
-            ) : null}
-
-            {autopayStatus?.eligible && autopayStatus.canUseTestPlan && !autopayOpenCycleRunning ? (
-              <div className="mt-4 keep-box rounded-md border border-[#d1e0f5] bg-white p-4 text-sm text-[#142d57]">
-                <p className="font-semibold">Admin Test Plan (Autopay)</p>
-                <ul className="mt-2 space-y-1 text-xs text-[#142d57]/80">
-                  <li>Amount &amp; frequency: <strong>₹1</strong> every <strong>month</strong>.</li>
-                  <li>Entitlement: Grants <strong>Basic</strong> plan for 1 month on successful charge.</li>
-                  <li>Auto-renewal &amp; cancel: Renews monthly until cancelled via <strong>Profile → Cancel autopay</strong>.</li>
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => void handleStartAutopay('test', 'monthly')}
-                  disabled={autopayLoading !== null}
-                  className="mt-3 w-full rounded-md border border-[#1d5ed8] bg-[#1d5ed8] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1d5ed8]/90 transition disabled:opacity-60"
-                >
-                  {autopayLoading === 'test' ? 'Starting ₹1 Test Autopay...' : 'Start ₹1 Test Autopay (Admin)'}
-                </button>
-              </div>
-            ) : null}
           </div>
 
           <div className="mt-8 flex flex-wrap justify-center gap-4">

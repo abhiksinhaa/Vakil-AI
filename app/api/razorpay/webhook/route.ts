@@ -4,11 +4,6 @@ import { fetchRazorpayOrder, fetchRazorpayPayment } from '../../../../src/lib/ra
 import { grantReferralRewardsForPayment } from '../../../../src/lib/referralRewards';
 import { processCapturedPaymentWebhook } from '../../../../src/lib/razorpayExpiryHandlers';
 import {
-  cancelUserAutopayImmediately,
-  processAutopayWebhookEvent,
-  SUPPORTED_AUTOPAY_WEBHOOK_EVENTS,
-} from '../../../../src/lib/autopayHandlers';
-import {
   processRefundWebhookEvent,
   SUPPORTED_REFUND_WEBHOOK_EVENTS,
 } from '../../../../src/lib/razorpayRefundHandlers';
@@ -26,10 +21,8 @@ export async function POST(req: Request) {
   const response = await handleRazorpayWebhookPost(req, {
     adminDb,
     supportedCaptureEvents: SUPPORTED_CAPTURE_WEBHOOK_EVENTS,
-    supportedAutopayEvents: SUPPORTED_AUTOPAY_WEBHOOK_EVENTS,
     supportedRefundEvents: SUPPORTED_REFUND_WEBHOOK_EVENTS,
     processCapturedPaymentWebhook,
-    processAutopayWebhookEvent,
     processRefundWebhookEvent,
     fetchOrder: fetchRazorpayOrder,
     fetchPayment: fetchRazorpayPayment,
@@ -40,7 +33,6 @@ export async function POST(req: Request) {
         .update({ refunded_at: new Date().toISOString() })
         .eq('plan_payment_id', payment.razorpay_payment_id)
         .is('refunded_at', null),
-    cancelAutopay: cancelUserAutopayImmediately,
   });
 
   const body = await response.json();

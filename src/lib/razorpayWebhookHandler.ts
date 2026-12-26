@@ -23,7 +23,6 @@ export function isValidRazorpayWebhookSignature(
 
 function getEntityStatus(payload: any): string | null {
   return (
-    payload?.payload?.subscription?.entity?.status ??
     payload?.payload?.payment?.entity?.status ??
     payload?.payload?.refund?.entity?.status ??
     null
@@ -42,7 +41,6 @@ export type RazorpayWebhookRouteDeps = {
   adminDb: () => any;
   webhookSecret?: string;
   supportedCaptureEvents?: Set<string>;
-  supportedAutopayEvents: Set<string>;
   supportedRefundEvents: Set<string>;
   processCapturedPaymentWebhook: (
     db: any,
@@ -50,15 +48,6 @@ export type RazorpayWebhookRouteDeps = {
       paymentEntity: Record<string, any> | null | undefined;
       orderEntity?: Record<string, any> | null | undefined;
       fetchOrder: (orderId: string) => Promise<RazorpayOrderSummary>;
-      grantReferralRewards?: (db: any, paymentId: string) => Promise<void>;
-    },
-  ) => Promise<{ status: number; body: Record<string, unknown> }>;
-  processAutopayWebhookEvent: (
-    db: any,
-    params: {
-      event: string;
-      eventKey: string;
-      payload: any;
       grantReferralRewards?: (db: any, paymentId: string) => Promise<void>;
     },
   ) => Promise<{ status: number; body: Record<string, unknown> }>;
@@ -70,14 +59,12 @@ export type RazorpayWebhookRouteDeps = {
       payload: any;
       fetchPayment?: (paymentId: string) => Promise<RazorpayPaymentWithRefunds>;
       markFirmRefunded?: (db: any, payment: RefundWebhookPaymentRecord) => Promise<{ error: any }>;
-      cancelAutopay?: any;
     },
   ) => Promise<{ status: number; body: Record<string, unknown> }>;
   fetchOrder: (orderId: string) => Promise<RazorpayOrderSummary>;
   fetchPayment: (paymentId: string) => Promise<RazorpayPaymentWithRefunds>;
   grantReferralRewards: (db: any, paymentId: string) => Promise<void>;
   markFirmRefunded?: (db: any, payment: RefundWebhookPaymentRecord) => Promise<{ error: any }>;
-  cancelAutopay: any;
 };
 
 export async function handleRazorpayWebhookPost(
@@ -135,21 +122,6 @@ export async function handleRazorpayWebhookPost(
       return Response.json(result.body, { status: result.status });
     }
 
-    if (deps.supportedAutopayEvents.has(event)) {
-      const db = deps.adminDb();
-      const headerEventId = req.headers.get('x-razorpay-event-id')?.trim();
-      const eventKey = headerEventId
-        ? `${event}:${headerEventId}`
-        : `${event}:${crypto.createHash('sha256').update(rawBuffer).digest('hex')}`;
-      const result = await deps.processAutopayWebhookEvent(db, {
-        event,
-        eventKey,
-        payload,
-        grantReferralRewards: deps.grantReferralRewards,
-      });
-      return Response.json(result.body, { status: result.status });
-    }
-
     if (deps.supportedRefundEvents.has(event)) {
       const db = deps.adminDb();
       const headerEventId = req.headers.get('x-razorpay-event-id')?.trim();
@@ -169,7 +141,6 @@ export async function handleRazorpayWebhookPost(
               .update({ refunded_at: new Date().toISOString() })
               .eq('plan_payment_id', payment.razorpay_payment_id)
               .is('refunded_at', null)),
-        cancelAutopay: deps.cancelAutopay,
       });
       return Response.json(result.body, { status: result.status });
     }
