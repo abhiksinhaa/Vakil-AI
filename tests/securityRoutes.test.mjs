@@ -7,9 +7,6 @@ import { registerHooks } from 'node:module';
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier === 'server-only') {
-      return { url: 'data:text/javascript,', shortCircuit: true };
-    }
     if (specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier)) {
       try {
         return nextResolve(`${specifier}.ts`, context);

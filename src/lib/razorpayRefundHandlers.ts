@@ -1,7 +1,5 @@
-import { cancelUserAutopayImmediately } from './autopayHandlers';
 import type {
   RazorpayPaymentSummary,
-  cancelRazorpaySubscription,
   fetchRazorpayPayment,
 } from './razorpayServer';
 
@@ -76,12 +74,10 @@ export async function processRefundWebhookEvent(
     eventKey?: string;
     payload: any;
     fetchPayment?: typeof fetchRazorpayPayment;
-    cancelSubscription?: typeof cancelRazorpaySubscription;
     markFirmRefunded?: (
       db: any,
       payment: RefundWebhookPaymentRecord,
     ) => Promise<{ error: any }>;
-    cancelAutopay?: typeof cancelUserAutopayImmediately;
     now?: Date;
   },
 ): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -275,30 +271,6 @@ export async function processRefundWebhookEvent(
       return {
         status: 500,
         body: { error: 'Could not update Firm refund state' },
-      };
-    }
-
-    const subscriptionId =
-      paymentEntity?.subscription_id ?? remotePayment?.subscription_id ?? null;
-    const cancelAutopayFn = params.cancelAutopay ?? cancelUserAutopayImmediately;
-
-    try {
-      await cancelAutopayFn(db, {
-        userId: payment.user_id,
-        paymentId: payment.razorpay_payment_id,
-        razorpaySubscriptionId: subscriptionId,
-        cancelSubscription: params.cancelSubscription,
-        now,
-      });
-    } catch (autopayCancelError) {
-      console.error(
-        '[razorpay/webhook] Autopay cancellation on refund failed:',
-        autopayCancelError,
-      );
-      await rollbackPaymentClaim();
-      return {
-        status: 500,
-        body: { error: 'Could not cancel refunded Autopay subscription' },
       };
     }
 

@@ -10,11 +10,6 @@ import { isProfileComplete } from '../lib/isProfileComplete';
 import { getEffectivePlan } from '../lib/planExpiry';
 import { updateProfile } from '../lib/userAccount';
 import {
-  cancelAutopaySubscriptionClient,
-  fetchAutopayStatus,
-  type AutopayStatusResponse,
-} from '../lib/razorpay';
-import {
   fetchNotificationPreferences,
   getActivePushSubscription,
   isIosOutsideHomeScreen,
@@ -89,10 +84,6 @@ export default function ProfilePage() {
   const [iosNeedsInstall, setIosNeedsInstall] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [notifStatusMessage, setNotifStatusMessage] = useState('');
-  const [autopaySub, setAutopaySub] = useState<AutopayStatusResponse['subscription']>(null);
-  const [autopayEligible, setAutopayEligible] = useState(false);
-  const [cancellingAutopay, setCancellingAutopay] = useState(false);
-  const [autopayMessage, setAutopayMessage] = useState('');
 
   // Fetch profile
   const fetchProfile = async () => {
@@ -178,14 +169,6 @@ export default function ProfilePage() {
       fetchProfile();
       fetchPlan();
       fetchDrafts();
-      void fetchAutopayStatus()
-        .then((res) => {
-          if (res) {
-            setAutopayEligible(res.eligible);
-            setAutopaySub(res.subscription);
-          }
-        })
-        .catch((err) => console.error('Failed to load autopay status:', err));
       void fetchNotificationPreferences()
         .then((prefs) => setNotifPrefs(prefs))
         .catch((err) => console.error('Failed to load notification preferences:', err));
@@ -226,30 +209,6 @@ export default function ProfilePage() {
       );
     } finally {
       setPushBusy(false);
-    }
-  };
-
-  const handleCancelAutopay = async () => {
-    if (cancellingAutopay) return;
-    setCancellingAutopay(true);
-    setAutopayMessage('');
-    try {
-      const res = await cancelAutopaySubscriptionClient();
-      if (res?.subscription) {
-        setAutopaySub(res.subscription);
-      }
-      await fetchPlan();
-      setAutopayMessage(
-        res?.immediate
-          ? 'Autopay cancelled immediately before the first charge.'
-          : 'Autopay cancelled. Your current plan access stays active until the end of the billing period.',
-      );
-    } catch (err) {
-      setAutopayMessage(
-        err instanceof Error ? err.message : 'Could not cancel Autopay.',
-      );
-    } finally {
-      setCancellingAutopay(false);
     }
   };
 
@@ -640,73 +599,6 @@ export default function ProfilePage() {
                 </button>
               </div>
             </section>
-
-            {/* AUTOPAY SUBSCRIPTION */}
-            {(autopaySub || autopayEligible) && (
-              <section className="pt-8 border-t border-[#d1e0f5]">
-                <h2 className="text-xl font-bold text-[#142d57] mb-2">Autopay</h2>
-                {autopaySub ? (
-                  <div className="keep-box rounded-md border border-[#d1e0f5] bg-white p-4 space-y-2 text-sm text-[#142d57]">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold">
-                        {autopaySub.isTest
-                          ? 'Test Plan (grants Basic)'
-                          : autopaySub.grantedPlan.charAt(0).toUpperCase() + autopaySub.grantedPlan.slice(1)}{' '}
-                        · {autopaySub.billingCycle === 'annual' ? 'Annual' : 'Monthly'}
-                      </span>
-                      <span className="text-xs font-semibold uppercase text-[#1d5ed8]">
-                        {autopaySub.cancelAtPeriodEnd
-                          ? 'Cancels at period end'
-                          : autopaySub.status}
-                      </span>
-                    </div>
-
-                    {autopaySub.startAt && !autopaySub.hasCharged ? (
-                      <p className="text-xs text-[#142d57]/75">
-                        First charge scheduled after {formatDate(autopaySub.startAt)}.
-                      </p>
-                    ) : null}
-
-                    {autopaySub.currentEnd || localProfile?.plan_expires_at ? (
-                      <p className="text-xs text-[#142d57]/75">
-                        Current period ends:{' '}
-                        {formatDate(autopaySub.currentEnd || localProfile?.plan_expires_at)}
-                      </p>
-                    ) : null}
-
-                    {['authenticated', 'active', 'pending', 'halted'].includes(autopaySub.status) &&
-                    !autopaySub.cancelAtPeriodEnd ? (
-                      <div className="pt-2">
-                        <button
-                          type="button"
-                          onClick={() => void handleCancelAutopay()}
-                          disabled={cancellingAutopay}
-                          className="rounded-md border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 transition disabled:opacity-50"
-                        >
-                          {cancellingAutopay ? 'Cancelling autopay...' : 'Cancel autopay'}
-                        </button>
-                        <p className="mt-1.5 text-xs text-[#142d57]/65">
-                          {autopaySub.hasCharged
-                            ? 'Stops future renewals; your access stays active until the current period ends.'
-                            : 'Scheduled mandate has not charged yet and will cancel immediately.'}
-                        </p>
-                      </div>
-                    ) : null}
-
-                    {autopayMessage ? (
-                      <p className="text-xs font-medium text-[#1d5ed8] pt-1">{autopayMessage}</p>
-                    ) : null}
-                  </div>
-                ) : (
-                  <p className="text-sm text-[#142d57]/65">
-                    No Autopay subscription is active.{' '}
-                    <Link href="/pricing" className="text-[#1d5ed8] underline">
-                      View plans
-                    </Link>
-                  </p>
-                )}
-              </section>
-            )}
 
             {/* NOTIFICATION PREFERENCES */}
             <section className="pt-8 border-t border-[#d1e0f5]">

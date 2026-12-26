@@ -26,6 +26,7 @@ const {
   processRefundWebhookEvent,
   SUPPORTED_REFUND_WEBHOOK_EVENTS,
 } = await import('../src/lib/razorpayRefundHandlers.ts');
+const { handleRazorpayWebhookPost } = await import('../src/lib/razorpayWebhookHandler.ts');
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -36,7 +37,6 @@ function createRefundMockDb(initial = {}) {
     organizations: (initial.organizations || []).map((r) => ({ ...r })),
     subscriptions: (initial.subscriptions || []).map((r) => ({ ...r })),
     payments: (initial.payments || []).map((r) => ({ ...r })),
-    autopay_subscriptions: (initial.autopay_subscriptions || []).map((r) => ({ ...r })),
     razorpay_webhook_events: (initial.razorpay_webhook_events || []).map((r) => ({ ...r })),
   };
 
@@ -164,8 +164,7 @@ function createRefundMockDb(initial = {}) {
   };
 }
 
-test('refund.processed full refund revokes plan, marks firm org refunded, cancels autopay immediately, and stays idempotent', async () => {
-  const cancelled = [];
+test('refund.processed full refund revokes plan, marks firm org refunded, and stays idempotent', async () => {
   const db = createRefundMockDb({
     profiles: [
       {
@@ -188,15 +187,6 @@ test('refund.processed full refund revokes plan, marks firm org refunded, cancel
         user_id: 'user-1',
         razorpay_payment_id: 'pay_full_1',
         status: 'success',
-      },
-    ],
-    autopay_subscriptions: [
-      {
-        id: 'auto-1',
-        user_id: 'user-1',
-        razorpay_subscription_id: 'sub_auto_1',
-        status: 'active',
-        last_payment_id: 'pay_full_1',
       },
     ],
   });
@@ -224,12 +214,7 @@ test('refund.processed full refund revokes plan, marks firm org refunded, cancel
         amount: 39900,
         amount_refunded: 39900,
         status: 'refunded',
-        subscription_id: 'sub_auto_1',
       };
-    },
-    cancelSubscription: async (subId, opts) => {
-      cancelled.push({ subId, opts });
-      return { id: subId, status: 'cancelled' };
     },
     now: new Date('2026-12-25T15:00:00.000Z'),
   });
@@ -242,10 +227,6 @@ test('refund.processed full refund revokes plan, marks firm org refunded, cancel
   assert.equal(db.tables.profiles[0].plan_expires_at, null);
   assert.equal(db.tables.profiles[0].org_id, null);
   assert.equal(db.tables.subscriptions[0].plan, 'free');
-  assert.equal(db.tables.autopay_subscriptions[0].status, 'cancelled');
-  assert.deepEqual(cancelled, [
-    { subId: 'sub_auto_1', opts: { cancelAtCycleEnd: false } },
-  ]);
 
   // 2) Replaying exact same refund.processed eventKey is deduplicated
   const duplicateEvent = await processRefundWebhookEvent(db, {
@@ -258,9 +239,6 @@ test('refund.processed full refund revokes plan, marks firm org refunded, cancel
     },
     fetchPayment: async () => {
       throw new Error('Duplicate event should short-circuit before fetching payment');
-    },
-    cancelSubscription: async () => {
-      throw new Error('Duplicate event must not call cancelSubscription again');
     },
   });
   assert.equal(duplicateEvent.status, 200);
@@ -282,14 +260,10 @@ test('refund.processed full refund revokes plan, marks firm org refunded, cancel
         },
       },
     },
-    cancelSubscription: async () => {
-      throw new Error('Already refunded payment must not call cancelSubscription again');
-    },
   });
   assert.equal(pairedPaymentRefunded.status, 200);
   assert.equal(pairedPaymentRefunded.body.reverted, false);
   assert.equal(pairedPaymentRefunded.body.alreadyProcessed, true);
-  assert.equal(cancelled.length, 1);
 });
 
 test('refund.processed ignores partial refunds (both inline payment.entity and fetchPayment fallback)', async () => {
@@ -312,15 +286,6 @@ test('refund.processed ignores partial refunds (both inline payment.entity and f
         status: 'success',
       },
     ],
-    autopay_subscriptions: [
-      {
-        id: 'auto-partial',
-        user_id: 'user-partial',
-        razorpay_subscription_id: 'sub_partial',
-        status: 'active',
-        last_payment_id: 'pay_part_1',
-      },
-    ],
   });
 
   // Inline payment entity with partial refund
@@ -333,16 +298,12 @@ test('refund.processed ignores partial refunds (both inline payment.entity and f
         payment: { entity: { id: 'pay_part_1', amount: 39900, amount_refunded: 10000, status: 'captured' } },
       },
     },
-    cancelSubscription: async () => {
-      throw new Error('Partial refund must not cancel autopay');
-    },
   });
   assert.equal(partialInline.status, 200);
   assert.equal(partialInline.body.partial, true);
   assert.equal(partialInline.body.reverted, false);
   assert.equal(db.tables.profiles[0].plan, 'pro');
   assert.equal(db.tables.payments[0].status, 'success');
-  assert.equal(db.tables.autopay_subscriptions[0].status, 'active');
 
   // Refund-only payload verified as partial via fetchPayment
   const partialFetched = await processRefundWebhookEvent(db, {
@@ -359,14 +320,58 @@ test('refund.processed ignores partial refunds (both inline payment.entity and f
       amount_refunded: 20000,
       status: 'captured',
     }),
-    cancelSubscription: async () => {
-      throw new Error('Partial refund must not cancel autopay');
-    },
   });
   assert.equal(partialFetched.status, 200);
   assert.equal(partialFetched.body.partial, true);
   assert.equal(db.tables.profiles[0].plan, 'pro');
   assert.equal(db.tables.payments[0].status, 'success');
+});
+
+test('webhook route keeps raw-body trimmed-secret verification and 500 error handling for payments and refunds', async () => {
+  const cryptoMod = await import('node:crypto');
+  const secret = 'whsec_refund_test';
+  const body = JSON.stringify({ event: 'payment.captured', payload: {} });
+  const sig = cryptoMod.default.createHmac('sha256', secret).update(body).digest('hex');
+
+  const badSig = await handleRazorpayWebhookPost(
+    new Request('http://localhost/api/razorpay/webhook', {
+      method: 'POST',
+      headers: { 'x-razorpay-signature': 'bad' },
+      body,
+    }),
+    {
+      adminDb: () => createRefundMockDb(),
+      webhookSecret: `${secret}\n`,
+      supportedRefundEvents: SUPPORTED_REFUND_WEBHOOK_EVENTS,
+      processCapturedPaymentWebhook: async () => ({ status: 200, body: { received: true } }),
+      processRefundWebhookEvent,
+      fetchOrder: async () => ({ id: 'o1', amount: 100, currency: 'INR' }),
+      fetchPayment: async () => ({ id: 'p1', amount: 100, status: 'captured' }),
+      grantReferralRewards: async () => {},
+    },
+  );
+  assert.equal(badSig.status, 401);
+
+  const errRes = await handleRazorpayWebhookPost(
+    new Request('http://localhost/api/razorpay/webhook', {
+      method: 'POST',
+      headers: { 'x-razorpay-signature': sig },
+      body,
+    }),
+    {
+      adminDb: () => createRefundMockDb(),
+      webhookSecret: `${secret}\n`,
+      supportedRefundEvents: SUPPORTED_REFUND_WEBHOOK_EVENTS,
+      processCapturedPaymentWebhook: async () => {
+        throw new Error('db outage');
+      },
+      processRefundWebhookEvent,
+      fetchOrder: async () => ({ id: 'o1', amount: 100, currency: 'INR' }),
+      fetchPayment: async () => ({ id: 'p1', amount: 100, status: 'captured' }),
+      grantReferralRewards: async () => {},
+    },
+  );
+  assert.equal(errRes.status, 500);
 });
 
 test('webhook route wires SUPPORTED_REFUND_WEBHOOK_EVENTS and full-refund evaluator handles edge cases', () => {
