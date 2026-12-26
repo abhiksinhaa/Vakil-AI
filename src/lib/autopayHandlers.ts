@@ -242,10 +242,28 @@ function unauthorized() {
   return Response.json({ error: 'Not authenticated' }, { status: 401 });
 }
 
+function formatSafeError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object' && typeof (error as { message?: unknown }).message === 'string') {
+    return (error as { message: string }).message;
+  }
+  return String(error);
+}
+
 function isMissingColumnError(error: any, columnName: string) {
   const code = String(error?.code || '');
   const message = String(error?.message || '');
   return code === '42703' || code === 'PGRST204' || message.includes(columnName);
+}
+
+function isMissingWebhookTableError(error: any) {
+  const code = String(error?.code || '');
+  const message = String(error?.message || '');
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    message.includes('razorpay_webhook_events')
+  );
 }
 
 async function bestEffortSetPaymentSubscriptionId(
@@ -336,11 +354,16 @@ export async function applyAutopayCharge(
     if (currentStart) subUpdates.current_start = currentStart;
     if (currentEnd) subUpdates.current_end = currentEnd;
 
-    const { error: subUpdateError } = await db
+    const { data: updatedChargeRow, error: subUpdateError } = await db
       .from('autopay_subscriptions')
       .update(subUpdates)
-      .eq('id', params.subRow.id);
+      .eq('id', params.subRow.id)
+      .select('id, status')
+      .maybeSingle();
     if (subUpdateError) throw subUpdateError;
+    if (!updatedChargeRow) {
+      throw new Error('Autopay charge subscription update matched zero rows.');
+    }
 
     if (!params.subRow.is_test && params.grantReferralRewards) {
       await params.grantReferralRewards(db, params.paymentId);
@@ -942,10 +965,17 @@ export async function processAutopayWebhookEvent(
   const paymentEntity = params.payload?.payload?.payment?.entity as RazorpayPaymentSummary | undefined;
 
   const subscriptionId = subEntity?.id || paymentEntity?.subscription_id || '';
+  const incomingStatus = subEntity?.status ?? paymentEntity?.status ?? null;
   if (!subscriptionId) {
+    console.warn('[razorpay/webhook] Missing subscription identifier', {
+      event: params.event,
+      status: incomingStatus,
+      error: 'missing_subscription_id',
+    });
     return { status: 400, body: { error: 'Subscription webhook missing subscription identifier' } };
   }
 
+  let recordedEventKey = false;
   const { error: dedupeInsertErr } = await db.from('razorpay_webhook_events').insert({
     event_key: params.eventKey,
     event_type: params.event,
@@ -955,9 +985,28 @@ export async function processAutopayWebhookEvent(
 
   if (dedupeInsertErr) {
     if (dedupeInsertErr.code === '23505') {
+      console.info('[razorpay/webhook] Duplicate autopay event ignored', {
+        event: params.event,
+        status: incomingStatus,
+      });
       return { status: 200, body: { received: true, duplicate: true } };
     }
-    throw dedupeInsertErr;
+    if (isMissingWebhookTableError(dedupeInsertErr)) {
+      console.warn('[razorpay/webhook] Webhook event ledger unavailable; continuing', {
+        event: params.event,
+        status: incomingStatus,
+        error: dedupeInsertErr.message,
+      });
+    } else {
+      console.error('[razorpay/webhook] Webhook event ledger insert failed', {
+        event: params.event,
+        status: incomingStatus,
+        error: dedupeInsertErr.message || String(dedupeInsertErr),
+      });
+      throw dedupeInsertErr;
+    }
+  } else {
+    recordedEventKey = true;
   }
 
   try {
@@ -967,8 +1016,20 @@ export async function processAutopayWebhookEvent(
       .eq('razorpay_subscription_id', subscriptionId)
       .maybeSingle();
 
-    if (subErr) throw subErr;
+    if (subErr) {
+      console.error('[razorpay/webhook] Autopay lookup failed', {
+        event: params.event,
+        status: incomingStatus,
+        error: subErr.message || String(subErr),
+      });
+      throw subErr;
+    }
     if (!subRow) {
+      console.warn('[razorpay/webhook] Autopay subscription row not found', {
+        event: params.event,
+        status: incomingStatus,
+        error: 'unknown_subscription',
+      });
       return { status: 200, body: { received: true, ignored: true, reason: 'unknown_subscription' } };
     }
 
@@ -979,9 +1040,18 @@ export async function processAutopayWebhookEvent(
     if (params.event === 'subscription.charged') {
       const paymentId = paymentEntity?.id ? String(paymentEntity.id) : '';
       if (!paymentId) {
+        console.warn('[razorpay/webhook] subscription.charged missing payment ID', {
+          event: params.event,
+          status: incomingStatus,
+          error: 'missing_payment_id',
+        });
         return { status: 400, body: { error: 'subscription.charged missing payment identifier' } };
       }
       if (paymentEntity?.status && paymentEntity.status !== 'captured') {
+        console.info('[razorpay/webhook] Ignored uncaptured subscription payment', {
+          event: params.event,
+          status: paymentEntity.status,
+        });
         return { status: 200, body: { received: true, applied: false, reason: 'payment_not_captured' } };
       }
 
@@ -992,6 +1062,13 @@ export async function processAutopayWebhookEvent(
         rzpSub: subEntity,
         now,
         grantReferralRewards: params.grantReferralRewards,
+      });
+
+      console.info('[razorpay/webhook] Processed subscription.charged', {
+        event: params.event,
+        status: 'active',
+        applied: result.applied,
+        alreadyProcessed: result.alreadyProcessed ?? false,
       });
 
       return {
@@ -1038,22 +1115,63 @@ export async function processAutopayWebhookEvent(
       updates.cancelled_at = row.cancelled_at || fromUnixEpochIso(subEntity?.ended_at) || nowIso;
     }
 
-    const { error: updateError } = await db
+    const { data: updatedRow, error: updateError } = await db
       .from('autopay_subscriptions')
       .update(updates)
-      .eq('id', row.id);
-    if (updateError) throw updateError;
+      .eq('id', row.id)
+      .select('id, status, cancel_at_period_end')
+      .maybeSingle();
+
+    if (updateError) {
+      console.error('[razorpay/webhook] Autopay subscription update failed', {
+        event: params.event,
+        status: nextStatus ?? row.status,
+        error: updateError.message || String(updateError),
+      });
+      throw updateError;
+    }
+    if (!updatedRow) {
+      const zeroRowErr = new Error('Autopay subscription update matched zero rows.');
+      console.error('[razorpay/webhook] Autopay subscription update matched zero rows', {
+        event: params.event,
+        status: nextStatus ?? row.status,
+        error: zeroRowErr.message,
+      });
+      throw zeroRowErr;
+    }
+
+    console.info('[razorpay/webhook] Updated autopay subscription', {
+      event: params.event,
+      status: updatedRow.status,
+    });
 
     return {
       status: 200,
       body: {
         received: true,
         event: params.event,
-        status: updates.status ?? row.status,
+        status: updatedRow.status ?? updates.status ?? row.status,
       },
     };
   } catch (error) {
-    await db.from('razorpay_webhook_events').delete().eq('event_key', params.eventKey);
+    console.error('[razorpay/webhook] Failed autopay webhook event', {
+      event: params.event,
+      status: incomingStatus,
+      error: formatSafeError(error),
+    });
+    if (recordedEventKey) {
+      const { error: cleanupError } = await db
+        .from('razorpay_webhook_events')
+        .delete()
+        .eq('event_key', params.eventKey);
+      if (cleanupError) {
+        console.error('[razorpay/webhook] Failed to rollback event ledger row', {
+          event: params.event,
+          status: incomingStatus,
+          error: cleanupError.message || String(cleanupError),
+        });
+      }
+    }
     throw error;
   }
 }

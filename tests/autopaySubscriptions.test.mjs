@@ -31,6 +31,9 @@ const {
   cancelUserAutopayImmediately,
   SUPPORTED_AUTOPAY_WEBHOOK_EVENTS,
 } = await import('../src/lib/autopayHandlers.ts');
+const { handleRazorpayWebhookPost } = await import('../src/lib/razorpayWebhookHandler.ts');
+const { processRefundWebhookEvent, SUPPORTED_REFUND_WEBHOOK_EVENTS } = await import('../src/lib/razorpayRefundHandlers.ts');
+const { processCapturedPaymentWebhook } = await import('../src/lib/razorpayExpiryHandlers.ts');
 const { handleRazorpayCreateOrder } = await import('../src/lib/securityHandlers.ts');
 const { handleDeleteAccount } = await import('../src/lib/accountSecurityHandlers.ts');
 const { runExpirePlansCron } = await import('../src/lib/planExpiryCron.ts');
@@ -778,4 +781,188 @@ test('UI disclosures, Profile cancellation button, webhook wiring, and migration
   assert.match(migration, /autopay_subscriptions_one_live_per_user_idx/);
   assert.match(migration, /REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER/);
   assert.match(migration, /Non-destructive rollback:/);
+});
+
+test('webhook route handles dashboard subscription.cancelled after app cancel_at_period_end, raw signature whitespace, missing event table, and DB errors', async () => {
+  const secret = 'whsec_live_test_secret';
+  const db = createAutopayMockDb({
+    autopay_subscriptions: [
+      {
+        id: 'sub-row-dash',
+        user_id: 'u-dash',
+        razorpay_subscription_id: 'sub_dash_1',
+        razorpay_plan_id: 'plan_pro_mo',
+        plan: 'pro',
+        granted_plan: 'pro',
+        billing_cycle: 'monthly',
+        status: 'active',
+        is_test: false,
+        cancel_at_period_end: true,
+        last_payment_id: 'pay_first_1',
+        cancelled_at: '2026-12-20T10:00:00.000Z',
+        created_at: '2026-12-01T10:00:00.000Z',
+        updated_at: '2026-12-20T10:00:00.000Z',
+      },
+    ],
+  });
+
+  const payloadObj = {
+    event: 'subscription.cancelled',
+    payload: {
+      subscription: {
+        entity: {
+          id: 'sub_dash_1',
+          status: 'cancelled',
+          current_start: 1796119200,
+          current_end: 1798797600,
+          ended_at: 1798280000,
+        },
+      },
+    },
+  };
+  const rawBody = JSON.stringify(payloadObj);
+  const validSig = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+
+  const routeDeps = (customDb = db, secretOverride = `${secret}\n`) => ({
+    adminDb: () => customDb,
+    webhookSecret: secretOverride,
+    supportedAutopayEvents: SUPPORTED_AUTOPAY_WEBHOOK_EVENTS,
+    supportedRefundEvents: SUPPORTED_REFUND_WEBHOOK_EVENTS,
+    processCapturedPaymentWebhook,
+    processAutopayWebhookEvent,
+    processRefundWebhookEvent,
+    fetchOrder: async () => {
+      throw new Error('unexpected fetchOrder');
+    },
+    fetchPayment: async () => {
+      throw new Error('unexpected fetchPayment');
+    },
+    grantReferralRewards: async () => {},
+    cancelAutopay: cancelUserAutopayImmediately,
+  });
+
+  // 1) Invalid signature returns 401
+  const badSigRes = await handleRazorpayWebhookPost(
+    new Request('http://localhost/api/razorpay/webhook', {
+      method: 'POST',
+      headers: { 'x-razorpay-signature': 'deadbeef', 'content-type': 'application/json' },
+      body: rawBody,
+    }),
+    routeDeps(),
+  );
+  assert.equal(badSigRes.status, 401);
+  assert.equal(db.tables.razorpay_webhook_events.length, 0);
+
+  // 2) Valid signature even with trailing newline in env secret cancels row and records event
+  const okRes = await handleRazorpayWebhookPost(
+    new Request('http://localhost/api/razorpay/webhook', {
+      method: 'POST',
+      headers: {
+        'x-razorpay-signature': validSig,
+        'x-razorpay-event-id': 'evt_dash_cancel_1',
+        'content-type': 'application/json',
+      },
+      body: rawBody,
+    }),
+    routeDeps(),
+  );
+  assert.equal(okRes.status, 200);
+  const okJson = await okRes.json();
+  assert.equal(okJson.status, 'cancelled');
+  assert.equal(db.tables.autopay_subscriptions[0].status, 'cancelled');
+  assert.equal(db.tables.autopay_subscriptions[0].cancel_at_period_end, false);
+  assert.equal(db.tables.autopay_subscriptions[0].cancelled_at, '2026-12-20T10:00:00.000Z');
+  assert.equal(db.tables.razorpay_webhook_events.length, 1);
+  assert.equal(db.tables.razorpay_webhook_events[0].event_key, 'subscription.cancelled:evt_dash_cancel_1');
+
+  // 3) Missing razorpay_webhook_events table (42P01) still updates autopay_subscriptions instead of crashing
+  const missingTableDb = {
+    tables: createAutopayMockDb({
+      autopay_subscriptions: [
+        {
+          id: 'sub-row-no-ledger',
+          user_id: 'u-dash-2',
+          razorpay_subscription_id: 'sub_dash_1',
+          plan: 'pro',
+          granted_plan: 'pro',
+          billing_cycle: 'monthly',
+          status: 'active',
+          cancel_at_period_end: true,
+          cancelled_at: '2026-12-20T10:00:00.000Z',
+        },
+      ],
+    }),
+    from(table) {
+      if (table === 'razorpay_webhook_events') {
+        return {
+          insert: async () => ({
+            data: null,
+            error: { code: '42P01', message: 'relation "public.razorpay_webhook_events" does not exist' },
+          }),
+        };
+      }
+      return this.tables.from(table);
+    },
+  };
+  const missingLedgerRes = await handleRazorpayWebhookPost(
+    new Request('http://localhost/api/razorpay/webhook', {
+      method: 'POST',
+      headers: {
+        'x-razorpay-signature': validSig,
+        'x-razorpay-event-id': 'evt_missing_ledger',
+        'content-type': 'application/json',
+      },
+      body: rawBody,
+    }),
+    routeDeps(missingTableDb),
+  );
+  assert.equal(missingLedgerRes.status, 200);
+  assert.equal(missingTableDb.tables.tables.autopay_subscriptions[0].status, 'cancelled');
+  assert.equal(missingTableDb.tables.tables.autopay_subscriptions[0].cancel_at_period_end, false);
+
+  // 4) Non-missing DB failure returns 500 (not 400 Invalid payload) and rolls back ledger entry
+  const failingUpdateBase = createAutopayMockDb({
+    autopay_subscriptions: [
+      {
+        id: 'sub-row-err',
+        user_id: 'u-err',
+        razorpay_subscription_id: 'sub_dash_1',
+        status: 'active',
+      },
+    ],
+  });
+  const failingUpdateDb = {
+    tables: failingUpdateBase.tables,
+    from(table) {
+      const inner = failingUpdateBase.from(table);
+      if (table === 'autopay_subscriptions') {
+        const origUpdate = inner.update.bind(inner);
+        inner.update = (vals) => {
+          origUpdate(vals);
+          return {
+            eq: () => ({
+              select: () => ({
+                maybeSingle: async () => ({ data: null, error: { message: 'db write failure' } }),
+              }),
+            }),
+          };
+        };
+      }
+      return inner;
+    },
+  };
+  const failRes = await handleRazorpayWebhookPost(
+    new Request('http://localhost/api/razorpay/webhook', {
+      method: 'POST',
+      headers: {
+        'x-razorpay-signature': validSig,
+        'x-razorpay-event-id': 'evt_fail_1',
+        'content-type': 'application/json',
+      },
+      body: rawBody,
+    }),
+    routeDeps(failingUpdateDb),
+  );
+  assert.equal(failRes.status, 500);
+  assert.equal(failingUpdateDb.tables.razorpay_webhook_events.length, 0);
 });
