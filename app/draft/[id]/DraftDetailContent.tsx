@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { isProfileComplete } from '@/lib/isProfileComplete'
-import { isEffectivePaidPlan } from '@/lib/planExpiry'
+import { isEffectivePaidPlan, SAFE_ORGANIZATION_EMBED } from '@/lib/planExpiry'
 
 export default function DraftDetailContent() {
   const params = useParams()
@@ -52,7 +52,7 @@ export default function DraftDetailContent() {
 
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
-        .select('*, organizations(*)')
+        .select(`*, ${SAFE_ORGANIZATION_EMBED}`)
         .eq('id', user.id)
         .single()
 

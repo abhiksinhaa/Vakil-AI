@@ -24,7 +24,8 @@ export default function TasksPage() {
     const { data: mData } = await supabase
       .from('matters')
       .select('id, title, case_type')
-      .eq('user_id', session.user.id);
+      .eq('user_id', session.user.id)
+      .is('org_id', null);
       
     const mmap: Record<string, Matter> = {};
     if (mData) {
@@ -37,6 +38,7 @@ export default function TasksPage() {
       .from('tasks')
       .select('*')
       .eq('user_id', session.user.id)
+      .is('org_id', null)
       .order('due_date', { ascending: true, nullsFirst: false });
     
     if (data) setTasks(data as Task[]);

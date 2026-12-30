@@ -85,10 +85,14 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: 'log
           },
         });
         if (error) throw error;
-        if (data?.user) {
+        if (data?.user && data?.session) {
           await ensureUserRecords();
           await applyPendingReferral();
+          router.replace('/welcome');
+        } else {
+          setSuccessMsg('Account created! Please check your email to confirm your account before signing in.');
         }
+        return;
       }
       router.replace('/generate');
     } catch (err: any) {

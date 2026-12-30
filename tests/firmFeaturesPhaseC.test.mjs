@@ -220,7 +220,7 @@ test('invite remains created and a copyable login link is returned when email de
 
 test('Phase C UI exposes owner seat status, invite-link fallback, and explicit visibility consent', () => {
   const adminPage = read('src/components/FirmAdminPage.tsx');
-  assert.match(adminPage, /3 seats are included \(owner \+ 2 members\)/);
+  assert.match(adminPage, /5 seats are included \(owner \+ 4 members\)/);
   assert.match(adminPage, /Cancel invite/);
   assert.match(adminPage, /Copy link/);
 

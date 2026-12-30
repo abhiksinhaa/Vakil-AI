@@ -13,6 +13,9 @@ export interface Profile {
   drafts_used?: number;
   plan_expires_at?: string | null;
   org_id?: string | null;
+  active_org_id?: string | null;
+  account_track?: 'lawyer' | 'advocate' | 'firm' | null;
+  onboarding_completed_at?: string | null;
   organizations?: {
     id: string;
     name: string;
@@ -183,3 +186,24 @@ export interface CaseRecord {
   created_at?: string;
   updated_at?: string;
 }
+
+export interface FirmWorkspaceMembership {
+  orgId: string;
+  orgName: string;
+  organizationType: string;
+  firmTier: string;
+  logoUrl: string | null;
+  roleId: string | null;
+  roleSlug: string;
+  roleName: string;
+  isOwner: boolean;
+  isActiveSubscription: boolean;
+  permissions: string[];
+  planExpiresAt: string | null;
+  seatsTotal: number;
+  draftsLimit: number;
+}
+
+export type ActiveWorkspace =
+  | { type: 'personal'; orgId: null }
+  | { type: 'firm'; orgId: string };

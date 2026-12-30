@@ -127,7 +127,7 @@ export async function POST(req: Request) {
         const { data: newOrg, error: orgError } = await supabaseAdmin.from('organizations').insert({
           name: orgName,
           owner_id: ownerId,
-          seats_total: 3,
+          seats_total: 5,
           drafts_limit: firmDraftsLimit,
           plan_started_at: new Date().toISOString(),
           plan_payment_id: razorpay_payment_id,

@@ -1,7 +1,7 @@
 import { PLAN_CONFIG } from './plans';
 
 interface CheckoutOptions {
-  plan: 'basic' | 'pro' | 'firm' | 'firm_seat';
+  plan: 'basic' | 'pro';
   billingCycle?: 'monthly' | 'annual';
   userId: string;
   userEmail?: string | null;
@@ -56,7 +56,7 @@ export async function startCheckout({ plan, billingCycle = 'monthly', userId, us
   // 2. Load SDK
   const Razorpay = await loadRazorpayScript();
   await new Promise(resolve => setTimeout(resolve, 2000));
-  const planLabel = plan === 'firm_seat' ? 'Firm extra seat' : `${PLAN_CONFIG[plan].label} plan`;
+  const planLabel = `${PLAN_CONFIG[plan].label} plan`;
 
   // 3. Initialize Razorpay and open checkout
   return new Promise((resolve, reject) => {

@@ -22,6 +22,7 @@ export default function MattersPage() {
       .from('matters')
       .select('*')
       .eq('user_id', session.user.id)
+      .is('org_id', null)
       .order('created_at', { ascending: false });
     
     if (data) setMatters(data as Matter[]);

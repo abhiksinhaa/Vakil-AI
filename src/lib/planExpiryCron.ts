@@ -69,11 +69,23 @@ export async function runExpirePlansCron(
       .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0);
 
     if (expiredOrgIds.length > 0) {
+      // Keep Draftee 2.0 firm_subscriptions status in sync with expired organizations
+      try {
+        await db
+          .from('firm_subscriptions')
+          .update({ status: 'expired', updated_at: nowIso })
+          .in('org_id', expiredOrgIds)
+          .in('status', ['trialing', 'active', 'grace_period'])
+          .lte('current_period_end', nowIso);
+      } catch (fsErr) {
+        console.warn('[cron/expire-plans] firm_subscriptions sync skipped:', fsErr);
+      }
+
       let lastMemberProfileId: string | null = null;
       while (true) {
         let memberProfilesQuery = db
           .from('profiles')
-          .select('id, org_id, plan')
+          .select('id, org_id, plan, plan_expires_at')
           .in('org_id', expiredOrgIds)
           .order('id', { ascending: true })
           .limit(batchSize);
@@ -87,31 +99,60 @@ export async function runExpirePlansCron(
         if (!memberProfiles || memberProfiles.length === 0) break;
 
         lastMemberProfileId = memberProfiles[memberProfiles.length - 1].id;
-        const memberIds = memberProfiles.map((row: any) => row.id);
 
-        const { data: downgradedRows, error: downgradeError } = await db
-          .from('profiles')
-          .update({
-            plan: 'free',
-            drafts_limit: freeDraftLimit,
-            drafts_used: 0,
-            plan_expires_at: null,
-            org_id: null,
-          })
-          .in('id', memberIds)
-          .in('org_id', expiredOrgIds)
-          .select('id');
-        if (downgradeError) throw downgradeError;
+        // NEVER downgrade an active Personal paid subscription ('basic', 'pro', 'premium')
+        // just because a linked Firm organization expired!
+        const legacyFirmMemberIds: string[] = [];
+        const personalPaidLinkedIds: string[] = [];
 
-        const downgradedIds = (downgradedRows || []).map((row: any) => row.id);
-        firmUsersDowngraded += downgradedIds.length;
+        for (const row of memberProfiles) {
+          const normalizedPlan = String(row.plan || 'free').trim().toLowerCase();
+          const isPersonalPaid = normalizedPlan === 'basic' || normalizedPlan === 'pro' || normalizedPlan === 'premium';
+          const expiryMs = row.plan_expires_at ? Date.parse(String(row.plan_expires_at)) : Number.NaN;
+          const personalStillActive = isPersonalPaid && (!row.plan_expires_at || (Number.isFinite(expiryMs) && expiryMs > now.getTime()));
 
-        if (downgradedIds.length > 0) {
-          const { error: subError } = await db
-            .from('subscriptions')
-            .update({ plan: 'free' })
-            .in('id', downgradedIds);
-          if (subError) throw subError;
+          if (personalStillActive) {
+            personalPaidLinkedIds.push(row.id);
+          } else {
+            legacyFirmMemberIds.push(row.id);
+          }
+        }
+
+        if (personalPaidLinkedIds.length > 0) {
+          // Detach expired legacy org_id pointer without touching Personal plan, limits, or expiry
+          const { error: detachError } = await db
+            .from('profiles')
+            .update({ org_id: null })
+            .in('id', personalPaidLinkedIds)
+            .in('org_id', expiredOrgIds);
+          if (detachError) throw detachError;
+        }
+
+        if (legacyFirmMemberIds.length > 0) {
+          const { data: downgradedRows, error: downgradeError } = await db
+            .from('profiles')
+            .update({
+              plan: 'free',
+              drafts_limit: freeDraftLimit,
+              drafts_used: 0,
+              plan_expires_at: null,
+              org_id: null,
+            })
+            .in('id', legacyFirmMemberIds)
+            .in('org_id', expiredOrgIds)
+            .select('id');
+          if (downgradeError) throw downgradeError;
+
+          const downgradedIds = (downgradedRows || []).map((row: any) => row.id);
+          firmUsersDowngraded += downgradedIds.length;
+
+          if (downgradedIds.length > 0) {
+            const { error: subError } = await db
+              .from('subscriptions')
+              .update({ plan: 'free' })
+              .in('id', downgradedIds);
+            if (subError) throw subError;
+          }
         }
 
         if (memberProfiles.length < batchSize) break;

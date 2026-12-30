@@ -121,6 +121,7 @@ export default function Dashboard() {
       .from('matters')
       .select('*')
       .eq('user_id', userId)
+      .is('org_id', null)
       .eq('status', 'active')
       .order('created_at', { ascending: false })
       .limit(3);
@@ -131,13 +132,15 @@ export default function Dashboard() {
       .from('tasks')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
+      .is('org_id', null)
       .eq('status', 'pending');
     if (tasksCount !== null) setPendingTasksCount(tasksCount);
 
     const { count: dCount } = await supabase
       .from('drafts')
       .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId);
+      .eq('user_id', userId)
+      .is('org_id', null);
     if (dCount !== null) setDraftsCount(dCount);
 
     const now = new Date();
@@ -148,6 +151,7 @@ export default function Dashboard() {
       .from('hearings')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
+      .is('org_id', null)
       .eq('hearing_date', todayStr);
     if (hCount !== null) setHearingsCount(hCount);
 
@@ -155,6 +159,7 @@ export default function Dashboard() {
       .from('tasks')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
+      .is('org_id', null)
       .eq('status', 'pending')
       .in('due_date', [todayStr, tomorrowStr]);
     if (dlCount !== null) setDeadlinesCount(dlCount);

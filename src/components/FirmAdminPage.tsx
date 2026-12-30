@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import Navbar from './Navbar';
 import { useApp } from '../context/AppContext';
 import { createClient } from '../lib/supabase';
-import { startCheckout } from '../lib/razorpay';
 import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import { Users, Trash2, Mail, Plus, Eye, FileDown } from 'lucide-react';
 import { createDraftPdfBlob } from '../lib/exportDraftPdf';
@@ -309,27 +308,8 @@ export default function FirmAdminPage() {
     }
   };
 
-  const handleBuySeat = async () => {
-    if (!session?.user?.id) return;
-    
-    setActionLoading(true);
-    try {
-      await startCheckout({
-        plan: 'firm_seat',
-        billingCycle: 'monthly',
-        userId: session.user.id,
-        userEmail: session.user.email,
-        userName: profile?.full_name || session.user.email,
-        onSuccess: async () => {
-          await fetchOrgData();
-          alert('Seat purchased successfully!');
-        }
-      });
-    } catch (err: any) {
-      alert(err.message || 'Failed to purchase seat');
-    } finally {
-      setActionLoading(false);
-    }
+  const handleBuySeat = () => {
+    window.location.href = '/firm/pricing';
   };
 
   const getDraftPdf = async (draft: FirmDraft, download = false) => {
@@ -423,7 +403,7 @@ export default function FirmAdminPage() {
               Retry
             </button>
           )}
-          {!profile?.org_id && <a href="/pricing" className="btn-primary">View Pricing</a>}
+          {!profile?.org_id && <a href="/firm/onboarding" className="btn-primary">Set up Firm Workspace</a>}
         </div>
       </div>
     );
@@ -434,7 +414,7 @@ export default function FirmAdminPage() {
     1,
     members.filter((member) => ['active', 'invited'].includes(member.status)).length + (ownerIsListed ? 0 : 1),
   );
-  const seatLimit = Math.max(3, org.seats_total || 3);
+  const seatLimit = Math.max(5, org.seats_total || 5);
 
   return (
     <div className="min-h-screen bg-white flex flex-col relative">
@@ -460,14 +440,14 @@ export default function FirmAdminPage() {
               <span className="text-cream/50 mb-1">/ {seatLimit} used</span>
             </div>
             <p className="mt-2 text-sm text-cream/60">
-              3 seats are included (owner + 2 members){seatLimit > 3 ? '; paid extra seats are also active.' : '.'}
+              5 seats are included (owner + 4 members){seatLimit > 5 ? '; paid extra seats are also active.' : '.'}
             </p>
             <button 
               onClick={handleBuySeat} 
               disabled={actionLoading}
               className="keep-action-box mt-4 w-full py-2 rounded-md bg-gold text-white border border-gold hover:bg-gold/90 transition-colors text-sm font-medium flex items-center justify-center gap-2"
             >
-              <Plus className="w-4 h-4" /> Buy Extra Seat (₹299)
+              <Plus className="w-4 h-4" /> Manage Plan &amp; Seats (₹299/extra seat)
             </button>
           </div>
         </div>

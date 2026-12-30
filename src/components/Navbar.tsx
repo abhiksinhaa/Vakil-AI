@@ -8,6 +8,7 @@ import { useApp } from '../context/AppContext';
 import { isFirmReferralRestricted } from '../lib/referralEligibility';
 import NotificationBell from './NotificationBell';
 import FirmInvitePrompt from './FirmInvitePrompt';
+import WorkspaceSelector from './WorkspaceSelector';
 
 function getUserInitials(session, profile) {
   const name =
@@ -66,10 +67,15 @@ function NavDropdown({ open, onClose, align = 'right', children }) {
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { isPro, session, profile } = useApp();
+  const { isPro, session, profile, isFirmOnly, firmWorkspaces, activeWorkspace } = useApp();
   const [profileOpen, setProfileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [isFirmOwner, setIsFirmOwner] = useState(false);
+  const isFirmExperience = isFirmOnly || activeWorkspace.type === 'firm';
+  const canSeeFirmOnboarding =
+    profile?.account_track === 'firm' ||
+    firmWorkspaces.length > 0 ||
+    Boolean(profile?.org_id);
 
   const initials = getUserInitials(session, profile);
 
@@ -153,7 +159,7 @@ export default function Navbar() {
             </svg>
           </button>
 
-          <Link href="/dashboard" className="flex items-center gap-2 shrink-0">
+          <Link href={isFirmExperience ? '/firm/dashboard' : '/dashboard'} className="flex items-center gap-2 shrink-0">
             <img src="/logo.png" alt="Draftee" style={{ height: '28px', width: 'auto', objectFit: 'contain' }} />
             <span className="text-cream font-medium text-lg tracking-wide">draftee.in</span>
           </Link>
@@ -197,17 +203,22 @@ export default function Navbar() {
 
               {/* Nav links — use plain <a> tags, NOT Link component */}
               {[
-                { href: '/generate', label: 'Create New Draft', icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /> },
-                { href: '/history',  label: 'Draft History', icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /> },
+                { href: '/generate', label: 'Create New Draft', personalOnly: true, icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /> },
+                { href: '/history',  label: 'Draft History', personalOnly: true, icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /> },
+                { href: '/firm/dashboard', label: 'Firm Dashboard', firmOnly: true, icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h18v18H3zM9 3v18M9 9h12M9 15h12" /> },
+                { href: '/firm/pricing', label: 'Firm Plan & Billing', firmOnly: true, icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /> },
                 { href: '/profile',  label: 'My Profile', icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /> },
                 { href: '/firm/admin', label: 'Admin Dashboard', firmOwnerOnly: true, icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h18v18H3zM9 3v18M9 9h12M9 15h12" /> },
                 { href: '/help',     label: 'Help Center', icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /> },
                 { href: '/refer',    label: 'Refer & Earn', icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /> },
                 { href: '/pricing',  label: 'Unlock Premium', icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /> },
-              ].filter(({ href, firmOwnerOnly }) => (
+              ].filter(({ href, firmOwnerOnly, firmOnly, personalOnly }) => (
                 (!firmOwnerOnly || isFirmOwner) &&
+                (!firmOnly || isFirmExperience) &&
+                (!personalOnly || !isFirmExperience) &&
+                (href !== '/pricing' || !isFirmExperience) &&
                 (href !== '/refer' ||
-                  Boolean(profile && !isFirmReferralRestricted(profile, session?.user?.id)))
+                  (!isFirmExperience && Boolean(profile && !isFirmReferralRestricted(profile, session?.user?.id))))
               )).map(({ href, label, icon }) => (
                 <a
                   key={href}
@@ -236,8 +247,9 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Right: Search → Notifications → Profile */}
+        {/* Right: Workspace → Notifications → Profile */}
         <div className="flex items-center gap-2 sm:gap-4">
+          {session && <WorkspaceSelector />}
           {/* Search Icon Placeholder */}
           <button
             type="button"
@@ -275,6 +287,11 @@ export default function Navbar() {
                   <Link href="/settings" onClick={closeAll} className="block w-full text-left px-4 py-2.5 text-sm transition-colors text-cream/80 hover:text-gold">
                     Settings
                   </Link>
+                  {canSeeFirmOnboarding && (
+                    <Link href="/firm/onboarding" onClick={closeAll} className="block w-full text-left px-4 py-2.5 text-sm transition-colors text-cream/80 hover:text-gold">
+                      Create or Join Firm
+                    </Link>
+                  )}
                   <div className="h-px bg-border my-1" />
                   <button
                     type="button"

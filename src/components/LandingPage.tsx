@@ -213,7 +213,7 @@ export default function LandingPage() {
           <div className="landing-feature">
             <h3 className="landing-audience-title">Law firms:</h3>
             <ul className="landing-audience-list">
-              <li>One Firm plan with 500 pooled drafts a month, shared by the owner and two members.</li>
+              <li>One Firm plan at ₹1,999/month with 500 pooled drafts a month for up to 5 members (₹299 per additional active member/month).</li>
               <li>The owner invites members and sees an admin dashboard: drafts per member, tasks, hearings and deadlines.</li>
               <li>Review any document as a private PDF, with no download needed.</li>
             </ul>
@@ -319,7 +319,7 @@ export default function LandingPage() {
             <div className="landing-workspace-items">
               <div className="landing-workspace-item">
                 <div className="landing-workspace-name">Firm plan</div>
-                <p className="landing-workspace-desc">500 pooled drafts a month shared by the owner and two members.</p>
+                <p className="landing-workspace-desc">₹1,999/month for up to 5 members with 500 pooled drafts a month (₹299 per additional active member/month).</p>
               </div>
               <div className="landing-workspace-item">
                 <div className="landing-workspace-name">Team invites</div>

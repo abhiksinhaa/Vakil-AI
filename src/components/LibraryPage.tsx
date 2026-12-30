@@ -59,7 +59,8 @@ export default function LibraryPage() {
     const { data: mData } = await supabase
       .from('matters')
       .select('id, title, case_type')
-      .eq('user_id', session.user.id);
+      .eq('user_id', session.user.id)
+      .is('org_id', null);
 
     const mmap: Record<string, Matter> = {};
     if (mData) {
@@ -71,6 +72,7 @@ export default function LibraryPage() {
       .from('drafts')
       .select('*')
       .eq('user_id', session.user.id)
+      .is('org_id', null)
       .neq('draft_type', '_TMP_UPLOAD_')
       .order('created_at', { ascending: false });
 

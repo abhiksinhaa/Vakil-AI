@@ -26,7 +26,7 @@ import { DRAFT_TYPES as NEW_DRAFT_TYPES } from '../data/legalDraftTypes';
 import type { Profile } from '../lib/types';
 import { supabase } from '../lib/supabase';
 import { getFreeTrialStatus } from '../lib/plans';
-import { getEffectivePlanDetails } from '../lib/planExpiry';
+import { getEffectivePlanDetails, SAFE_ORGANIZATION_EMBED } from '../lib/planExpiry';
 
 const AFFIDAVIT_SUB_TYPES = [
   "General Affidavit",
@@ -153,7 +153,7 @@ export default function DraftGenerator() {
       
       const { data, error } = await supabase
         .from('profiles')
-        .select('plan, drafts_used, drafts_limit, plan_expires_at, full_name, advocate_name, org_id, organizations(*), created_at')
+        .select(`plan, drafts_used, drafts_limit, plan_expires_at, full_name, advocate_name, org_id, ${SAFE_ORGANIZATION_EMBED}, created_at`)
         .eq('id', user.id)
         .single()
       

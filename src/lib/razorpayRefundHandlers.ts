@@ -2,6 +2,7 @@ import type {
   RazorpayPaymentSummary,
   fetchRazorpayPayment,
 } from './razorpayServer';
+import { recordFirmAuditLog } from './firm/audit';
 
 export const SUPPORTED_REFUND_WEBHOOK_EVENTS = new Set([
   'payment.refunded',
@@ -29,6 +30,16 @@ function isMissingWebhookTableError(error: any) {
     code === '42P01' ||
     code === 'PGRST205' ||
     message.includes('razorpay_webhook_events')
+  );
+}
+
+function isMissingFirmSubsTableError(error: any) {
+  const code = String(error?.code || '');
+  const message = String(error?.message || '');
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    message.includes('firm_subscriptions')
   );
 }
 
@@ -175,6 +186,103 @@ export async function processRefundWebhookEvent(
     }
 
     if (!payment?.user_id) {
+      // Check Draftee 2.0 Firm Edition subscriptions (kept isolated from Personal payments/profiles)
+      const { data: firmSub, error: firmSubErr } = await db
+        .from('firm_subscriptions')
+        .select('id, org_id, status, amount_paise, razorpay_payment_id')
+        .eq('razorpay_payment_id', paymentId)
+        .maybeSingle();
+
+      if (firmSubErr && !isMissingFirmSubsTableError(firmSubErr)) {
+        console.error('[razorpay/webhook] Firm subscription lookup failed:', firmSubErr);
+        await releaseEventKey();
+        return { status: 500, body: { error: 'Could not find firm subscription payment' } };
+      }
+
+      if (firmSub?.org_id) {
+        let firmFullRefund = inlineCheck.known ? inlineCheck.isFullRefund : false;
+        if (!inlineCheck.known) {
+          if (!params.fetchPayment) {
+            if (paymentEntity?.status === 'refunded') {
+              firmFullRefund = true;
+            } else {
+              await releaseEventKey();
+              return { status: 500, body: { error: 'Unable to verify full refund amount' } };
+            }
+          } else {
+            remotePayment = (await params.fetchPayment(paymentId)) as RazorpayPaymentWithRefunds;
+            firmFullRefund = evaluateFullRefundStatus({ remotePayment }).isFullRefund;
+          }
+        }
+
+        if (!firmFullRefund) {
+          return {
+            status: 200,
+            body: { received: true, reverted: false, partial: true, scope: 'firm_subscription' },
+          };
+        }
+
+        if (firmSub.status === 'refunded') {
+          return {
+            status: 200,
+            body: { received: true, reverted: false, alreadyProcessed: true, scope: 'firm_subscription' },
+          };
+        }
+
+        const prevFirmStatus = firmSub.status || 'active';
+        const { data: claimedSub, error: claimSubErr } = await db
+          .from('firm_subscriptions')
+          .update({ status: 'refunded', updated_at: nowIso })
+          .eq('id', firmSub.id)
+          .neq('status', 'refunded')
+          .select('id')
+          .maybeSingle();
+
+        if (claimSubErr) {
+          console.error('[razorpay/webhook] Firm subscription refund claim failed:', claimSubErr);
+          await releaseEventKey();
+          return { status: 500, body: { error: 'Could not update firm subscription refund status' } };
+        }
+        if (!claimedSub) {
+          return {
+            status: 200,
+            body: { received: true, reverted: false, alreadyProcessed: true, scope: 'firm_subscription' },
+          };
+        }
+
+        const { error: orgRefundErr } = await db
+          .from('organizations')
+          .update({ refunded_at: nowIso, updated_at: nowIso })
+          .eq('id', firmSub.org_id)
+          .eq('plan_payment_id', paymentId)
+          .is('refunded_at', null);
+
+        if (orgRefundErr) {
+          await db
+            .from('firm_subscriptions')
+            .update({ status: prevFirmStatus, updated_at: nowIso })
+            .eq('id', firmSub.id)
+            .eq('status', 'refunded');
+          await releaseEventKey();
+          console.error('[razorpay/webhook] Organization refund update failed:', orgRefundErr);
+          return { status: 500, body: { error: 'Could not update organization refund state' } };
+        }
+
+        await recordFirmAuditLog(db, {
+          orgId: firmSub.org_id,
+          actorId: null,
+          entityType: 'firm_subscription',
+          entityId: paymentId,
+          action: 'subscription.refunded',
+          metadata: { refundId, event: params.event },
+        });
+
+        return {
+          status: 200,
+          body: { received: true, reverted: true, scope: 'firm_subscription', orgId: firmSub.org_id },
+        };
+      }
+
       console.warn('[razorpay/webhook] No payment found for refunded payment:', {
         orderId,
         paymentId,

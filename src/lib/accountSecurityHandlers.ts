@@ -78,6 +78,9 @@ async function ensureProfile(db: any, user: AuthenticatedUser) {
     court_jurisdiction: '',
     referral_code: await createReferralCode(db),
     referred_by: null,
+    account_track: null,
+    onboarding_completed_at: null,
+    active_org_id: null,
     theme: 'dark',
     language: 'English',
     preferred_draft_language: 'English',
@@ -90,7 +93,24 @@ async function ensureProfile(db: any, user: AuthenticatedUser) {
     created_at: now,
     updated_at: now,
   };
-  const { error } = await db.from('profiles').insert(profile);
+  let { error } = await db.from('profiles').insert(profile);
+  if (
+    error &&
+    (error.code === '42703' ||
+      error.code === 'PGRST204' ||
+      String(error.message || '').includes('account_track') ||
+      String(error.message || '').includes('onboarding_completed_at') ||
+      String(error.message || '').includes('active_org_id'))
+  ) {
+    const {
+      account_track: _accountTrack,
+      onboarding_completed_at: _onboardingCompletedAt,
+      active_org_id: _activeOrgId,
+      ...legacyProfile
+    } = profile;
+    const retry = await db.from('profiles').insert(legacyProfile);
+    error = retry.error;
+  }
   if (error && error.code !== '23505') throw error;
 
   const result = await findProfile(db, user.id);

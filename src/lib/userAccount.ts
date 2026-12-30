@@ -11,7 +11,7 @@ import {
   normalizePlan,
   PLAN_CONFIG,
 } from './plans';
-import { getEffectivePlanDetails } from './planExpiry';
+import { getEffectivePlanDetails, SAFE_ORGANIZATION_EMBED } from './planExpiry';
 
 export const PLAN_PRICING = PLAN_CONFIG;
 
@@ -65,7 +65,7 @@ export async function checkAndHandlePlanExpiry(userId: string, profile?: Partial
 async function getProfileRow(userId: string): Promise<Profile | null> {
   const { data: byUserId, error: userIdError } = await supabase
     .from('profiles')
-    .select('*, organizations(*)')
+    .select(`*, ${SAFE_ORGANIZATION_EMBED}`)
     .eq('user_id', userId)
     .maybeSingle();
 
@@ -76,7 +76,7 @@ async function getProfileRow(userId: string): Promise<Profile | null> {
 
   const { data: byId, error: idError } = await supabase
     .from('profiles')
-    .select('*, organizations(*)')
+    .select(`*, ${SAFE_ORGANIZATION_EMBED}`)
     .eq('id', userId)
     .maybeSingle();
 
