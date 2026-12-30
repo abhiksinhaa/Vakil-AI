@@ -168,7 +168,7 @@ export async function runExpirePlansCron(
   while (true) {
     let profileQuery = db
       .from('profiles')
-      .select('id, plan, plan_expires_at, org_id, organizations(id, plan_started_at, plan_expires_at, refunded_at)')
+      .select('id, plan, plan_expires_at, org_id, organizations!org_id(id, plan_started_at, plan_expires_at, refunded_at)')
       .neq('plan', 'free')
       .not('plan_expires_at', 'is', null)
       .lte('plan_expires_at', nowIso)

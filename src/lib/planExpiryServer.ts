@@ -61,7 +61,7 @@ export async function resolveServerEffectivePlan(
   if (!profile) {
     const { data, error } = await db
       .from('profiles')
-      .select('id, plan, drafts_limit, drafts_used, plan_expires_at, org_id, created_at, daily_draft_count, last_draft_date, organizations(*)')
+      .select('id, plan, drafts_limit, drafts_used, plan_expires_at, org_id, created_at, daily_draft_count, last_draft_date, organizations!org_id(*)')
       .eq('id', userId)
       .maybeSingle();
     if (error) throw error;

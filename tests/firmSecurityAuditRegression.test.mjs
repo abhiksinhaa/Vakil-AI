@@ -837,10 +837,10 @@ test('16. W1/W2 RLS hardening and SAFE_ORGANIZATION_EMBED replace organizations(
   // Must NOT revoke SELECT on public.organizations in Migration 1 (keeps live afe610a safe during rollout)
   assert.doesNotMatch(mig1, /REVOKE\s+SELECT\s+ON\s+TABLE\s+public\.organizations\b/i);
 
-  // Shared safe embed constant excludes sensitive metadata columns
+  // Shared safe embed constant excludes sensitive metadata columns and disambiguates profiles.org_id
   assert.match(
     planExpiry,
-    /export const SAFE_ORGANIZATION_EMBED\s*=\s*'organizations\(id, name, owner_id, seats_total, drafts_limit, plan_started_at, plan_expires_at, refunded_at\)'/,
+    /export const SAFE_ORGANIZATION_EMBED\s*=\s*'organizations!org_id\(id, name, owner_id, seats_total, drafts_limit, plan_started_at, plan_expires_at, refunded_at\)'/,
   );
   assert.doesNotMatch(planExpiry, /SAFE_ORGANIZATION_EMBED[\s\S]*?(email|phone|address|settings_json|ai_instructions|plan_payment_id)/);
 
@@ -849,5 +849,21 @@ test('16. W1/W2 RLS hardening and SAFE_ORGANIZATION_EMBED replace organizations(
     const content = read(file);
     assert.match(content, /SAFE_ORGANIZATION_EMBED/, `Expected SAFE_ORGANIZATION_EMBED in ${file}`);
     assert.doesNotMatch(content, /organizations\(\*\)/, `Unexpected organizations(*) in ${file}`);
+  }
+});
+
+test('17. All profiles -> organizations embeds disambiguate profiles.org_id (prevents PGRST201 after active_org_id FK)', () => {
+  const embedSites = [
+    'src/lib/accountSecurityHandlers.ts',
+    'src/lib/planExpiry.ts',
+    'src/lib/planExpiryServer.ts',
+    'src/lib/planExpiryCron.ts',
+    'app/api/gemini/route.ts',
+  ];
+
+  for (const file of embedSites) {
+    const content = read(file);
+    assert.match(content, /organizations!org_id\(/, `Expected organizations!org_id(...) in ${file}`);
+    assert.doesNotMatch(content, /(?<![!\w])organizations\(/, `Ambiguous organizations(...) embed found in ${file}`);
   }
 });

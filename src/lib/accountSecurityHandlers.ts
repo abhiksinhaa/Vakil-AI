@@ -50,7 +50,7 @@ async function createReferralCode(db: any) {
 async function findProfile(db: any, userId: string) {
   return db
     .from('profiles')
-    .select('*, organizations(*)')
+    .select('*, organizations!org_id(*)')
     .eq('id', userId)
     .maybeSingle();
 }
