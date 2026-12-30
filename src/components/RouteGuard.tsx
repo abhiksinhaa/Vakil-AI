@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useApp } from '../context/AppContext';
+import { canAccessFirmNavigation, resolvePostAuthDestination } from '../lib/onboardingRouting';
 
 const ONBOARDING_EXEMPT_PREFIXES = ['/welcome', '/firm/onboarding', '/firm/join'];
 const INVITE_JOIN_PREFIX = '/firm/join';
@@ -39,15 +40,50 @@ function LoadingScreen() {
   );
 }
 
+function WorkspaceErrorScreen({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-white px-4 text-[#142d57]">
+      <div className="max-w-md w-full rounded-xl border border-red-200 bg-red-50 p-6 text-center space-y-4">
+        <h1 className="text-lg font-semibold text-red-800">Unable to load your workspace</h1>
+        <p className="text-sm text-red-700">{message}</p>
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onRetry}
+            className="rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1e40af] cursor-pointer"
+          >
+            Retry
+          </button>
+          <a
+            href="/login"
+            className="rounded-lg border border-[#d1e0f5] bg-white px-4 py-2 text-sm font-medium text-[#142d57] hover:bg-[#f8fbff]"
+          >
+            Back to Sign In
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Protected({ children }: { children: ReactNode }) {
   const {
     session,
     profile,
     authLoading,
     accountLoading,
+    workspacesLoaded,
+    workspacesError,
     needsOnboarding,
     isFirmOnly,
     firmWorkspaces,
+    refreshAccount,
   } = useApp();
   const router = useRouter();
   const pathname = usePathname();
@@ -57,22 +93,24 @@ export function Protected({ children }: { children: ReactNode }) {
   const isFirmInviteRoute = matchesPrefix(pathname, [INVITE_JOIN_PREFIX]);
   const isFirmRoute = matchesPrefix(pathname, ['/firm']);
   const isPersonalOnlyRoute = matchesPrefix(pathname, PERSONAL_ONLY_PREFIXES);
-  const isFirmCapable =
-    profile?.account_track === 'firm' ||
-    firmWorkspaces.length > 0 ||
-    Boolean(profile?.org_id);
+  const isFirmCapable = canAccessFirmNavigation({
+    accountTrack: profile?.account_track,
+    firmCount: firmWorkspaces.length,
+    orgId: profile?.org_id,
+  });
   const firmHomePath = firmWorkspaces.length > 0 ? '/firm/dashboard' : '/firm/onboarding';
+  const accountReady = !authLoading && Boolean(session) && !accountLoading && workspacesLoaded && !workspacesError;
   const blockFirmUserOnPersonalRoute =
-    !authLoading && session && !accountLoading && !needsOnboarding && isFirmOnly && isPersonalOnlyRoute;
+    accountReady && !needsOnboarding && isFirmOnly && isPersonalOnlyRoute;
   const blockPersonalUserOnFirmRoute =
-    !authLoading && session && !accountLoading && !needsOnboarding && !isFirmCapable && isFirmRoute && !isFirmInviteRoute;
+    accountReady && !needsOnboarding && !isFirmCapable && isFirmRoute && !isFirmInviteRoute;
 
   useEffect(() => {
     if (!authLoading && !session) {
       router.replace('/login');
       return;
     }
-    if (!authLoading && session && !accountLoading && needsOnboarding && !isOnboardingExempt) {
+    if (accountReady && needsOnboarding && !isOnboardingExempt) {
       router.replace('/welcome');
       return;
     }
@@ -86,7 +124,7 @@ export function Protected({ children }: { children: ReactNode }) {
   }, [
     authLoading,
     session,
-    accountLoading,
+    accountReady,
     needsOnboarding,
     isOnboardingExempt,
     blockFirmUserOnPersonalRoute,
@@ -96,7 +134,11 @@ export function Protected({ children }: { children: ReactNode }) {
   ]);
 
   if (authLoading || !session) return <LoadingScreen />;
-  if (!accountLoading && needsOnboarding && !isOnboardingExempt) return <LoadingScreen />;
+  if (workspacesError) {
+    return <WorkspaceErrorScreen message={workspacesError} onRetry={() => void refreshAccount()} />;
+  }
+  if (accountLoading || !workspacesLoaded) return <LoadingScreen />;
+  if (needsOnboarding && !isOnboardingExempt) return <LoadingScreen />;
   if (blockFirmUserOnPersonalRoute || blockPersonalUserOnFirmRoute) return <LoadingScreen />;
   return <>{children}</>;
 }
@@ -106,34 +148,41 @@ export function PublicOnly({ children }: { children: ReactNode }) {
     session,
     authLoading,
     accountLoading,
+    workspacesLoaded,
+    workspacesError,
     needsOnboarding,
     isFirmOnly,
     activeWorkspace,
     firmWorkspaces,
+    refreshAccount,
   } = useApp();
   const router = useRouter();
-
-  useEffect(() => {
-    if (!authLoading && session && !accountLoading) {
-      if (needsOnboarding) {
-        router.replace('/welcome');
-      } else if (isFirmOnly || activeWorkspace.type === 'firm') {
-        router.replace(firmWorkspaces.length > 0 ? '/firm/dashboard' : '/firm/onboarding');
-      } else {
-        router.replace('/generate');
-      }
-    }
-  }, [
+  const destination = resolvePostAuthDestination({
     authLoading,
-    session,
+    hasSession: Boolean(session),
     accountLoading,
+    workspacesLoaded,
+    workspacesError,
     needsOnboarding,
     isFirmOnly,
-    activeWorkspace.type,
-    firmWorkspaces.length,
-    router,
-  ]);
+    activeWorkspaceType: activeWorkspace.type,
+    firmCount: firmWorkspaces.length,
+  });
 
+  useEffect(() => {
+    if (
+      destination === '/welcome' ||
+      destination === '/firm/dashboard' ||
+      destination === '/firm/onboarding' ||
+      destination === '/dashboard'
+    ) {
+      router.replace(destination);
+    }
+  }, [destination, router]);
+
+  if (destination === 'error' && session) {
+    return <WorkspaceErrorScreen message={workspacesError || 'Unable to load workspace.'} onRetry={() => void refreshAccount()} />;
+  }
   if (authLoading || session) return <LoadingScreen />;
   return <>{children}</>;
 }

@@ -41,6 +41,8 @@ interface AppContextValue {
   subscription: Subscription | null;
   isPro: boolean;
   accountLoading: boolean;
+  workspacesLoaded: boolean;
+  workspacesError: string | null;
   needsOnboarding: boolean;
   isFirmOnly: boolean;
   hasPersonalSubscription: boolean;
@@ -75,6 +77,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [accountLoading, setAccountLoading] = useState(false);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
+  const [workspacesError, setWorkspacesError] = useState<string | null>(null);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [isFirmOnly, setIsFirmOnly] = useState(false);
   const [hasPersonalSubscription, setHasPersonalSubscription] = useState(false);
@@ -133,6 +137,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       setSubscription(null);
       setFirmWorkspaces([]);
+      setLoadedUserId(null);
+      setWorkspacesError(null);
       setNeedsOnboarding(false);
       setIsFirmOnly(false);
       setHasPersonalSubscription(false);
@@ -140,6 +146,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
     setAccountLoading(true);
+    setWorkspacesError(null);
     try {
       await ensureUserRecords();
       const [p, s, sessionRes] = await Promise.all([
@@ -154,26 +161,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       const token = sessionRes.data.session?.access_token;
-      if (token) {
-        const wsRes = await fetch('/api/workspaces', {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: 'no-store',
-        });
-        if (wsRes.ok) {
-          const wsData = await wsRes.json();
-          setNeedsOnboarding(Boolean(wsData.needsOnboarding));
-          setIsFirmOnly(Boolean(wsData.isFirmOnly));
-          setHasPersonalSubscription(Boolean(wsData.hasPersonalSubscription));
-          setFirmWorkspaces(Array.isArray(wsData.firms) ? wsData.firms : []);
-          if (wsData.activeWorkspace?.type === 'firm' && wsData.activeWorkspace?.orgId) {
-            setActiveWorkspace({ type: 'firm', orgId: wsData.activeWorkspace.orgId });
-          } else {
-            setActiveWorkspace({ type: 'personal', orgId: null });
-          }
-        }
+      if (!token) {
+        setWorkspacesError('Your session has expired. Please sign in again.');
+        return;
       }
+
+      const wsRes = await fetch('/api/workspaces', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      const wsData = await wsRes.json().catch(() => null);
+      if (!wsRes.ok || !wsData || typeof wsData !== 'object') {
+        const message =
+          wsData && typeof wsData === 'object' && 'error' in wsData && typeof wsData.error === 'string'
+            ? wsData.error
+            : 'Unable to load your workspace status. Please try again.';
+        setWorkspacesError(message);
+        return;
+      }
+
+      setNeedsOnboarding(Boolean(wsData.needsOnboarding));
+      setIsFirmOnly(Boolean(wsData.isFirmOnly));
+      setHasPersonalSubscription(Boolean(wsData.hasPersonalSubscription));
+      setFirmWorkspaces(Array.isArray(wsData.firms) ? wsData.firms : []);
+      if (wsData.activeWorkspace?.type === 'firm' && wsData.activeWorkspace?.orgId) {
+        setActiveWorkspace({ type: 'firm', orgId: wsData.activeWorkspace.orgId });
+      } else {
+        setActiveWorkspace({ type: 'personal', orgId: null });
+      }
+      setLoadedUserId(userId);
     } catch (err) {
       console.error('Account load error:', err);
+      setWorkspacesError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Unable to load your workspace status. Please try again.',
+      );
     } finally {
       setAccountLoading(false);
     }
@@ -251,6 +274,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [activeFirm],
   );
 
+  const workspacesLoaded = Boolean(userId && loadedUserId === userId);
+  const effectiveAccountLoading =
+    accountLoading || Boolean(userId && !workspacesLoaded && !workspacesError);
+
   const value = useMemo<AppContextValue>(
     () => ({
       session,
@@ -261,7 +288,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       profile,
       subscription,
       isPro: isProActive(subscription, profile),
-      accountLoading,
+      accountLoading: effectiveAccountLoading,
+      workspacesLoaded,
+      workspacesError,
       needsOnboarding,
       isFirmOnly,
       hasPersonalSubscription,
@@ -282,7 +311,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFontSizeMode,
       profile,
       subscription,
-      accountLoading,
+      effectiveAccountLoading,
+      workspacesLoaded,
+      workspacesError,
       needsOnboarding,
       isFirmOnly,
       hasPersonalSubscription,

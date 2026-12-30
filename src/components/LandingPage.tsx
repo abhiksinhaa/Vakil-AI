@@ -3,13 +3,37 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useApp } from '../context/AppContext';
+import { resolveWorkspaceHomePath } from '../lib/onboardingRouting';
 import '../styles/landing.css';
 
 export default function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
-  const { session } = useApp();
+  const {
+    session,
+    needsOnboarding,
+    isFirmOnly,
+    activeWorkspace,
+    firmWorkspaces,
+    accountLoading,
+    workspacesLoaded,
+  } = useApp();
+  const dashboardHref =
+    accountLoading || !workspacesLoaded
+      ? '/welcome'
+      : resolveWorkspaceHomePath({
+          needsOnboarding,
+          isFirmOnly,
+          activeWorkspaceType: activeWorkspace.type,
+          firmCount: firmWorkspaces.length,
+        });
+  const dashboardLabel =
+    dashboardHref === '/welcome'
+      ? 'Continue Setup'
+      : dashboardHref.startsWith('/firm')
+        ? 'Go to Firm Workspace'
+        : 'Go to Dashboard';
   const videoEmbedUrl = 'https://www.youtube.com/embed/9b8OuLwqtFI';
 
   useEffect(() => {
@@ -58,9 +82,10 @@ export default function LandingPage() {
           </div>
           <div className="landing-nav-actions">
             {session ? (
-              <Link href="/dashboard" className="landing-btn-gold">Go to Dashboard</Link>
+              <Link href={dashboardHref} className="landing-btn-gold">{dashboardLabel}</Link>
             ) : (
               <>
+                <Link href="/signup?intent=firm" className="landing-btn-text" onClick={() => setMobileMenuOpen(false)}>For Law Firms</Link>
                 <Link href="/login" className="landing-btn-text">Sign In</Link>
                 <Link href="/signup" className="landing-btn-gold">Get Started Free</Link>
               </>

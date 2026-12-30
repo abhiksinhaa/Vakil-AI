@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Briefcase, Building2, Check, Scale } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../lib/supabase';
+import { resolvePostAuthDestination } from '../../lib/onboardingRouting';
 
 type TrackChoice = 'lawyer' | 'advocate' | 'firm';
 
@@ -69,19 +70,42 @@ const TRACK_OPTIONS: Array<{
 
 export default function AccountSelectionPage() {
   const router = useRouter();
-  const { session, accountLoading, needsOnboarding, activeWorkspace, refreshAccount } = useApp();
+  const {
+    session,
+    authLoading,
+    accountLoading,
+    workspacesLoaded,
+    workspacesError,
+    needsOnboarding,
+    isFirmOnly,
+    firmWorkspaces,
+    activeWorkspace,
+    refreshAccount,
+  } = useApp();
   const [submitting, setSubmitting] = useState<TrackChoice | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const destination = resolvePostAuthDestination({
+    authLoading,
+    hasSession: Boolean(session),
+    accountLoading,
+    workspacesLoaded,
+    workspacesError,
+    needsOnboarding,
+    isFirmOnly,
+    activeWorkspaceType: activeWorkspace.type,
+    firmCount: firmWorkspaces.length,
+  });
+
   useEffect(() => {
-    if (!accountLoading && session && !needsOnboarding) {
-      if (activeWorkspace.type === 'firm') {
-        router.replace('/firm/dashboard');
-      } else {
-        router.replace('/dashboard');
-      }
+    if (
+      destination === '/firm/dashboard' ||
+      destination === '/firm/onboarding' ||
+      destination === '/dashboard'
+    ) {
+      router.replace(destination);
     }
-  }, [accountLoading, session, needsOnboarding, activeWorkspace, router]);
+  }, [destination, router]);
 
   const handleSelect = async (accountTrack: TrackChoice) => {
     setError(null);
@@ -116,6 +140,43 @@ export default function AccountSelectionPage() {
       setSubmitting(null);
     }
   };
+
+  if (destination === 'loading') {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center px-4 text-[#142d57]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-[#1d4ed8]/25 border-t-[#1d4ed8] rounded-full animate-spin" />
+          <p className="text-sm text-[#526b91]">Loading your Draftee account…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (destination === 'error') {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center px-4 text-[#142d57]">
+        <div className="max-w-md w-full rounded-xl border border-red-200 bg-red-50 p-6 text-center space-y-4">
+          <h1 className="text-lg font-semibold text-red-800">Unable to load your workspace</h1>
+          <p className="text-sm text-red-700">{workspacesError}</p>
+          <button
+            type="button"
+            onClick={() => void refreshAccount()}
+            className="rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1e40af] cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (destination !== '/welcome') {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center px-4 text-[#142d57]">
+        <p className="text-sm text-[#526b91]">Redirecting to your workspace…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white text-[#142d57] px-4 py-10 sm:py-16">
