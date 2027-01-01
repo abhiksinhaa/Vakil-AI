@@ -4,6 +4,17 @@ import { canAccessMatterScope } from './permissions';
 import { retrieveFirmKnowledge } from './rag';
 import { assertFirmMatterAccess, resolveFirmAccess } from './workspace';
 import { commitFirmDraft, releaseFirmDraft, reserveFirmDraft } from '../firmDraftUsage';
+import {
+  getIncidentLawGuide,
+  getLanguageScriptInstruction,
+  normalizeDraftLanguage,
+  resolveFirmDraftSelection,
+} from '../legalDraftingCatalog';
+import {
+  buildDynamicDocumentPrompt,
+  validateDynamicDocument,
+  type DynamicDocumentValues,
+} from '../legal-documents/engine';
 import { FIRM_POOLED_DRAFTS_LIMIT } from './pricing';
 
 export type FirmDraftingDeps = {
@@ -134,16 +145,80 @@ export async function handleGenerateFirmDraft(req: Request, deps: FirmDraftingDe
     const body = await req.json().catch(() => ({}));
     const orgId = typeof body?.orgId === 'string' ? body.orgId.trim() : '';
     const title = typeof body?.title === 'string' ? body.title.trim() : '';
-    const documentType = typeof body?.documentType === 'string' ? body.documentType.trim() : 'Legal Notice';
     const mode = ['standard', 'firm_template', 'matter_context', 'precedent_assisted'].includes(String(body?.mode || ''))
       ? String(body.mode)
       : 'standard';
-    const language = typeof body?.language === 'string' && body.language.trim() ? body.language.trim() : 'English';
+
+    const hasExplicitLanguage = typeof body?.language === 'string' && body.language.trim().length > 0;
+    const normalizedLanguage = hasExplicitLanguage
+      ? normalizeDraftLanguage(body.language)
+      : 'English';
+    if (!normalizedLanguage) {
+      return Response.json(
+        { error: `Unsupported language: ${String(body.language).trim()}.` },
+        { status: 400 },
+      );
+    }
+    const language = normalizedLanguage;
+
+    const selection = resolveFirmDraftSelection({
+      legalMatterId: typeof body?.legalMatterId === 'string' ? body.legalMatterId : null,
+      draftTypeId: typeof body?.draftTypeId === 'string' ? body.draftTypeId : null,
+      dynamicDocumentKey: typeof body?.dynamicDocumentKey === 'string' ? body.dynamicDocumentKey : null,
+      documentType: typeof body?.documentType === 'string' ? body.documentType : null,
+    });
+    if (selection.ok === false) {
+      return Response.json({ error: selection.error }, { status: 400 });
+    }
+    const documentType = selection.documentType;
+
+    const rawDynamicFields =
+      body?.dynamicFields && typeof body.dynamicFields === 'object' && !Array.isArray(body.dynamicFields)
+        ? (body.dynamicFields as Record<string, unknown>)
+        : {};
+    const dynamicFields: DynamicDocumentValues = {};
+    for (const [k, v] of Object.entries(rawDynamicFields)) {
+      if (typeof v === 'string') {
+        dynamicFields[k] = v;
+      } else if (typeof v === 'number' && Number.isFinite(v)) {
+        dynamicFields[k] = String(v);
+      }
+    }
+
     const facts = typeof body?.facts === 'string' ? body.facts.trim() : '';
     const matterId = typeof body?.matterId === 'string' && body.matterId.trim() ? body.matterId.trim() : null;
     const templateId = typeof body?.templateId === 'string' && body.templateId.trim() ? body.templateId.trim() : null;
+    const state = typeof body?.state === 'string' ? body.state.trim() : '';
+    const courtLevel = typeof body?.courtLevel === 'string' ? body.courtLevel.trim() : '';
+    const incidentTiming =
+      body?.incidentTiming === 'before' || body?.incidentTiming === 'after' || body?.incidentTiming === 'unspecified'
+        ? body.incidentTiming
+        : 'unspecified';
+    const partyMentionStyle =
+      body?.partyMentionStyle === 'include' ||
+      body?.partyMentionStyle === 'party1_only' ||
+      body?.partyMentionStyle === 'simple'
+        ? body.partyMentionStyle
+        : selection.draftTypeId === 'affidavit' || selection.dynamicDocument
+          ? 'simple'
+          : 'include';
+    const advocateName = typeof body?.advocateName === 'string' ? body.advocateName.trim() : '';
+    const barCouncilNumber = typeof body?.barCouncilNumber === 'string' ? body.barCouncilNumber.trim() : '';
+    const advocateCity = typeof body?.advocateCity === 'string' ? body.advocateCity.trim() : '';
+    const party1Address = typeof body?.party1Address === 'string' ? body.party1Address.trim() : '';
+    const party2Address = typeof body?.party2Address === 'string' ? body.party2Address.trim() : '';
 
-    if (!orgId || !facts) {
+    if (!orgId) {
+      return Response.json({ error: 'orgId is required.' }, { status: 400 });
+    }
+
+    const hasDynamicValues = Object.values(dynamicFields).some((value) => value.trim().length > 0);
+    if (selection.dynamicDocument && (hasDynamicValues || !facts)) {
+      const validationErrors = validateDynamicDocument(selection.dynamicDocument, dynamicFields);
+      if (validationErrors.length > 0) {
+        return Response.json({ error: validationErrors.join(' '), errors: validationErrors }, { status: 400 });
+      }
+    } else if (!facts) {
       return Response.json({ error: 'orgId and case facts are required.' }, { status: 400 });
     }
 
@@ -296,28 +371,120 @@ export async function handleGenerateFirmDraft(req: Request, deps: FirmDraftingDe
       const firmInstructions = authz.access.organization.ai_instructions
         ? `FIRM DRAFTING POLICY:\n${authz.access.organization.ai_instructions}`
         : '';
+      const incidentLawGuide = getIncidentLawGuide(incidentTiming);
+      const languageScriptInstruction = getLanguageScriptInstruction(language);
 
-      const systemPrompt = [
-        'You are an experienced Indian advocate drafting documents inside Draftee Firm Edition.',
-        'MANDATORY SAFEGUARDS:',
-        '- Never invent case citations, case numbers, dates, amounts, or statutory sections.',
-        '- For pre-1 July 2024 incidents apply IPC/CrPC/IEA; for post-1 July 2024 incidents apply BNS/BNSS/BSA 2023; if timing is unknown, insert [CONFIRM DATE OF INCIDENT / APPLICABLE CODE].',
-        '- Use explicit bracketed placeholders like [DATE], [COURT NAME], [AMOUNT] for any missing facts.',
-        '- Distinguish internal firm precedents from binding legal authorities.',
-        `Generate the draft strictly in ${language}. Output clean plain legal document text without markdown syntax.`,
-        firmInstructions,
+      let styleInstruction = '';
+      if (partyMentionStyle === 'simple') {
+        styleInstruction = 'Generate this document in first person simple format without mentioning opposing parties.';
+      } else if (partyMentionStyle === 'party1_only') {
+        styleInstruction = `Generate this document with clear ${selection.party1Label} details as provided. Do not mention opposing parties directly.`;
+      } else {
+        styleInstruction = `Generate this document with clear ${selection.party1Label}${selection.party2Label ? ` and ${selection.party2Label}` : ''} details as provided.`;
+      }
+
+      const partyDetailsLines: string[] = [];
+      if (partyMentionStyle !== 'simple') {
+        if (party1Name || party1Address) {
+          partyDetailsLines.push(
+            `${selection.party1Label.toUpperCase()}:\nName: ${party1Name || '[To be filled]'}\nAddress: ${party1Address || '[To be filled]'}`,
+          );
+        }
+        if (partyMentionStyle === 'include' && selection.party2Label && (party2Name || party2Address)) {
+          partyDetailsLines.push(
+            `${selection.party2Label.toUpperCase()}:\nName: ${party2Name || '[To be filled]'}\nAddress: ${party2Address || '[To be filled]'}`,
+          );
+        }
+      }
+      const advocateDetailsBlock =
+        advocateName || barCouncilNumber || advocateCity
+          ? [
+              'ADVOCATE DETAILS:',
+              advocateName ? `Name: ${advocateName}` : '',
+              barCouncilNumber ? `Bar Council No: ${barCouncilNumber}` : '',
+              advocateCity ? `City/Court: ${advocateCity}` : '',
+            ].filter(Boolean).join('\n')
+          : '';
+      const jurisdictionBlock = [
+        state ? `Jurisdiction State: ${state}` : '',
+        courtLevel ? `Court Level: ${courtLevel}` : '',
       ].filter(Boolean).join('\n');
 
-      const userPrompt = [
-        `Document Type: ${documentType}`,
-        `Drafting Mode: ${mode}`,
-        party1Name ? `Party 1 / Petitioner / Client: ${party1Name}` : '',
-        party2Name ? `Party 2 / Respondent / Opposite Party: ${party2Name}` : '',
-        matterContextBlock,
-        templateBlock,
-        precedentBlock,
-        `USER FACTS & INSTRUCTIONS:\n${facts}`,
-      ].filter(Boolean).join('\n\n');
+      let systemPrompt: string;
+      let userPrompt: string;
+
+      if (selection.dynamicDocument) {
+        const dynamicPrompt = buildDynamicDocumentPrompt(
+          selection.dynamicDocument,
+          {
+            ...dynamicFields,
+            __jurisdiction:
+              [courtLevel, state].filter(Boolean).join(', ') || 'Not specified by user',
+          },
+          language,
+        );
+        systemPrompt = [
+          dynamicPrompt.systemPrompt,
+          'You are assisting inside Draftee Firm Edition.',
+          'MANDATORY SAFEGUARDS:',
+          '- Never invent case citations, case numbers, dates, amounts, or statutory sections.',
+          `- Criminal law guide: ${incidentLawGuide}. Do not mix IPC/CrPC/IEA with BNS/BNSS/BSA 2023 in the same draft.`,
+          '- Use explicit bracketed placeholders like [DATE], [COURT NAME], [AMOUNT] for any missing facts.',
+          '- Distinguish internal firm precedents from binding legal authorities.',
+          `LANGUAGE REQUIREMENT: Generate the draft strictly in ${language}. ${languageScriptInstruction} Output clean plain legal document text without markdown syntax.`,
+          firmInstructions,
+        ].filter(Boolean).join('\n\n');
+
+        userPrompt = [
+          dynamicPrompt.userPrompt,
+          `Drafting Mode: ${mode}`,
+          jurisdictionBlock,
+          advocateDetailsBlock,
+          ...partyDetailsLines,
+          matterContextBlock,
+          templateBlock,
+          precedentBlock,
+          facts ? `ADDITIONAL FACTS & INSTRUCTIONS:\n${facts}` : '',
+          `LANGUAGE INSTRUCTION: Generate the entire legal draft strictly in ${language}. ${languageScriptInstruction}`,
+        ].filter(Boolean).join('\n\n');
+      } else {
+        const structureList = selection.structure
+          .map((section, index) => `${index + 1}. ${section}`)
+          .join('\n');
+
+        systemPrompt = [
+          `You are an experienced Indian advocate drafting documents inside Draftee Firm Edition.`,
+          `Your task is to generate a professional, court-ready ${documentType} document under Indian law.`,
+          'CRITICAL INSTRUCTIONS:',
+          '1. Cover EVERY section listed in the required structure provided below.',
+          '2. Write original, legally sound content for each section using the provided facts.',
+          '3. Never invent case citations, case numbers, dates, amounts, or statutory sections.',
+          `4. Criminal law citations: ${incidentLawGuide}. For pre-1 July 2024 incidents apply IPC/CrPC/IEA; for post-1 July 2024 incidents apply BNS/BNSS/BSA 2023; do not mix old and new codes in the same draft.`,
+          '5. Use explicit bracketed placeholders like [DATE], [COURT NAME], [AMOUNT] for any missing facts.',
+          '6. Distinguish internal firm precedents from binding legal authorities.',
+          `7. LANGUAGE REQUIREMENT: Generate the draft strictly in ${language}. ${languageScriptInstruction} Keep all legal terminology accurate for Indian courts.`,
+          `8. Style: ${styleInstruction}`,
+          '9. Output clean plain legal document text without markdown syntax.',
+          firmInstructions,
+        ].filter(Boolean).join('\n');
+
+        userPrompt = [
+          `Document Type: ${documentType}`,
+          selection.legalMatterId ? `Legal Matter: ${selection.legalMatterId}` : '',
+          `Drafting Mode: ${mode}`,
+          `INCIDENT TIMING (applicable criminal law): ${incidentLawGuide}`,
+          jurisdictionBlock,
+          advocateDetailsBlock,
+          ...partyDetailsLines,
+          `REQUIRED STRUCTURE:\n${structureList}`,
+          matterContextBlock,
+          templateBlock,
+          precedentBlock,
+          `USER FACTS & INSTRUCTIONS:\n${facts}`,
+          `LANGUAGE INSTRUCTION: Generate the entire legal draft strictly in ${language}. ${languageScriptInstruction}`,
+          `Style: ${styleInstruction}`,
+        ].filter(Boolean).join('\n\n');
+      }
 
       const startMs = Date.now();
       let generatedText = '';
@@ -357,6 +524,13 @@ export async function handleGenerateFirmDraft(req: Request, deps: FirmDraftingDe
         model: modelName,
         generationMs,
         language,
+        legalMatterId: selection.legalMatterId,
+        draftTypeId: selection.draftTypeId,
+        dynamicDocumentKey: selection.dynamicDocumentKey,
+        incidentTiming,
+        partyMentionStyle,
+        state: state || null,
+        courtLevel: courtLevel || null,
         safeguards,
         provenance: precedentCitations.map((c) => ({
           sourceId: c.sourceId,
@@ -367,6 +541,12 @@ export async function handleGenerateFirmDraft(req: Request, deps: FirmDraftingDe
 
       const now = new Date().toISOString();
       const draftTitle = title || `${documentType} (${new Date().toISOString().slice(0, 10)})`;
+      const situationSummary =
+        facts ||
+        Object.entries(dynamicFields)
+          .filter(([, val]) => val.trim())
+          .map(([k, val]) => `${k}: ${val.trim()}`)
+          .join('\n');
 
       const { data: draft, error: draftErr } = await db
         .from('drafts')
@@ -381,7 +561,7 @@ export async function handleGenerateFirmDraft(req: Request, deps: FirmDraftingDe
           document_type: documentType,
           party1_name: party1Name || 'Client',
           party2_name: party2Name || 'Opposite Party',
-          situation: facts.slice(0, 2000),
+          situation: situationSummary.slice(0, 2000),
           generated_draft: generatedText,
           drafting_mode: mode,
           approval_status: 'DRAFT',
@@ -429,7 +609,16 @@ export async function handleGenerateFirmDraft(req: Request, deps: FirmDraftingDe
           entityType: 'draft',
           entityId: draft.id,
           action: 'draft.generated',
-          metadata: { mode, documentType, matterId, model: modelName },
+          metadata: {
+            mode,
+            documentType,
+            legalMatterId: selection.legalMatterId,
+            draftTypeId: selection.draftTypeId,
+            dynamicDocumentKey: selection.dynamicDocumentKey,
+            language,
+            matterId,
+            model: modelName,
+          },
         }),
       ]);
 

@@ -19,8 +19,7 @@ import {
   type DynamicDocumentValues,
 } from '../lib/legal-documents/engine';
 import type { DynamicDocumentDefinition, DynamicField } from '../lib/legal-documents/registry';
-
-const LANGUAGES = ['English', 'Hindi', 'Bengali', 'Tamil', 'Telugu', 'Marathi', 'Gujarati', 'Kannada', 'Malayalam', 'Odia', 'Assamese'];
+import { DRAFT_LANGUAGE_OPTIONS as LANGUAGES } from '../lib/legalDraftingCatalog';
 
 function renderField(
   field: DynamicField,

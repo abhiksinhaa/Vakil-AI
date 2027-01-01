@@ -27,6 +27,11 @@ import type { Profile } from '../lib/types';
 import { supabase } from '../lib/supabase';
 import { getFreeTrialStatus } from '../lib/plans';
 import { getEffectivePlanDetails, SAFE_ORGANIZATION_EMBED } from '../lib/planExpiry';
+import {
+  COURT_LEVELS,
+  DRAFT_LANGUAGE_OPTIONS as LANGUAGE_OPTIONS,
+  INDIAN_STATES,
+} from '../lib/legalDraftingCatalog';
 
 const AFFIDAVIT_SUB_TYPES = [
   "General Affidavit",
@@ -46,30 +51,6 @@ const AFFIDAVIT_SUB_TYPES = [
   "Affidavit for Duplicate Certificates",
   "Property Affidavit",
   "Court Affidavit (Evidence/Reply/Rejoinder Affidavit)"
-];
-
-const INDIAN_STATES = [
-  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar',
-  'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh',
-  'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra',
-  'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab',
-  'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura',
-  'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
-  'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli',
-  'Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh',
-  'Lakshadweep', 'Puducherry'
-];
-
-const COURT_LEVELS = [
-  'District Court / Sessions Court',
-  'High Court',
-  'Supreme Court of India',
-  'Consumer Court (DCDRC/SCDRC/NCDRC)',
-  'Family Court',
-  'Tribunal',
-  'Lok Adalat',
-  'Magistrate Court',
-  'Revenue Court',
 ];
 
 const INITIAL_FORM = {
@@ -93,20 +74,6 @@ const INITIAL_FORM = {
   courtLevel: '',
   dynamicFields: {} as Record<string, string>,
 };
-
-const LANGUAGE_OPTIONS = [
-  'English',
-  'Hindi',
-  'Bengali',
-  'Tamil',
-  'Telugu',
-  'Marathi',
-  'Gujarati',
-  'Kannada',
-  'Malayalam',
-  'Odia',
-  'Assamese',
-];
 
 export default function DraftGenerator() {
   const router = useRouter();

@@ -81,8 +81,8 @@ function baseOrg(overrides = {}) {
   return {
     id: 'org-1',
     owner_id: 'owner-1',
-    plan_started_at: '2026-01-01T00:00:00.000Z',
-    plan_expires_at: '2027-01-01T00:00:00.000Z',
+    plan_started_at: new Date(Date.now() - 86400_000).toISOString(),
+    plan_expires_at: new Date(Date.now() + 365 * 86400_000).toISOString(),
     refunded_at: null,
     seats_total: 3,
     plan_payment_id: 'payment-1',
