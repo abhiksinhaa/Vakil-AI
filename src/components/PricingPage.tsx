@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import Navbar from './Navbar';
 import FirmDraftUsageNotice from './FirmDraftUsageNotice';
 import { useApp } from '../context/AppContext';
 import { startCheckout } from '../lib/razorpay';
 import { createClient } from '../lib/supabase';
 import { getFreeTrialStatus, PLAN_CONFIG } from '../lib/plans';
-import { getEffectivePlan } from '../lib/planExpiry';
+import { getEffectivePlan, SAFE_ORGANIZATION_EMBED } from '../lib/planExpiry';
 import { checkDraftAllowance } from '../lib/userAccount';
 
 console.log('SUPABASE URL:', process.env.NEXT_PUBLIC_SUPABASE_URL)
@@ -32,14 +33,6 @@ const PLANS = [
     features: PLAN_CONFIG.pro.features,
     isPopular: true,
   },
-  {
-    key: 'firm',
-    label: PLAN_CONFIG.firm.label,
-    monthlyAmount: PLAN_CONFIG.firm.monthlyAmount,
-    annualAmount: PLAN_CONFIG.firm.annualAmount,
-    drafts: `${PLAN_CONFIG.firm.draftsLimit} pooled drafts/month`,
-    features: PLAN_CONFIG.firm.features,
-  },
 ] as const;
 
 function formatRupees(amountPaise: number) {
@@ -57,7 +50,8 @@ interface PricingPageProps {
 }
 
 export default function PricingPage({ paywall = false, notice, onClose }: PricingPageProps) {
-  const { session, profile, refreshAccount } = useApp();
+  const router = useRouter();
+  const { session, profile, isFirmOnly, accountLoading, refreshAccount } = useApp();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,8 +60,14 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
   const [currentPlan, setCurrentPlan] = useState<string>('Free');
   const [dbPlan, setDbPlan] = useState<string>('free');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
-  const [selectedPlanKey, setSelectedPlanKey] = useState<'basic' | 'pro' | 'firm'>('pro');
+  const [selectedPlanKey, setSelectedPlanKey] = useState<'basic' | 'pro'>('pro');
   const [hasManualSelection, setHasManualSelection] = useState(false);
+
+  useEffect(() => {
+    if (!accountLoading && session && isFirmOnly) {
+      router.replace('/firm/pricing');
+    }
+  }, [accountLoading, session, isFirmOnly, router]);
 
   useEffect(() => {
     if (session?.user?.id) {
@@ -89,7 +89,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
       try {
         const { data } = await createClient()
           .from('profiles')
-          .select('plan, drafts_limit, plan_expires_at, org_id, organizations(*)')
+          .select(`plan, drafts_limit, plan_expires_at, org_id, ${SAFE_ORGANIZATION_EMBED}`)
           .eq('id', session.user.id)
           .single();
         if (data) {
@@ -104,7 +104,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
     fetchFreshPlan();
   }, [session?.user?.id]);
 
-  const handleSubscribe = async (plan: 'basic' | 'pro' | 'firm') => {
+  const handleSubscribe = async (plan: 'basic' | 'pro') => {
     if (!session?.user?.id) {
       setError('Please sign in to purchase.');
       return;
@@ -140,7 +140,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
 
   useEffect(() => {
     if (hasManualSelection) return;
-    if (activePlanKey === 'basic' || activePlanKey === 'pro' || activePlanKey === 'firm') {
+    if (activePlanKey === 'basic' || activePlanKey === 'pro') {
       setSelectedPlanKey(activePlanKey);
     } else {
       setSelectedPlanKey('pro');
@@ -161,17 +161,15 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
 
   const getPlanDetails = (plan: (typeof PLANS)[number]) => {
     const isActivePlan = activePlanKey === plan.key;
-    const storedPaidLimit = plan.key === 'firm'
-      ? profile?.organizations?.drafts_limit ?? profile?.drafts_limit
-      : profile?.drafts_limit;
+    const storedPaidLimit = profile?.drafts_limit;
     const currentPaidLimit = isActivePlan && typeof storedPaidLimit === 'number'
       ? storedPaidLimit
       : null;
     const draftDescription = currentPaidLimit !== null
-      ? `${currentPaidLimit}${plan.key === 'firm' ? ' pooled' : ''} drafts/month`
+      ? `${currentPaidLimit} drafts/month`
       : plan.drafts;
     const features = currentPaidLimit !== null
-      ? [`${currentPaidLimit}${plan.key === 'firm' ? ' pooled' : ''} drafts/month`, ...plan.features.slice(1)]
+      ? [`${currentPaidLimit} drafts/month`, ...plan.features.slice(1)]
       : plan.features;
 
     return {
@@ -184,6 +182,14 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
 
   const selectedPlan = PLANS.find((plan) => plan.key === selectedPlanKey) ?? PLANS[1];
   const selectedDetails = getPlanDetails(selectedPlan);
+
+  if (!accountLoading && session && isFirmOnly) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center px-4 text-[#142d57]">
+        <p className="text-sm text-[#526b91]">Redirecting to Draftee Firm Billing…</p>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -261,7 +267,7 @@ export default function PricingPage({ paywall = false, notice, onClose }: Pricin
           <div
             role="radiogroup"
             aria-label="Subscription plans"
-            className="grid grid-cols-3 gap-2 sm:gap-3"
+            className="grid grid-cols-2 gap-3 max-w-xl mx-auto"
           >
             {PLANS.map((plan) => {
               const { isActivePlan, displayName } = getPlanDetails(plan);

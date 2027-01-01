@@ -1,4 +1,4 @@
-import { computeNextPlanExpiry, parseExpiryTimestamp } from './planExpiry';
+import { computeNextPlanExpiry, isOrganizationPlanActive, parseExpiryTimestamp } from './planExpiry';
 import {
   FIRM_SEAT_CONFIG,
   LEGACY_PLAN_CONFIG,
@@ -8,6 +8,7 @@ import {
   type BillingCycle,
   type PaidPlan,
 } from './plans';
+import { activateFirmSubscriptionFromOrder } from './razorpayFirmVerify';
 import { buildSubscriptionPayload } from './subscription';
 
 export type VerifiedOrderLike = {
@@ -17,6 +18,9 @@ export type VerifiedOrderLike = {
   receipt?: string;
   status?: string;
   notes?: {
+    scope?: string;
+    orgId?: string;
+    tier?: string;
     plan?: string;
     userId?: string;
     billingCycle?: string;
@@ -49,6 +53,13 @@ export function validateOrderPaymentTerms(
       ok: false as const,
       status: 400,
       error: 'Invalid payment order metadata',
+    };
+  }
+  if ((plan === 'firm' || isFirmSeat) && isNewPricingOrder) {
+    return {
+      ok: false as const,
+      status: 410,
+      error: 'Use Firm Billing checkout (/firm/pricing) for Firm Edition subscriptions and extra seats.',
     };
   }
 
@@ -182,17 +193,18 @@ export async function applyVerifiedPlanEntitlement(
   if (profileError) throw profileError;
 
   if (params.plan === 'firm_seat') {
+    // Only apply historical pre-retirement firm_seat orders to currently active organizations.
     if (profile?.org_id) {
       const { data: org, error: orgError } = await db
         .from('organizations')
-        .select('id, seats_total')
+        .select('id, seats_total, plan_started_at, plan_expires_at, refunded_at')
         .eq('id', profile.org_id)
         .maybeSingle();
       if (orgError) throw orgError;
-      if (org) {
+      if (org && isOrganizationPlanActive(org, now)) {
         const { error: seatError } = await db
           .from('organizations')
-          .update({ seats_total: Number(org.seats_total || 3) + 1 })
+          .update({ seats_total: Number(org.seats_total || 5) + 1 })
           .eq('id', org.id);
         if (seatError) throw seatError;
       }
@@ -284,7 +296,7 @@ export async function applyVerifiedPlanEntitlement(
         .insert({
           name: `Firm - ${params.userId.substring(0, 5)}`,
           owner_id: params.userId,
-          seats_total: 3,
+          seats_total: 5,
           drafts_limit: effectiveLimit,
           plan_started_at: nowIso,
           plan_payment_id: params.paymentId,
@@ -436,9 +448,32 @@ export async function processCapturedPaymentWebhook(
     return { status: 200, body: { received: true, applied: false, alreadyProcessed: true } };
   }
 
-  const order = params.orderEntity?.notes?.userId && Number(params.orderEntity?.amount) > 0
+  const order = (params.orderEntity?.notes?.userId || params.orderEntity?.notes?.orgId) && Number(params.orderEntity?.amount) > 0
     ? (params.orderEntity as VerifiedOrderLike)
     : await params.fetchOrder(orderId);
+
+  if (order?.notes?.scope === 'firm_subscription') {
+    const activation = await activateFirmSubscriptionFromOrder(db, {
+      order: { ...order, id: order.id ?? orderId },
+      paymentId,
+      actorId: order.notes?.userId || null,
+      now: params.now ?? new Date(),
+    });
+    if (!activation.ok) {
+      return { status: activation.status || 400, body: { error: activation.error || 'Firm plan activation failed.' } };
+    }
+    return {
+      status: 200,
+      body: {
+        received: true,
+        applied: !activation.alreadyProcessed,
+        alreadyProcessed: activation.alreadyProcessed,
+        scope: 'firm_subscription',
+        orgId: activation.orgId,
+        expiresAt: activation.planExpiresAt ?? null,
+      },
+    };
+  }
 
   const terms = validateOrderPaymentTerms(order);
   if (!terms.ok) {

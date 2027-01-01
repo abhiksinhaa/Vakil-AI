@@ -21,7 +21,13 @@ import {
   isProActive,
   updateProfile,
 } from '../lib/userAccount';
-import type { Profile, Session, Subscription } from '../lib/types';
+import type {
+  ActiveWorkspace,
+  FirmWorkspaceMembership,
+  Profile,
+  Session,
+  Subscription,
+} from '../lib/types';
 
 const FONT_SIZE_KEY = 'draftee-font-size';
 
@@ -35,6 +41,16 @@ interface AppContextValue {
   subscription: Subscription | null;
   isPro: boolean;
   accountLoading: boolean;
+  workspacesLoaded: boolean;
+  workspacesError: string | null;
+  needsOnboarding: boolean;
+  isFirmOnly: boolean;
+  hasPersonalSubscription: boolean;
+  firmWorkspaces: FirmWorkspaceMembership[];
+  activeWorkspace: ActiveWorkspace;
+  activeFirm: FirmWorkspaceMembership | null;
+  hasFirmPermission: (permission: string) => boolean;
+  switchWorkspace: (orgId: string | null) => Promise<void>;
   refreshAccount: () => Promise<void>;
   setProfile: Dispatch<SetStateAction<Profile | null>>;
   setSubscription: Dispatch<SetStateAction<Subscription | null>>;
@@ -61,6 +77,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [accountLoading, setAccountLoading] = useState(false);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
+  const [workspacesError, setWorkspacesError] = useState<string | null>(null);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const [isFirmOnly, setIsFirmOnly] = useState(false);
+  const [hasPersonalSubscription, setHasPersonalSubscription] = useState(false);
+  const [firmWorkspaces, setFirmWorkspaces] = useState<FirmWorkspaceMembership[]>([]);
+  const [activeWorkspace, setActiveWorkspace] = useState<ActiveWorkspace>({
+    type: 'personal',
+    orgId: null,
+  });
 
   const userId = user?.id;
   const fontSizeRef = useRef(fontSize);
@@ -110,19 +136,67 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!userId) {
       setProfile(null);
       setSubscription(null);
+      setFirmWorkspaces([]);
+      setLoadedUserId(null);
+      setWorkspacesError(null);
+      setNeedsOnboarding(false);
+      setIsFirmOnly(false);
+      setHasPersonalSubscription(false);
+      setActiveWorkspace({ type: 'personal', orgId: null });
       return;
     }
     setAccountLoading(true);
+    setWorkspacesError(null);
     try {
       await ensureUserRecords();
-      const [p, s] = await Promise.all([fetchProfile(), fetchSubscription()]);
+      const [p, s, sessionRes] = await Promise.all([
+        fetchProfile(),
+        fetchSubscription(),
+        supabase.auth.getSession(),
+      ]);
       setProfile(p);
       setSubscription(s);
       if (p?.font_size && p.font_size !== fontSizeRef.current) {
         applyFontSize(p.font_size);
       }
+
+      const token = sessionRes.data.session?.access_token;
+      if (!token) {
+        setWorkspacesError('Your session has expired. Please sign in again.');
+        return;
+      }
+
+      const wsRes = await fetch('/api/workspaces', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      const wsData = await wsRes.json().catch(() => null);
+      if (!wsRes.ok || !wsData || typeof wsData !== 'object') {
+        const message =
+          wsData && typeof wsData === 'object' && 'error' in wsData && typeof wsData.error === 'string'
+            ? wsData.error
+            : 'Unable to load your workspace status. Please try again.';
+        setWorkspacesError(message);
+        return;
+      }
+
+      setNeedsOnboarding(Boolean(wsData.needsOnboarding));
+      setIsFirmOnly(Boolean(wsData.isFirmOnly));
+      setHasPersonalSubscription(Boolean(wsData.hasPersonalSubscription));
+      setFirmWorkspaces(Array.isArray(wsData.firms) ? wsData.firms : []);
+      if (wsData.activeWorkspace?.type === 'firm' && wsData.activeWorkspace?.orgId) {
+        setActiveWorkspace({ type: 'firm', orgId: wsData.activeWorkspace.orgId });
+      } else {
+        setActiveWorkspace({ type: 'personal', orgId: null });
+      }
+      setLoadedUserId(userId);
     } catch (err) {
       console.error('Account load error:', err);
+      setWorkspacesError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Unable to load your workspace status. Please try again.',
+      );
     } finally {
       setAccountLoading(false);
     }
@@ -164,6 +238,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [applyFontSize, user]);
 
+  const switchWorkspace = useCallback(async (orgId: string | null) => {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) throw new Error('Authentication required.');
+
+    const res = await fetch('/api/workspaces', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ orgId }),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(payload?.error || 'Unable to switch workspace.');
+    }
+
+    if (orgId) {
+      setActiveWorkspace({ type: 'firm', orgId });
+    } else {
+      setActiveWorkspace({ type: 'personal', orgId: null });
+    }
+    await refreshAccount();
+  }, [refreshAccount]);
+
+  const activeFirm = useMemo(() => {
+    if (activeWorkspace.type !== 'firm') return null;
+    return firmWorkspaces.find((f) => f.orgId === activeWorkspace.orgId) ?? null;
+  }, [activeWorkspace, firmWorkspaces]);
+
+  const hasFirmPermission = useCallback(
+    (permission: string) => Boolean(activeFirm?.permissions?.includes(permission)),
+    [activeFirm],
+  );
+
+  const workspacesLoaded = Boolean(userId && loadedUserId === userId);
+  const effectiveAccountLoading =
+    accountLoading || Boolean(userId && !workspacesLoaded && !workspacesError);
+
   const value = useMemo<AppContextValue>(
     () => ({
       session,
@@ -174,12 +288,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
       profile,
       subscription,
       isPro: isProActive(subscription, profile),
-      accountLoading,
+      accountLoading: effectiveAccountLoading,
+      workspacesLoaded,
+      workspacesError,
+      needsOnboarding,
+      isFirmOnly,
+      hasPersonalSubscription,
+      firmWorkspaces,
+      activeWorkspace,
+      activeFirm,
+      hasFirmPermission,
+      switchWorkspace,
       refreshAccount,
       setProfile,
       setSubscription,
     }),
-    [session, user, authLoading, fontSize, setFontSizeMode, profile, subscription, accountLoading, refreshAccount]
+    [
+      session,
+      user,
+      authLoading,
+      fontSize,
+      setFontSizeMode,
+      profile,
+      subscription,
+      effectiveAccountLoading,
+      workspacesLoaded,
+      workspacesError,
+      needsOnboarding,
+      isFirmOnly,
+      hasPersonalSubscription,
+      firmWorkspaces,
+      activeWorkspace,
+      activeFirm,
+      hasFirmPermission,
+      switchWorkspace,
+      refreshAccount,
+    ]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

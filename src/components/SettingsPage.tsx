@@ -79,6 +79,8 @@ export default function SettingsPage() {
     subscription,
     fontSize,
     isPro,
+    isFirmOnly,
+    activeWorkspace,
     accountLoading,
     refreshAccount,
     setFontSizeMode,
@@ -581,15 +583,31 @@ export default function SettingsPage() {
               </div>
 
               <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                <Link href="/pricing" className="btn-secondary px-4 py-3 text-sm text-center">
-                  Manage plan
-                </Link>
-                <button type="button" onClick={handleExportData} className="btn-secondary px-4 py-3 text-sm">
-                  <Download className="inline h-4 w-4 mr-2 align-text-bottom" /> Export data
-                </button>
-                <button type="button" onClick={() => router.push('/pricing')} className="btn-primary keep-action-box px-4 py-3 text-sm">
-                  {effectivePlan !== 'free' ? 'Upgrade plan' : 'Upgrade to Basic'}
-                </button>
+                {isFirmOnly || isFirmAccount || activeWorkspace.type === 'firm' ? (
+                  <>
+                    <Link href="/firm/pricing" className="btn-secondary px-4 py-3 text-sm text-center">
+                      Manage Firm plan
+                    </Link>
+                    <button type="button" onClick={handleExportData} className="btn-secondary px-4 py-3 text-sm">
+                      <Download className="inline h-4 w-4 mr-2 align-text-bottom" /> Export data
+                    </button>
+                    <button type="button" onClick={() => router.push('/firm/dashboard')} className="btn-primary keep-action-box px-4 py-3 text-sm">
+                      Open Firm Dashboard
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/pricing" className="btn-secondary px-4 py-3 text-sm text-center">
+                      Manage plan
+                    </Link>
+                    <button type="button" onClick={handleExportData} className="btn-secondary px-4 py-3 text-sm">
+                      <Download className="inline h-4 w-4 mr-2 align-text-bottom" /> Export data
+                    </button>
+                    <button type="button" onClick={() => router.push('/pricing')} className="btn-primary keep-action-box px-4 py-3 text-sm">
+                      {effectivePlan !== 'free' ? 'Upgrade plan' : 'Upgrade to Basic'}
+                    </button>
+                  </>
+                )}
               </div>
             </section>
 

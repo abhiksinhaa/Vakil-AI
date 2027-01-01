@@ -44,6 +44,7 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: 'log
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isLogin, setIsLogin] = useState(initialMode === 'login');
+  const isFirmIntent = searchParams.get('intent') === 'firm';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -79,18 +80,23 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: 'log
           email,
           password,
           options: {
+            emailRedirectTo: `${window.location.origin}/welcome`,
             data: {
               full_name: fullName.trim(),
             },
           },
         });
         if (error) throw error;
-        if (data?.user) {
+        if (data?.user && data?.session) {
           await ensureUserRecords();
           await applyPendingReferral();
+          router.replace('/welcome');
+        } else {
+          setSuccessMsg('Account created! Please check your email to confirm your account. The confirmation link will take you to choose Lawyer, Advocate, or Law Firm.');
         }
+        return;
       }
-      router.replace('/generate');
+      router.replace('/welcome');
     } catch (err: any) {
       console.error('Supabase auth submit error:', err);
       const msg = err?.message || err?.error_description || (typeof err === 'string' ? err : 'Something went wrong');
@@ -107,7 +113,7 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: 'log
         const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/generate`,
+          redirectTo: `${window.location.origin}/welcome`,
           queryParams: { prompt: 'select_account' },
         },
       });
@@ -151,9 +157,17 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: 'log
         </div>
 
         <div className="card">
-          <h2 className="font-display text-xl text-cream mb-6">
+          <h2 className="font-display text-xl text-cream mb-2">
             {isLogin ? 'Welcome back' : 'Create your account'}
           </h2>
+          {!isLogin && (
+            <p className="text-xs text-cream/60 mb-5">
+              {isFirmIntent
+                ? 'Setting up a Law Firm workspace — choose Law Firm / Chamber on the next step.'
+                : 'Choose Lawyer, Advocate, or Law Firm / Chamber on the next step.'}
+            </p>
+          )}
+          {isLogin && <div className="mb-4" />}
 
           <button
             type="button"
@@ -296,6 +310,18 @@ export default function AuthPage({ initialMode = 'login' }: { initialMode?: 'log
               {isLogin ? 'Sign up' : 'Sign in'}
             </button>
           </p>
+          {isLogin && (
+            <p className="text-center text-xs text-cream/50 mt-3">
+              Setting up a Law Firm?{' '}
+              <button
+                type="button"
+                onClick={() => router.push('/signup?intent=firm')}
+                className="text-gold hover:underline font-medium"
+              >
+                Create a Firm workspace
+              </button>
+            </p>
+          )}
         </div>
 
         <p className="text-center text-xs text-cream/30 mt-8">

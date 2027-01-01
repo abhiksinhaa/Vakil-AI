@@ -1,12 +1,13 @@
 import Razorpay from 'razorpay';
 import {
-  FIRM_SEAT_CONFIG,
   PLAN_CONFIG,
   PRICING_VERSION,
   type BillingCycle,
   type PaidPlan,
 } from './plans';
 import { getEffectivePlanDetails, isOrganizationPlanActive } from './planExpiry';
+import { isFirmOnlyProfile } from './firm/onboardingHandlers';
+import { listUserFirmWorkspaces } from './firm/workspace';
 import { stripMarkdown } from './stripMarkdown';
 
 export type AuthenticatedUser = {
@@ -68,6 +69,7 @@ export async function handleRazorpayCreateOrder(
   req: Request,
   deps: {
     requireUser: RequireUserFn;
+    adminDb?: AdminDbFn;
     createOrder?: (params: {
       amount: number;
       currency: string;
@@ -91,18 +93,60 @@ export async function handleRazorpayCreateOrder(
 
   const body = await req.json().catch(() => ({}));
   const { plan, billingCycle = 'monthly' } = body as { plan?: string; billingCycle?: string };
-  const validPlan = plan === 'basic' || plan === 'pro' || plan === 'firm';
-  const validCycle = billingCycle === 'monthly' || billingCycle === 'annual';
-  const validFirmSeat = plan === 'firm_seat';
+  if (plan === 'firm' || plan === 'firm_seat') {
+    return Response.json(
+      {
+        error:
+          'Firm subscriptions and extra seats must be purchased through Firm Billing (/firm/pricing): ₹1,999/month includes 5 seats and ₹299 per additional active member/month.',
+      },
+      { status: 410 },
+    );
+  }
 
-  if ((!validPlan && !validFirmSeat) || !validCycle) {
+  const validPersonalPlan = plan === 'basic' || plan === 'pro';
+  const validCycle = billingCycle === 'monthly' || billingCycle === 'annual';
+
+  if (!validPersonalPlan || !validCycle) {
     return Response.json({ error: 'Invalid plan or billing cycle' }, { status: 400 });
   }
 
+  // Prevent Firm-only accounts from purchasing Personal Edition subscriptions
+  if (deps.adminDb) {
+    try {
+      const db = deps.adminDb();
+      let profile: any = null;
+      const richRes = await db
+        .from('profiles')
+        .select('id, plan, plan_expires_at, account_track, org_id')
+        .eq('id', authenticatedUser.id)
+        .maybeSingle();
+      if (richRes.error) {
+        const legacyRes = await db
+          .from('profiles')
+          .select('id, plan, plan_expires_at, org_id')
+          .eq('id', authenticatedUser.id)
+          .maybeSingle();
+        if (legacyRes.error) throw legacyRes.error;
+        profile = legacyRes.data;
+      } else {
+        profile = richRes.data;
+      }
+
+      const firms = await listUserFirmWorkspaces(db, authenticatedUser.id);
+      if (isFirmOnlyProfile(profile, firms.length)) {
+        return Response.json(
+          { error: 'Firm-only accounts cannot purchase Personal Edition plans. Manage your plan in Firm Billing.' },
+          { status: 403 },
+        );
+      }
+    } catch (authzErr) {
+      console.error('[razorpay/create-order] Account track verification failed:', authzErr);
+      return Response.json({ error: 'Unable to verify account eligibility.' }, { status: 500 });
+    }
+  }
+
   const selectedCycle = billingCycle as BillingCycle;
-  const amount = validFirmSeat
-    ? FIRM_SEAT_CONFIG[`${selectedCycle}Amount`]
-    : PLAN_CONFIG[plan as PaidPlan][`${selectedCycle}Amount`];
+  const amount = PLAN_CONFIG[plan as PaidPlan][`${selectedCycle}Amount`];
 
   const createOrder = deps.createOrder ?? (async (params) => {
     const razorpay = new Razorpay({ key_id: keyId!, key_secret: keySecret! });

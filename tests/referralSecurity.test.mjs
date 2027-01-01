@@ -194,7 +194,7 @@ test('firm account profile state hides referral access in the client', () => {
 
 test('referral reward lookup is tied to a completed payment and protected tables', () => {
   const applyRoute = read('app/api/referrals/apply/route.ts');
-  const paymentRoute = read('app/api/razorpay/verify/route.ts');
+  const paymentRoute = read('app/api/razorpay/verify/route.ts').replace(/\r\n/g, '\n');
   const rewards = read('src/lib/referralRewards.ts');
   const account = read('src/lib/userAccount.ts');
   const migration = read('supabase/migrations/20261212143000_secure_referral_rewards.sql');

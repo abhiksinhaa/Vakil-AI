@@ -7,6 +7,9 @@ import { registerHooks } from 'node:module';
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === 'server-only') {
+      return { url: 'data:text/javascript,', shortCircuit: true };
+    }
     if (specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier)) {
       try {
         return nextResolve(`${specifier}.ts`, context);
@@ -120,6 +123,113 @@ test('razorpay/create-order binds notes.userId strictly to the verified token us
   const body = await res.json();
   assert.equal(body.orderId, 'order_123');
   assert.equal(capturedOrderParams.notes.userId, 'real-caller-id');
+});
+
+test('razorpay/create-order retires firm/firm_seat, blocks Firm-only accounts from Personal plans, and preserves Personal/dual users', async () => {
+  const createOrder = async (params) => ({ id: 'order_ok', amount: params.amount });
+  const deps = { requireUser: async () => ({ id: 'caller-1' }), createOrder };
+
+  for (const [plan, billingCycle] of [
+    ['firm', 'monthly'],
+    ['firm', 'annual'],
+    ['firm_seat', 'monthly'],
+    ['firm_seat', 'annual'],
+  ]) {
+    const res = await handleRazorpayCreateOrder(
+      new Request('http://localhost/api/razorpay/create-order', {
+        method: 'POST',
+        body: JSON.stringify({ plan, billingCycle }),
+      }),
+      deps,
+    );
+    assert.equal(res.status, 410, `Expected 410 for ${plan}/${billingCycle}`);
+  }
+
+  const makeAccountDb = ({ profiles, organizations = [], organization_members = [] }) => ({
+    from(table) {
+      const filters = [];
+      const builder = {
+        select() { return builder; },
+        eq(col, val) { filters.push((row) => row[col] === val); return builder; },
+        order() { return builder; },
+        async maybeSingle() {
+          const rows =
+            table === 'profiles'
+              ? profiles
+              : table === 'organizations'
+                ? organizations
+                : organization_members;
+          return { data: rows.find((row) => filters.every((fn) => fn(row))) ?? null, error: null };
+        },
+        then(resolve, reject) {
+          const rows =
+            table === 'organization_members'
+              ? organization_members
+              : table === 'organizations'
+                ? organizations
+                : table === 'organization_role_permissions'
+                  ? []
+                  : [];
+          const found = rows
+            .filter((row) => filters.every((fn) => fn(row)))
+            .map((row) =>
+              table === 'organization_members'
+                ? { ...row, organizations: organizations.find((o) => o.id === row.org_id) ?? null, organization_roles: null }
+                : row,
+            );
+          return Promise.resolve({ data: found, error: null }).then(resolve, reject);
+        },
+      };
+      return builder;
+    },
+  });
+
+  // Firm-only user cannot purchase Personal Pro
+  const firmOnlyRes = await handleRazorpayCreateOrder(
+    new Request('http://localhost/api/razorpay/create-order', {
+      method: 'POST',
+      body: JSON.stringify({ plan: 'pro', billingCycle: 'monthly' }),
+    }),
+    {
+      requireUser: async () => ({ id: 'firm-only-user' }),
+      adminDb: () => makeAccountDb({
+        profiles: [{ id: 'firm-only-user', plan: 'free', account_track: 'firm', org_id: 'org-1' }],
+        organizations: [{ id: 'org-1', owner_id: 'firm-only-user', status: 'active' }],
+        organization_members: [{ id: 'm-1', org_id: 'org-1', user_id: 'firm-only-user', status: 'active' }],
+      }),
+      createOrder,
+    },
+  );
+  assert.equal(firmOnlyRes.status, 403);
+
+  // Dual user (active Personal paid plan + Firm membership) keeps Personal checkout access
+  const dualRes = await handleRazorpayCreateOrder(
+    new Request('http://localhost/api/razorpay/create-order', {
+      method: 'POST',
+      body: JSON.stringify({ plan: 'pro', billingCycle: 'monthly' }),
+    }),
+    {
+      requireUser: async () => ({ id: 'dual-user' }),
+      adminDb: () => makeAccountDb({
+        profiles: [{ id: 'dual-user', plan: 'basic', plan_expires_at: '2099-01-01T00:00:00.000Z', account_track: 'lawyer', org_id: 'org-1' }],
+        organizations: [{ id: 'org-1', owner_id: 'owner-x', status: 'active' }],
+        organization_members: [{ id: 'm-2', org_id: 'org-1', user_id: 'dual-user', status: 'active' }],
+      }),
+      createOrder,
+    },
+  );
+  assert.equal(dualRes.status, 200);
+  assert.equal((await dualRes.json()).amount, 39900);
+
+  const personalAnnual = await handleRazorpayCreateOrder(
+    new Request('http://localhost/api/razorpay/create-order', {
+      method: 'POST',
+      body: JSON.stringify({ plan: 'pro', billingCycle: 'annual' }),
+    }),
+    deps,
+  );
+  assert.equal(personalAnnual.status, 200);
+  assert.equal((await personalAnnual.json()).amount, 349900);
 });
 
 test('email-draft rejects wrong-owner drafts and Firm-mismatch drafts with 404', async () => {

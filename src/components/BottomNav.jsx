@@ -1,12 +1,15 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
+import { useApp } from '../context/AppContext'
 
 export default function BottomNav() {
   const pathname = usePathname()
-  const publicPaths = ['/', '/login', '/signup']
-  
-  if (publicPaths.includes(pathname)) return null
+  const { isFirmOnly, profile } = useApp()
+  const publicPaths = ['/', '/login', '/signup', '/welcome']
+
+  if (publicPaths.includes(pathname) || pathname?.startsWith('/firm')) return null
+  if (isFirmOnly || profile?.account_track === 'firm') return null
 
   const tabs = [
     {

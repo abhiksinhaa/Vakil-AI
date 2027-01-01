@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
 import fs from 'node:fs';
+import test from 'node:test';
 import { registerHooks } from 'node:module';
 
 registerHooks({
@@ -120,50 +120,107 @@ test('missing rate-limit RPC fails open', async () => {
   assert.equal(result.allowed, true);
 });
 
-test('real external PDF parser samples', async (t) => {
-  const sampleDir = process.env.SAMPLE_PDF_DIR || 'D:\\sample';
-  const samples = [
-    { file: 'IN THE GAUHATI HIGH COURT AT GUWAHATI.pdf', label: 'English' },
-    { file: 'Name.pdf', label: 'Possible table' },
-    { file: 'scanned.pdf', label: 'Scanned' },
-    { file: 'मैं.pdf', label: 'Hindi', expectedScript: /[\u0900-\u097F]/ },
-    { file: 'আমি.pdf', label: 'Bengali', expectedScript: /[\u0980-\u09FF]/ },
+function buildSyntheticPdf(lines) {
+  const escapePdfText = (s) =>
+    String(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+
+  const contentLines = lines.length
+    ? [
+        'BT',
+        '/F1 12 Tf',
+        '72 720 Td',
+        '16 TL',
+        ...lines.map((line, i) => (i === 0 ? `(${escapePdfText(line)}) Tj` : `T* (${escapePdfText(line)}) Tj`)),
+        'ET',
+      ]
+    : ['q', 'Q'];
+  const stream = contentLines.join('\n');
+
+  const objects = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n',
+    '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+    `5 0 obj\n<< /Length ${Buffer.byteLength(stream, 'utf8')} >>\nstream\n${stream}\nendstream\nendobj\n`,
   ];
-  if (!fs.existsSync(sampleDir)) {
-    t.skip(`${sampleDir} is not present`);
-    return;
+
+  const header = '%PDF-1.4\n';
+  const chunks = [header];
+  const offsets = [0];
+  let cursor = Buffer.byteLength(header, 'utf8');
+
+  for (const obj of objects) {
+    offsets.push(cursor);
+    chunks.push(obj);
+    cursor += Buffer.byteLength(obj, 'utf8');
   }
 
+  const xrefOffset = cursor;
+  chunks.push(`xref\n0 ${objects.length + 1}\n`);
+  chunks.push('0000000000 65535 f \n');
+  for (let i = 1; i <= objects.length; i += 1) {
+    chunks.push(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  }
+  chunks.push(
+    `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`,
+  );
+
+  return Buffer.from(chunks.join(''), 'utf8');
+}
+
+test('real PDF parser extracts synthetic English, table, and rejects scanned/page-marker PDFs', async () => {
   const { PDFParse } = await import('pdf-parse');
+  const samples = [
+    {
+      label: 'English legal petition',
+      buffer: buildSyntheticPdf([
+        'IN THE HIGH COURT TEST BENCH',
+        'WRIT PETITION (CIVIL) NO. 101 OF 2026',
+        'An application under Article 226 of the Constitution of India.',
+        'Advocate review is mandatory before filing any court submission.',
+      ]),
+      expectReadable: true,
+      expectSubstring: 'WRIT PETITION (CIVIL)',
+    },
+    {
+      label: 'Table rows',
+      buffer: buildSyntheticPdf([
+        'Name Date Amount Remarks',
+        'Party A 05-11-2026 10000 Advance paid',
+        'Party B 12-11-2026 25500 Pending balance',
+      ]),
+      expectReadable: true,
+      expectSubstring: 'Pending balance',
+    },
+    {
+      label: 'Scanned empty-text PDF',
+      buffer: buildSyntheticPdf([]),
+      expectReadable: false,
+    },
+    {
+      label: 'Page-marker-only PDF',
+      buffer: buildSyntheticPdf(['-- 1 of 1 --']),
+      expectReadable: false,
+    },
+  ];
+
   for (const sample of samples) {
-    const filePath = `${sampleDir}\\${sample.file}`;
-    if (!fs.existsSync(filePath)) {
-      t.diagnostic(`${sample.file} (${sample.label}): not provided`);
-      continue;
-    }
-    const parser = new PDFParse({ data: fs.readFileSync(filePath) });
+    const parser = new PDFParse({ data: sample.buffer });
     try {
       const info = await parser.getInfo();
       const text = await parser.getText();
       const preparedText = prepareExtractedPdfText(text.text);
-      const extracted = preparedText.text;
-      const preview = extracted.slice(0, 300);
-      const isGarbled = extracted.includes('\uFFFD')
-        || Boolean(sample.expectedScript && extracted && !sample.expectedScript.test(extracted));
-      const readability = !extracted
-        ? 'no readable text'
-        : isGarbled
-          ? 'possibly garbled'
-          : 'readable';
-      const userError = preparedText.error || 'none';
-      if (sample.label === 'Scanned') {
-        assert.equal(preparedText.error, UNREADABLE_PDF_ERROR);
+      assert.equal(info.total, 1, `Expected 1 page for ${sample.label}`);
+      if (sample.expectReadable) {
+        assert.equal(preparedText.error, null, `Expected readable text for ${sample.label}`);
+        assert.ok(!preparedText.text.includes('\uFFFD'), `Unexpected replacement char in ${sample.label}`);
+        assert.ok(
+          preparedText.text.includes(sample.expectSubstring),
+          `Expected "${sample.expectSubstring}" in ${sample.label}`,
+        );
+      } else {
+        assert.equal(preparedText.error, UNREADABLE_PDF_ERROR, `Expected OCR error for ${sample.label}`);
       }
-      t.diagnostic(
-        `${sample.file} (${sample.label}): pages=${info.total}; readability=${readability}; userError=${userError}\nFirst 300 characters:\n${preview || '[empty extraction]'}`,
-      );
-    } catch (error) {
-      t.diagnostic(`${sample.file} (${sample.label}): extraction failed: ${error?.message || 'Unknown error'}`);
     } finally {
       await parser.destroy();
     }

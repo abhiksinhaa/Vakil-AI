@@ -61,7 +61,7 @@ export async function resolveServerEffectivePlan(
   if (!profile) {
     const { data, error } = await db
       .from('profiles')
-      .select('id, plan, drafts_limit, drafts_used, plan_expires_at, org_id, created_at, daily_draft_count, last_draft_date, organizations(*)')
+      .select('id, plan, drafts_limit, drafts_used, plan_expires_at, org_id, created_at, daily_draft_count, last_draft_date, organizations!org_id(*)')
       .eq('id', userId)
       .maybeSingle();
     if (error) throw error;
@@ -90,13 +90,23 @@ export async function resolveServerEffectivePlan(
     now,
   });
 
+  const normalizedProfilePlan = String(profile?.plan || 'free').trim().toLowerCase();
+  const isPersonalPaidActive =
+    (normalizedProfilePlan === 'basic' || normalizedProfilePlan === 'pro' || normalizedProfilePlan === 'premium') &&
+    (!profile?.plan_expires_at || Date.parse(String(profile.plan_expires_at)) > now.getTime());
+
   if (options.syncExpired && details.isExpired && profile) {
-    await downgradeProfileToFree(db, {
-      userId,
-      clearOrgId: details.reason === 'expired_firm',
-      expectedPlanExpiresAt: details.reason === 'expired_paid' ? profile.plan_expires_at : null,
-      now,
-    });
+    if (details.reason === 'expired_firm' && isPersonalPaidActive) {
+      // Never wipe an active Personal paid plan because a linked Firm org expired.
+      await db.from('profiles').update({ org_id: null }).eq('id', userId);
+    } else {
+      await downgradeProfileToFree(db, {
+        userId,
+        clearOrgId: details.reason === 'expired_firm',
+        expectedPlanExpiresAt: details.reason === 'expired_paid' ? profile.plan_expires_at : null,
+        now,
+      });
+    }
   } else if (
     options.syncExpired &&
     details.plan === 'free' &&

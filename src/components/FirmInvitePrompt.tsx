@@ -80,7 +80,7 @@ export default function FirmInvitePrompt() {
       if (action === 'accept') {
         setInvitations([]);
         await refreshAccount();
-        router.replace('/generate');
+        router.replace('/firm/dashboard');
         router.refresh();
       } else {
         await loadInvitations();

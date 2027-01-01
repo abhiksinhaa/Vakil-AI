@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Search, Send, Scale, BookOpen, AlertCircle } from 'lucide-react';
 import { supabase } from '../../src/lib/supabase';
-import { isEffectivePaidPlan } from '../../src/lib/planExpiry';
+import { isEffectivePaidPlan, SAFE_ORGANIZATION_EMBED } from '../../src/lib/planExpiry';
 
 const RESEARCH_PROMPT = `You are a specialized Legal Research AI for Indian Law.
 Your primary focus is:
@@ -41,7 +41,7 @@ export default function ResearchContent() {
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('plan, plan_expires_at, org_id, organizations(*)')
+        .select(`plan, plan_expires_at, org_id, ${SAFE_ORGANIZATION_EMBED}`)
         .eq('id', user.id)
         .single();
 

@@ -1,10 +1,5 @@
-import { Protected } from '@/components/RouteGuard';
-import FirmAdminPage from '@/components/FirmAdminPage';
+import { redirect } from 'next/navigation';
 
-export default function FirmAdmin() {
-  return (
-    <Protected>
-      <FirmAdminPage />
-    </Protected>
-  );
+export default function FirmAdminRedirectPage() {
+  redirect('/firm/dashboard');
 }

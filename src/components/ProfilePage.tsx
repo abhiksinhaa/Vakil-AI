@@ -7,7 +7,7 @@ import Navbar from './Navbar';
 import { useApp } from '../context/AppContext';
 import { supabase } from '../lib/supabase';
 import { isProfileComplete } from '../lib/isProfileComplete';
-import { getEffectivePlan } from '../lib/planExpiry';
+import { getEffectivePlan, SAFE_ORGANIZATION_EMBED } from '../lib/planExpiry';
 import { updateProfile } from '../lib/userAccount';
 import {
   fetchNotificationPreferences,
@@ -145,7 +145,7 @@ export default function ProfilePage() {
     try {
       const { data: profile } = await supabase
         .from('profiles')
-        .select('plan, drafts_used, drafts_limit, plan_expires_at, org_id, organizations(*)')
+        .select(`plan, drafts_used, drafts_limit, plan_expires_at, org_id, ${SAFE_ORGANIZATION_EMBED}`)
         .eq('id', session.user.id)
         .single();
       if (profile) {

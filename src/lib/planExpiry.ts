@@ -4,6 +4,9 @@ import {
   type PlanKey,
 } from './plans';
 
+export const SAFE_ORGANIZATION_EMBED =
+  'organizations!org_id(id, name, owner_id, seats_total, drafts_limit, plan_started_at, plan_expires_at, refunded_at)' as const;
+
 export type OrganizationExpiryLike = {
   id?: string;
   owner_id?: string | null;

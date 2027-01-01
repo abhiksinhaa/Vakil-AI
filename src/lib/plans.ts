@@ -79,17 +79,24 @@ export const PLAN_CONFIG = {
   firm: {
     label: 'Firm',
     monthlyAmount: 199900,
-    annualAmount: 1799900,
+    annualAmount: 0,
     draftsLimit: 500,
     existingDraftsLimit: 500,
-    features: ['500 pooled drafts/month', '3 member seats', 'Admin dashboard', 'Priority generation speed'],
+    includedSeats: 5,
+    extraSeatMonthlyAmount: 29900,
+    features: [
+      '500 pooled drafts/month',
+      '5 member seats included',
+      '₹299/additional active member/month',
+      'Complete Firm workspace & RBAC',
+    ],
     planId: '',
   },
 } as const;
 
 export const FIRM_SEAT_CONFIG = {
   monthlyAmount: 29900,
-  annualAmount: 29900,
+  annualAmount: 0,
 } as const;
 
 export const LEGACY_PLAN_CONFIG = {
@@ -105,7 +112,7 @@ export const LEGACY_PLAN_CONFIG = {
   },
   firm: {
     monthlyAmounts: [99900],
-    annualAmounts: [999900],
+    annualAmounts: [999900, 1799900],
     draftsLimit: 500,
   },
   firm_seat: {
@@ -132,9 +139,11 @@ export function getExistingPlanDraftLimit(plan?: string | null) {
 }
 
 export function getPaidPlanFromAmount(amountPaise: number): PaidPlan | null {
+  if (!Number.isFinite(amountPaise) || amountPaise <= 0) return null;
   const match = (Object.entries(PLAN_CONFIG) as [PlanKey, (typeof PLAN_CONFIG)[PlanKey]][])
     .find(([key, config]) => key !== 'free' &&
-      (config.monthlyAmount === amountPaise || config.annualAmount === amountPaise));
+      ((config.monthlyAmount > 0 && config.monthlyAmount === amountPaise) ||
+        (key !== 'firm' && config.annualAmount > 0 && config.annualAmount === amountPaise)));
   return match ? match[0] as PaidPlan : null;
 }
 

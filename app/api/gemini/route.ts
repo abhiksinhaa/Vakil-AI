@@ -206,7 +206,7 @@ export async function POST(req: Request) {
 
     const { data: profile, error: profileError } = await supabaseAdmin
         .from('profiles')
-        .select('plan, drafts_limit, drafts_used, plan_expires_at, org_id, organizations(*), created_at, daily_draft_count, last_draft_date')
+        .select('plan, drafts_limit, drafts_used, plan_expires_at, org_id, organizations!org_id(*), created_at, daily_draft_count, last_draft_date')
         .eq('id', userId)
         .maybeSingle();
 

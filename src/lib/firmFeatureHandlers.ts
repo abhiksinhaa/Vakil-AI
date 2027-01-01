@@ -1,4 +1,5 @@
 import { getFirmContext } from './firmDraftUsage';
+import { FIRM_POOLED_DRAFTS_LIMIT } from './firm/pricing';
 
 type AuthenticatedUser = {
   id: string;
@@ -38,17 +39,50 @@ export async function handleFirmUsage(req: Request, deps: FirmFeatureDependencie
 
   try {
     const db = deps.adminDb();
-    const { data: profile, error: profileError } = await db
-      .from('profiles')
-      .select('org_id')
-      .eq('id', user.id)
-      .maybeSingle();
+    const url = new URL(req.url);
+    const requestedOrgId = url.searchParams.get('orgId')?.trim() || '';
+    let targetOrgId = requestedOrgId;
 
-    if (profileError) throw profileError;
-    if (!profile?.org_id) return Response.json({ isFirm: false });
+    if (targetOrgId) {
+      const context = await getFirmContext(db, user.id, targetOrgId);
+      if (!context?.isMember) {
+        return Response.json({ error: 'You do not belong to this firm.' }, { status: 403 });
+      }
+      if (!context.isActive) {
+        return Response.json({ isFirm: false });
+      }
+    } else {
+      let profile: any = null;
+      const richProfile = await db
+        .from('profiles')
+        .select('active_org_id, org_id')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (richProfile.error) {
+        const msg = String(richProfile.error?.message || '');
+        const code = String(richProfile.error?.code || '');
+        if (code === '42703' || code === 'PGRST204' || msg.includes('active_org_id')) {
+          const legacyProfile = await db
+            .from('profiles')
+            .select('org_id')
+            .eq('id', user.id)
+            .maybeSingle();
+          if (legacyProfile.error) throw legacyProfile.error;
+          profile = legacyProfile.data;
+        } else {
+          throw richProfile.error;
+        }
+      } else {
+        profile = richProfile.data;
+      }
+
+      targetOrgId = profile?.active_org_id || profile?.org_id || '';
+      if (!targetOrgId) return Response.json({ isFirm: false });
+    }
 
     const { data, error } = await db.rpc('get_firm_draft_usage', {
-      p_org_id: profile.org_id,
+      p_org_id: targetOrgId,
       p_user_id: user.id,
     });
     if (error) throw error;
@@ -58,6 +92,7 @@ export async function handleFirmUsage(req: Request, deps: FirmFeatureDependencie
 
     const used = Number(usage.used);
     const remaining = Number(usage.remaining);
+    const limit = Number(usage.limit ?? FIRM_POOLED_DRAFTS_LIMIT);
     if (!Number.isInteger(used) || !Number.isInteger(remaining) || used < 0 || remaining < 0) {
       throw new Error('Firm usage RPC returned invalid counts.');
     }
@@ -65,7 +100,7 @@ export async function handleFirmUsage(req: Request, deps: FirmFeatureDependencie
     return Response.json({
       isFirm: true,
       used,
-      limit: 500,
+      limit: Number.isInteger(limit) && limit >= 1 ? limit : FIRM_POOLED_DRAFTS_LIMIT,
       remaining,
       periodStart: usage.period_start ?? null,
       periodEnd: usage.period_end ?? null,
