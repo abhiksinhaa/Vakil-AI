@@ -187,32 +187,39 @@ test('Priority 4: Landing page communicates both editions with accurate pricing 
   assert.equal(FIRM_PLAN_CATALOG.law_firm.draftsLimit, 500);
 
   // Navy / white / blue visual tokens
-  assert.match(landingCss, /--landing-navy:\s*#0f2347/i);
-  assert.match(landingCss, /--landing-primary:\s*#1d4ed8/i);
+  assert.match(landingCss, /--v2-navy:\s*#0b1424/i);
+  assert.match(landingCss, /--v2-blue:\s*#1e40af/i);
 });
 
-test('Landing redesign: interactive product demos, scroll reveals, reduced motion, and no reference-site leaks', () => {
+test('Landing v2: real media slots, restrained flat design, reduced motion, and zero fake UI or reference leaks', () => {
   const landing = read('src/components/LandingPage.tsx');
-  const demos = read('src/components/landing/ProductStageDemos.tsx');
+  const mediaFrame = read('src/components/landing/RealMediaFrame.tsx');
+  const manifest = read('src/components/landing/landingMediaManifest.ts');
   const reveal = read('src/components/landing/useReveal.ts');
   const landingCss = read('src/styles/landing.css');
 
-  assert.match(landing, /HeroWorkspaceStage/);
-  assert.match(landing, /WorkflowShowcase/);
-  assert.match(landing, /CapabilitiesBento/);
-  assert.match(demos, /AI Drafting/);
-  assert.match(demos, /Matter Management/);
-  assert.match(demos, /Firm Workspace/);
-  assert.match(demos, /Personal Edition/);
-  assert.match(demos, /Replay/);
+  assert.match(landing, /RealMediaFrame/);
+  assert.match(landing, /LANDING_MEDIA/);
+  assert.match(landing, /AI Drafting/);
+  assert.match(landing, /Matter Management/);
+  assert.match(landing, /Firm Workspace/);
+  assert.match(landing, /Personal Edition/);
+  assert.match(manifest, /hero-workspace\.mp4/);
+  assert.match(manifest, /hero-mobile\.png/);
+  assert.match(mediaFrame, /prefers-reduced-motion|usePrefersReducedMotion/);
   assert.match(reveal, /IntersectionObserver/);
   assert.match(reveal, /prefers-reduced-motion: reduce/);
   assert.match(landingCss, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(landingCss, /main:has\(\.landing-body\)/);
-  assert.match(landingCss, /\.oa-price-card\.is-firm-navy h3\s*\{\s*color:\s*#ffffff;/);
+  assert.doesNotMatch(landingCss, /linear-gradient|radial-gradient/i);
 
-  // Zero reference-site copy/brand leakage or purple gradients
-  for (const src of [landing, demos, landingCss]) {
+  // Fake HTML UI demo component must be gone
+  assert.equal(fs.existsSync(path.join(root, 'src/components/landing/ProductStageDemos.tsx')), false);
+  // Real asset guide must exist for the founder
+  assert.equal(fs.existsSync(path.join(root, 'public/landing/README.md')), true);
+
+  // Zero reference-site copy/brand leakage
+  for (const src of [landing, mediaFrame, manifest, landingCss]) {
     assert.doesNotMatch(src, /oneauris/i);
   }
 });
