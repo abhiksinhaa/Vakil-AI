@@ -81,8 +81,8 @@ function FirmShell({
 
   if (!accountLoading && firmWorkspaces.length === 0) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center px-4 py-12 text-[#142d57]">
-        <div className="max-w-md w-full rounded-xl border border-[#d1e0f5] p-6 text-center space-y-4">
+      <div className="firm-modern-ui min-h-screen bg-[#f8fbff] flex items-center justify-center px-4 py-12 text-[#142d57]">
+        <div className="keep-box max-w-md w-full rounded-xl border border-[#d1e0f5] bg-white p-6 text-center space-y-4">
           <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[#e8f0fe] text-[#1d4ed8] mx-auto">
             <Building2 className="w-6 h-6" />
           </div>
@@ -196,7 +196,7 @@ function FirmShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#f8fbff] text-[#142d57] flex">
+    <div className="firm-modern-ui min-h-screen bg-[#f8fbff] text-[#142d57] flex overflow-x-clip">
       {/* Desktop persistent sidebar */}
       <aside className="hidden lg:block w-60 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
@@ -243,9 +243,9 @@ function FirmShell({
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-6 py-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-6 py-5 sm:py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] max-w-7xl w-full mx-auto min-w-0">
           {actions && (
-            <div className="mb-5 flex flex-wrap items-center justify-end gap-2">
+            <div className="mb-5 flex flex-wrap items-center justify-start sm:justify-end gap-2">
               {actions}
             </div>
           )}

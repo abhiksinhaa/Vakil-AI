@@ -48,21 +48,21 @@ function WorkspaceErrorScreen({
   onRetry: () => void;
 }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white px-4 text-[#142d57]">
-      <div className="max-w-md w-full rounded-xl border border-red-200 bg-red-50 p-6 text-center space-y-4">
+    <div className="firm-modern-ui min-h-screen flex items-center justify-center bg-[#f8fbff] px-4 text-[#142d57]">
+      <div className="keep-box max-w-md w-full rounded-xl border border-red-200 bg-red-50 p-6 text-center space-y-4">
         <h1 className="text-lg font-semibold text-red-800">Unable to load your workspace</h1>
         <p className="text-sm text-red-700">{message}</p>
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <button
             type="button"
             onClick={onRetry}
-            className="rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1e40af] cursor-pointer"
+            className="keep-action-box w-full sm:w-auto min-h-[44px] rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1e40af] cursor-pointer"
           >
             Retry
           </button>
           <a
             href="/login"
-            className="rounded-lg border border-[#d1e0f5] bg-white px-4 py-2 text-sm font-medium text-[#142d57] hover:bg-[#f8fbff]"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[#d1e0f5] bg-white px-4 py-2 text-sm font-medium text-[#142d57] hover:bg-[#f8fbff]"
           >
             Back to Sign In
           </a>

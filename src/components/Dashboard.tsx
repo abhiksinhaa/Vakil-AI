@@ -115,54 +115,50 @@ export default function Dashboard() {
     if (!session?.user?.id) return;
     const supabase = createClient();
     const userId = session.user.id;
-
-    // Fetch active matters (limit 3)
-    const { data: mattersData } = await supabase
-      .from('matters')
-      .select('*')
-      .eq('user_id', userId)
-      .is('org_id', null)
-      .eq('status', 'active')
-      .order('created_at', { ascending: false })
-      .limit(3);
-    if (mattersData) setMatters(mattersData as Matter[]);
-
-    // Fetch counts
-    const { count: tasksCount } = await supabase
-      .from('tasks')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .is('org_id', null)
-      .eq('status', 'pending');
-    if (tasksCount !== null) setPendingTasksCount(tasksCount);
-
-    const { count: dCount } = await supabase
-      .from('drafts')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .is('org_id', null);
-    if (dCount !== null) setDraftsCount(dCount);
-
     const now = new Date();
     const todayStr = getIstDateKey(now);
     const tomorrowStr = getIstDateKey(new Date(now.getTime() + 24 * 60 * 60 * 1000));
 
-    const { count: hCount } = await supabase
-      .from('hearings')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .is('org_id', null)
-      .eq('hearing_date', todayStr);
-    if (hCount !== null) setHearingsCount(hCount);
+    const [mattersRes, tasksRes, draftsRes, hearingsRes, deadlinesRes] = await Promise.all([
+      supabase
+        .from('matters')
+        .select('*')
+        .eq('user_id', userId)
+        .is('org_id', null)
+        .eq('status', 'active')
+        .order('created_at', { ascending: false })
+        .limit(3),
+      supabase
+        .from('tasks')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .is('org_id', null)
+        .eq('status', 'pending'),
+      supabase
+        .from('drafts')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .is('org_id', null),
+      supabase
+        .from('hearings')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .is('org_id', null)
+        .eq('hearing_date', todayStr),
+      supabase
+        .from('tasks')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .is('org_id', null)
+        .eq('status', 'pending')
+        .in('due_date', [todayStr, tomorrowStr]),
+    ]);
 
-    const { count: dlCount } = await supabase
-      .from('tasks')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .is('org_id', null)
-      .eq('status', 'pending')
-      .in('due_date', [todayStr, tomorrowStr]);
-    if (dlCount !== null) setDeadlinesCount(dlCount);
+    if (mattersRes.data) setMatters(mattersRes.data as Matter[]);
+    if (tasksRes.count !== null) setPendingTasksCount(tasksRes.count);
+    if (draftsRes.count !== null) setDraftsCount(draftsRes.count);
+    if (hearingsRes.count !== null) setHearingsCount(hearingsRes.count);
+    if (deadlinesRes.count !== null) setDeadlinesCount(deadlinesRes.count);
   };
 
   useEffect(() => {

@@ -83,7 +83,7 @@ function FirmJoinContent() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center px-4 py-12 text-[#142d57]">
+    <div className="firm-modern-ui min-h-screen bg-[#f8fbff] flex items-center justify-center px-4 py-12 text-[#142d57]">
       <div className="w-full max-w-md rounded-xl border border-[#d1e0f5] p-6 bg-white space-y-4">
         <span className="text-xs font-medium uppercase tracking-wider text-[#1d4ed8]">
           Draftee Firm Invitation

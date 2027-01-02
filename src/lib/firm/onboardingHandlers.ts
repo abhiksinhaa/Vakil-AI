@@ -98,11 +98,12 @@ export async function handleGetWorkspaces(req: Request, deps: OnboardingDeps) {
 
     const hasExplicitOnboardingColumn = Boolean(profile && 'onboarding_completed_at' in profile);
     const needsOnboarding = Boolean(
-      profile &&
-      hasExplicitOnboardingColumn &&
-      profile.onboarding_completed_at === null &&
-      firms.length === 0 &&
-      !profile.org_id,
+      (!profile && firms.length === 0) ||
+      (profile &&
+        hasExplicitOnboardingColumn &&
+        profile.onboarding_completed_at === null &&
+        firms.length === 0 &&
+        !profile.org_id),
     );
 
     return Response.json({
