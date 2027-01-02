@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowRight,
   Building2,
   Check,
   FileText,
@@ -10,9 +11,7 @@ import {
   Play,
   Scale,
   ShieldCheck,
-  Sparkles,
   User,
-  Users,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -21,9 +20,15 @@ import { PLAN_CONFIG } from '../lib/plans';
 import { FIRM_PLAN_CATALOG, formatInrFromPaise } from '../lib/firm/pricing';
 import TermsContent from './TermsContent';
 import PrivacyContent from './PrivacyContent';
+import {
+  CapabilitiesBento,
+  HeroWorkspaceStage,
+  WorkflowShowcase,
+  type HeroPreviewMode,
+} from './landing/ProductStageDemos';
+import { useScrollReveal } from './landing/useReveal';
 import '../styles/landing.css';
 
-type PreviewTab = 'personal' | 'firm';
 type LegalModalType = 'terms' | 'privacy' | null;
 type BillingView = 'monthly' | 'annual';
 
@@ -47,37 +52,31 @@ const FIRM_EDITION_POINTS = [
 
 const CORE_PILLARS = [
   {
-    icon: FileText,
     title: 'Indian Legal Drafting',
     description:
       'Skip blank pages and generic prompts. Select the matter and document type, add facts by typing or voice, and generate structured drafts grounded in BNS, BNSS, BSA 2023 as well as IPC, CrPC, and IEA.',
   },
   {
-    icon: Scale,
     title: 'Matters, Hearings & Deadlines',
     description:
       'Keep every client, matter, hearing date (IST), task, and deadline linked in one workspace—whether you practice independently or coordinate across associates and partners.',
   },
   {
-    icon: ShieldCheck,
     title: 'Privacy, RBAC & Ethical Walls',
     description:
       'Personal accounts stay private to the individual lawyer. Firm organizations remain tenant-isolated, with matter-level access scopes, role permissions, and audited approvals.',
   },
   {
-    icon: Sparkles,
     title: 'Document Analysis & Legal Research',
     description:
       'Upload PDFs for structured summaries and improvement tools, research statutes and precedents with Ask Draftee AI, and retrieve firm knowledge from private PDF, DOCX, and TXT uploads.',
   },
   {
-    icon: Users,
     title: 'Team Collaboration & Approvals',
     description:
       'Assign matters, track pooled team drafting usage, route drafts through partner review and approval, and maintain clean version histories before sharing or filing.',
   },
   {
-    icon: Building2,
     title: 'Client Billing & Clean Exports',
     description:
       'Export unbranded PDFs and Word (.docx) documents, share via WhatsApp or email, and—inside Firm Edition—manage client invoices, expenses, and practice reports separately from your Draftee subscription.',
@@ -90,18 +89,21 @@ const WORKFLOW_STEPS = [
     title: 'Choose Matter & Document',
     description:
       'Pick from 13 legal matters and 194 document types—from legal notices and bail applications to agreements, petitions, and affidavits—in 11 Indian languages.',
+    detailTags: ['13 legal matters', '194 document types', '11 Indian languages'],
   },
   {
     number: '02',
     title: 'Add Facts or Source Files',
     description:
       'Enter party names, dates, and facts (or dictate by voice). In Firm Edition, attach the draft directly to a client matter and reference firm knowledge documents.',
+    detailTags: ['Guided input', 'Voice dictation', 'Firm RAG sources'],
   },
   {
     number: '03',
     title: 'Review, Approve & Export',
     description:
       'Edit in place, route through partner approval inside a firm workspace, and export clean, unbranded PDF or Word (.docx) files after advocate verification.',
+    detailTags: ['Version history', 'Partner approval', 'Clean PDF & DOCX'],
   },
 ];
 
@@ -130,12 +132,25 @@ const SUPPORT_EMAIL = 'drafteesupport@gmail.com';
 const DEMO_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Draftee Firm Edition Pilot Walkthrough')}`;
 
 export default function LandingPage() {
-  const [scrolled, setScrolled] = useState(false);
+  const [navState, setNavState] = useState<'top' | 'dark' | 'light'>('top');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [previewTab, setPreviewTab] = useState<PreviewTab>('personal');
+  const [heroMode, setHeroMode] = useState<HeroPreviewMode>('personal');
+  const [activeStep, setActiveStep] = useState(0);
   const [billingView, setBillingView] = useState<BillingView>('monthly');
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
   const [legalModal, setLegalModal] = useState<LegalModalType>(null);
+
+  const editionsRef = useRef<HTMLElement | null>(null);
+  const featuresRef = useRef<HTMLElement | null>(null);
+  const workflowRef = useRef<HTMLElement | null>(null);
+  const demoRef = useRef<HTMLElement | null>(null);
+  const testimonialsRef = useRef<HTMLElement | null>(null);
+
+  const editionsReveal = useScrollReveal<HTMLDivElement>();
+  const workflowReveal = useScrollReveal<HTMLDivElement>();
+  const pricingReveal = useScrollReveal<HTMLDivElement>();
+  const demoReveal = useScrollReveal<HTMLDivElement>();
+  const feedbackReveal = useScrollReveal<HTMLDivElement>();
 
   const {
     session,
@@ -170,10 +185,48 @@ export default function LandingPage() {
   const proPlan = PLAN_CONFIG.pro;
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 24);
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const updateNavPolarity = () => {
+      const y = window.scrollY;
+      if (y < 40) {
+        setNavState('top');
+        return;
+      }
+
+      const probeY = 48;
+      const lightSections = [workflowRef.current, testimonialsRef.current];
+      const pricingEl = document.getElementById('pricing');
+      if (pricingEl) lightSections.push(pricingEl);
+
+      const overLight = lightSections.some((el) => {
+        if (!el) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.top <= probeY && rect.bottom > probeY;
+      });
+
+      if (overLight) {
+        setNavState('light');
+        return;
+      }
+
+      // Editions split has dark left / light right on desktop, default dark bar fits seamlessly.
+      if (editionsRef.current) {
+        const rect = editionsRef.current.getBoundingClientRect();
+        if (rect.top <= probeY && rect.bottom > probeY && window.innerWidth > 900) {
+          setNavState('light');
+          return;
+        }
+      }
+
+      setNavState('dark');
+    };
+
+    updateNavPolarity();
+    window.addEventListener('scroll', updateNavPolarity, { passive: true });
+    window.addEventListener('resize', updateNavPolarity, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateNavPolarity);
+      window.removeEventListener('resize', updateNavPolarity);
+    };
   }, []);
 
   useEffect(() => {
@@ -196,648 +249,680 @@ export default function LandingPage() {
   }, [isDemoModalOpen, legalModal]);
 
   const closeMenu = () => setMobileMenuOpen(false);
+  const currentStep = WORKFLOW_STEPS[activeStep] ?? WORKFLOW_STEPS[0];
 
   return (
     <div className="landing-body firm-modern-ui">
-      {/* Navigation */}
-      <nav className={`landing-nav ${scrolled ? 'scrolled' : ''}`} aria-label="Primary navigation">
-        <Link href="/" className="landing-logo" aria-label="Draftee.in home">
-          <img src="/logo.png" alt="Draftee" />
-          <span className="landing-wordmark" aria-hidden="true">
-            <span className="landing-wordmark-brand">Draftee</span>
-            <span className="landing-wordmark-tld">.in</span>
-          </span>
-        </Link>
-
-        <div className={`landing-nav-menu ${mobileMenuOpen ? 'mobile-open' : ''}`}>
-          <div className="landing-nav-links">
-            <a href="#editions" className="landing-nav-link" onClick={closeMenu}>Editions</a>
-            <a href="#features" className="landing-nav-link" onClick={closeMenu}>Features</a>
-            <a href="#pricing" className="landing-nav-link" onClick={closeMenu}>Pricing</a>
-            <a href="#demo" className="landing-nav-link" onClick={closeMenu}>Demo</a>
+      {/* Adaptive Polarity Navbar */}
+      <nav
+        className={`landing-nav is-${navState} ${mobileMenuOpen ? 'menu-is-open' : ''}`}
+        aria-label="Primary navigation"
+      >
+        <div className="landing-nav-inner">
+          <div className="landing-nav-links desktop-only">
+            <a href="#editions" className="landing-nav-link">Editions</a>
+            <a href="#features" className="landing-nav-link">Features</a>
+            <a href="#pricing" className="landing-nav-link">Pricing</a>
+            <a href="#demo" className="landing-nav-link">Demo</a>
           </div>
-          <div className="landing-nav-actions">
+
+          <Link href="/" className="landing-logo" aria-label="Draftee.in home">
+            <img src="/logo.png" alt="Draftee" />
+            <span className="landing-wordmark" aria-hidden="true">
+              <span className="landing-wordmark-brand">Draftee</span>
+              <span className="landing-wordmark-tld">.in</span>
+            </span>
+          </Link>
+
+          <div className="landing-nav-actions desktop-only">
             {session ? (
-              <Link href={dashboardHref} className="landing-btn-primary keep-action-box" onClick={closeMenu}>
+              <Link href={dashboardHref} className="landing-btn-blue keep-action-box">
                 {dashboardLabel}
+                <ArrowRight size={15} aria-hidden="true" />
               </Link>
             ) : (
               <>
-                <Link href="/signup?intent=firm" className="landing-btn-text" onClick={closeMenu}>
+                <Link href="/signup?intent=firm" className="landing-nav-link">
                   For Law Firms
                 </Link>
-                <Link href="/login" className="landing-btn-text" onClick={closeMenu}>
+                <Link href="/login" className="landing-btn-nav-outline keep-action-box">
                   Sign In
                 </Link>
-                <Link href="/signup" className="landing-btn-primary keep-action-box" onClick={closeMenu}>
+                <Link href="/signup" className="landing-btn-blue keep-action-box">
                   Start Free Trial
                 </Link>
               </>
             )}
           </div>
+
+          <button
+            type="button"
+            className="landing-mobile-menu-btn"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? (
+              <X size={22} aria-hidden="true" />
+            ) : (
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                aria-hidden="true"
+              >
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            )}
+          </button>
         </div>
 
-        <button
-          type="button"
-          className="landing-mobile-menu-btn"
-          onClick={() => setMobileMenuOpen((prev) => !prev)}
-          aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-          aria-expanded={mobileMenuOpen}
-        >
-          {mobileMenuOpen ? <X size={24} /> : (
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          )}
-        </button>
+        {mobileMenuOpen && (
+          <div className="landing-mobile-drawer">
+            <a href="#editions" className="landing-mobile-link" onClick={closeMenu}>Editions</a>
+            <a href="#features" className="landing-mobile-link" onClick={closeMenu}>Features</a>
+            <a href="#pricing" className="landing-mobile-link" onClick={closeMenu}>Pricing</a>
+            <a href="#demo" className="landing-mobile-link" onClick={closeMenu}>Demo</a>
+            <div className="landing-mobile-drawer-divider" />
+            {session ? (
+              <Link
+                href={dashboardHref}
+                className="landing-btn-blue keep-action-box w-full"
+                onClick={closeMenu}
+              >
+                {dashboardLabel}
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            ) : (
+              <>
+                <Link href="/signup?intent=firm" className="landing-mobile-link" onClick={closeMenu}>
+                  For Law Firms
+                </Link>
+                <Link
+                  href="/login"
+                  className="landing-btn-nav-outline keep-action-box w-full"
+                  onClick={closeMenu}
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/signup"
+                  className="landing-btn-blue keep-action-box w-full"
+                  onClick={closeMenu}
+                >
+                  Start Free Trial
+                </Link>
+              </>
+            )}
+          </div>
+        )}
       </nav>
 
-      {/* Hero Section */}
-      <header className="landing-hero">
-        <div className="landing-hero-inner">
-          <div className="landing-hero-content">
-            <span className="landing-eyebrow">Built for Indian Legal Practice</span>
-            <h1 className="landing-h1">
-              AI Legal Workspace for Lawyers, Advocates and Law Firms.
-            </h1>
-            <p className="landing-hero-subtext">
-              Draft structured legal documents in seconds across 13 legal matters, 194 document types,
-              and 11 Indian languages—then manage matters, hearings, documents, teams, and client
-              billing inside one private workspace.
-            </p>
+      {/* Band 1: Product-First Deep Navy Hero + Full-Width Animated Workspace Stage */}
+      <header className="oa-hero">
+        <div className="oa-hero-bg-grid" aria-hidden="true" />
+        <div className="oa-hero-vignette" aria-hidden="true" />
 
-            <div className="landing-hero-btns">
-              {session ? (
-                <Link href={dashboardHref} className="landing-btn-primary keep-action-box">
-                  {dashboardLabel}
-                </Link>
-              ) : (
-                <Link href="/signup" className="landing-btn-primary keep-action-box">
-                  Start 7-Day Free Trial
-                </Link>
-              )}
-              <button
-                type="button"
-                className="landing-btn-outline keep-action-box"
-                onClick={() => setIsDemoModalOpen(true)}
-              >
-                <Play size={16} aria-hidden="true" />
-                Watch Demo
-              </button>
+        <div className="oa-container">
+          <div className="oa-hero-split">
+            <div className="oa-hero-headline-col">
+              <span className="oa-eyebrow dark">Built for Indian Legal Practice</span>
+              <h1 className="oa-hero-h1">
+                AI Legal Workspace for Lawyers, Advocates and Law Firms.
+              </h1>
             </div>
 
-            {!session && (
-              <p className="landing-hero-secondary-link">
-                Setting up a chamber or law firm?{' '}
-                <Link href="/signup?intent=firm">Explore Firm Edition →</Link>
+            <div className="oa-hero-copy-col">
+              <p className="oa-hero-sub">
+                Draft structured legal documents in seconds across 13 legal matters, 194 document
+                types, and 11 Indian languages—then manage matters, hearings, documents, teams, and
+                client billing inside one private workspace.
               </p>
-            )}
 
-            <div className="landing-hero-meta" aria-label="Platform capabilities">
-              <span>BNS, BNSS &amp; BSA 2023 · IPC, CrPC &amp; IEA</span>
-              <span>11 Indian languages</span>
-              <span>Clean PDF &amp; Word (.docx) export</span>
+              <div className="oa-hero-actions">
+                {session ? (
+                  <Link href={dashboardHref} className="landing-btn-blue keep-action-box">
+                    {dashboardLabel}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <Link href="/signup" className="landing-btn-blue keep-action-box">
+                    Start 7-Day Free Trial
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  className="oa-btn-dark-outline keep-action-box"
+                  onClick={() => setIsDemoModalOpen(true)}
+                >
+                  <Play size={15} aria-hidden="true" />
+                  Watch Demo
+                </button>
+              </div>
+
+              {!session && (
+                <p className="oa-hero-firm-link">
+                  Setting up a chamber or law firm?{' '}
+                  <Link href="/signup?intent=firm">Explore Firm Edition →</Link>
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Genuine Interactive HTML/CSS Product Preview */}
-          <div className="landing-hero-visual" aria-label="Draftee product interface preview">
-            <div className="landing-preview-shell keep-box">
-              <div className="landing-preview-header">
-                <div className="landing-preview-brand">
-                  <img src="/logo.png" alt="" />
-                  <span>Draftee Workspace</span>
-                </div>
-                <div className="landing-preview-tabs" role="tablist" aria-label="Workspace preview">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={previewTab === 'personal'}
-                    className={`landing-preview-tab ${previewTab === 'personal' ? 'is-active' : ''}`}
-                    onClick={() => setPreviewTab('personal')}
-                  >
-                    Personal Edition
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={previewTab === 'firm'}
-                    className={`landing-preview-tab ${previewTab === 'firm' ? 'is-active' : ''}`}
-                    onClick={() => setPreviewTab('firm')}
-                  >
-                    Firm Edition
-                  </button>
-                </div>
-              </div>
+          <HeroWorkspaceStage
+            mode={heroMode}
+            onModeChange={setHeroMode}
+            seatLimit={firmPlan.seatLimit}
+            draftsLimit={firmPlan.draftsLimit}
+          />
 
-              {previewTab === 'personal' ? (
-                <div className="landing-ui-grid" role="tabpanel" aria-label="Personal Edition interface preview">
-                  <aside className="landing-ui-sidebar">
-                    <span className="is-current">New Draft</span>
-                    <span>Draft History</span>
-                    <span>My Matters</span>
-                    <span>Hearings (IST)</span>
-                    <span>Ask Draftee AI</span>
-                  </aside>
-
-                  <div className="landing-ui-main">
-                    <div className="landing-ui-section-title">
-                      <strong>Generate Legal Draft</strong>
-                      <span>Personal workspace</span>
-                    </div>
-                    <div className="landing-ui-field-group">
-                      <span className="landing-ui-label">Legal Matter</span>
-                      <div className="landing-ui-input">Criminal Law &amp; Procedure</div>
-                    </div>
-                    <div className="landing-ui-row-2">
-                      <div className="landing-ui-field-group">
-                        <span className="landing-ui-label">Document Type</span>
-                        <div className="landing-ui-input">Regular Bail Application</div>
-                      </div>
-                      <div className="landing-ui-field-group">
-                        <span className="landing-ui-label">Language</span>
-                        <div className="landing-ui-input">English / Hindi / +9</div>
-                      </div>
-                    </div>
-                    <div className="landing-ui-field-group">
-                      <span className="landing-ui-label">Key Facts</span>
-                      <div className="landing-ui-textarea">
-                        FIR details, court jurisdiction, custody duration, and grounds for relief…
-                      </div>
-                    </div>
-                    <div className="landing-ui-actions">
-                      <span className="landing-ui-btn">Generate Draft</span>
-                      <span className="landing-ui-chip">Voice Input</span>
-                    </div>
-                  </div>
-
-                  <div className="landing-ui-preview-pane">
-                    <div className="landing-ui-doc-head">
-                      <strong>Draft Preview</strong>
-                      <span className="landing-ui-badge">Structured</span>
-                    </div>
-                    <p className="landing-ui-doc-title">IN THE COURT OF SESSIONS JUDGE</p>
-                    <p className="landing-ui-doc-sub">Application under BNSS for grant of bail</p>
-                    <div className="landing-ui-doc-lines">
-                      <span />
-                      <span />
-                      <span className="short" />
-                      <span />
-                      <span className="mid" />
-                    </div>
-                    <div className="landing-ui-export-row">
-                      <span>PDF</span>
-                      <span>DOCX</span>
-                      <span>WhatsApp</span>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="landing-ui-grid is-firm" role="tabpanel" aria-label="Firm Edition interface preview">
-                  <aside className="landing-ui-sidebar">
-                    <span className="is-current">Overview</span>
-                    <span>Clients</span>
-                    <span>Matters</span>
-                    <span>Hearings</span>
-                    <span>AI Drafting</span>
-                    <span>Knowledge Base</span>
-                    <span>Invoices</span>
-                    <span>Team &amp; RBAC</span>
-                  </aside>
-
-                  <div className="landing-ui-firm-main">
-                    <div className="landing-ui-section-title">
-                      <strong>Chamber &amp; Firm Overview</strong>
-                      <span className="landing-ui-badge">Ethical Walls Active</span>
-                    </div>
-
-                    <div className="landing-ui-module-grid">
-                      <div className="landing-ui-mini-card">
-                        <span className="label">Included Seats</span>
-                        <strong>{firmPlan.seatLimit} Active</strong>
-                      </div>
-                      <div className="landing-ui-mini-card">
-                        <span className="label">Shared Draft Pool</span>
-                        <strong>{firmPlan.draftsLimit} / month</strong>
-                      </div>
-                      <div className="landing-ui-mini-card">
-                        <span className="label">Private Storage</span>
-                        <strong>10 GB</strong>
-                      </div>
-                    </div>
-
-                    <div className="landing-ui-list">
-                      <div className="landing-ui-list-row">
-                        <span>Client &amp; Matter Workspace</span>
-                        <span className="tag">Assigned Only</span>
-                      </div>
-                      <div className="landing-ui-list-row">
-                        <span>Draft Version Review</span>
-                        <span className="tag blue">Partner Approval</span>
-                      </div>
-                      <div className="landing-ui-list-row">
-                        <span>Firm Knowledge (RAG)</span>
-                        <span className="tag">PDF · DOCX · TXT</span>
-                      </div>
-                      <div className="landing-ui-list-row">
-                        <span>Client Invoices &amp; Expenses</span>
-                        <span className="tag">Separate Ledger</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="landing-preview-footnote">
-                Illustrative interface preview · Actual workspace reflects your role and permissions
-              </div>
-            </div>
+          <div className="oa-hero-meta-strip" aria-label="Platform capabilities">
+            <span>
+              <FileText size={15} aria-hidden="true" />
+              BNS, BNSS &amp; BSA 2023 · IPC, CrPC &amp; IEA
+            </span>
+            <span>
+              <Scale size={15} aria-hidden="true" />
+              13 Legal Matters · 194 Draft Types
+            </span>
+            <span>
+              <ShieldCheck size={15} aria-hidden="true" />
+              Tenant Isolation &amp; Ethical Walls
+            </span>
+            <span>
+              <Building2 size={15} aria-hidden="true" />
+              11 Indian Languages · Clean PDF &amp; DOCX
+            </span>
           </div>
         </div>
       </header>
 
-      {/* Value Strip */}
-      <section className="landing-strip" aria-label="Core workspace pillars">
-        <div className="landing-strip-inner">
-          <div>
-            <FileText size={19} aria-hidden="true" />
-            <span>13 Legal Matters · 194 Draft Types</span>
+      {/* Band 2: Interactive Animated Workflow Demonstrations */}
+      <section className="oa-section oa-dark-section" aria-labelledby="workflows-heading">
+        <div className="oa-container">
+          <div className="oa-section-head centered dark">
+            <span className="oa-eyebrow dark">Interactive Walkthroughs</span>
+            <h2 id="workflows-heading" className="oa-h2 dark">
+              See how the workspace moves from first facts to final filing.
+            </h2>
+            <p className="oa-lead dark">
+              Explore AI drafting, linked matter management, team collaboration, and the solo
+              advocate workspace—all built inside one Draftee platform.
+            </p>
           </div>
-          <div>
-            <Scale size={19} aria-hidden="true" />
-            <span>11 Indian Languages</span>
-          </div>
-          <div>
-            <ShieldCheck size={19} aria-hidden="true" />
-            <span>Tenant Isolation &amp; Ethical Walls</span>
-          </div>
-          <div>
-            <Building2 size={19} aria-hidden="true" />
-            <span>Personal &amp; Firm Editions in One App</span>
-          </div>
+
+          <WorkflowShowcase />
         </div>
       </section>
 
-      {/* Two Editions */}
-      <section id="editions" className="landing-section">
-        <div className="landing-section-head">
-          <span className="landing-eyebrow">Two Distinct Experiences</span>
-          <h2 className="landing-h2">One Draftee platform, built for solo advocates and law firms.</h2>
-          <p className="landing-p">
-            Choose your workspace during signup. Personal advocates stay focused on fast individual
-            drafting, while law firms unlock a complete practice-management and collaboration suite.
-          </p>
-        </div>
-
-        <div className="landing-editions-grid">
-          <article className="landing-edition-card keep-box">
-            <div className="landing-edition-top">
-              <div className="landing-edition-icon">
-                <User size={22} aria-hidden="true" />
-              </div>
-              <span className="landing-pill">For Individual Lawyers &amp; Advocates</span>
-            </div>
-            <h3 className="landing-edition-title">Personal Edition</h3>
-            <p className="landing-edition-desc">
-              Designed for solo advocates, junior counsel, and independent practitioners who want
-              reliable first drafts and organized personal matters without firm overhead.
+      {/* Band 3: High-Contrast 50/50 Split — Personal Edition vs Firm Edition */}
+      <section
+        id="editions"
+        ref={editionsRef}
+        className="oa-editions-split"
+        aria-labelledby="editions-heading"
+      >
+        <div ref={editionsReveal.ref} className={`oa-editions-inner oa-reveal ${editionsReveal.visible ? 'is-visible' : ''}`}>
+          <div className="oa-editions-header">
+            <span className="oa-eyebrow light">Two Distinct Experiences</span>
+            <h2 id="editions-heading" className="oa-h2 light">
+              One Draftee platform, built for solo advocates and law firms.
+            </h2>
+            <p className="oa-lead light">
+              Choose your workspace during signup. Personal advocates stay focused on fast
+              individual drafting, while law firms unlock a complete practice-management and
+              collaboration suite.
             </p>
-            <ul className="landing-check-list">
-              {PERSONAL_EDITION_POINTS.map((point) => (
-                <li key={point}>
-                  <Check size={16} aria-hidden="true" />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="landing-edition-footer">
-              <div className="landing-edition-price">
-                <span>Starting at </span>
-                <strong>{formatInrFromPaise(basicPlan.monthlyAmount)}/month</strong>
-                <span className="muted"> · 7-day free trial</span>
-              </div>
-              <div className="landing-edition-ctas">
-                <Link href="/signup" className="landing-btn-outline keep-action-box">
-                  Start Personal Trial
-                </Link>
-                <Link href="/pricing" className="landing-inline-link">
-                  Compare Personal plans →
-                </Link>
-              </div>
-            </div>
-          </article>
+          </div>
 
-          <article className="landing-edition-card is-firm keep-box">
-            <div className="landing-edition-top">
-              <div className="landing-edition-icon is-firm">
-                <Building2 size={22} aria-hidden="true" />
-              </div>
-              <span className="landing-pill is-firm">For Law Firms &amp; Chambers</span>
-            </div>
-            <h3 className="landing-edition-title">Firm Edition</h3>
-            <p className="landing-edition-desc">
-              Built for law firms managing clients, matters, hearings, documents, team roles,
-              ethical walls, draft approvals, knowledge libraries, and client billing in one place.
-            </p>
-            <ul className="landing-check-list">
-              {FIRM_EDITION_POINTS.map((point) => (
-                <li key={point}>
-                  <Check size={16} aria-hidden="true" />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="landing-edition-footer">
-              <div className="landing-edition-price">
-                <strong>{formatInrFromPaise(firmPlan.monthlyAmountPaise)}/month</strong>
-                <span className="muted">
-                  {' '}· {firmPlan.seatLimit} seats &amp; {firmPlan.draftsLimit} pooled drafts
-                </span>
-              </div>
-              <div className="landing-edition-ctas">
-                <Link href="/signup?intent=firm" className="landing-btn-primary keep-action-box">
-                  Create Firm Workspace
-                </Link>
-                <Link href="/firm/pricing" className="landing-inline-link">
-                  View Firm pricing details →
-                </Link>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      {/* Core Features */}
-      <section id="features" className="landing-section landing-section-tinted">
-        <div className="landing-section-head">
-          <span className="landing-eyebrow">Core Capabilities</span>
-          <h2 className="landing-h2">Everything needed from first facts to final filing.</h2>
-          <p className="landing-p">
-            General AI chat windows forget your matters and mix up team work. Draftee structures
-            every draft, document, deadline, and approval around real Indian legal workflows.
-          </p>
-        </div>
-
-        <div className="landing-pillars-grid">
-          {CORE_PILLARS.map((pillar) => {
-            const Icon = pillar.icon;
-            return (
-              <div key={pillar.title} className="landing-pillar-card keep-box">
-                <div className="landing-pillar-icon">
-                  <Icon size={20} aria-hidden="true" />
+          <div className="oa-split-band">
+            {/* Personal Edition — Deep Navy Contrast Panel */}
+            <article className="oa-split-panel is-navy">
+              <div className="oa-split-top">
+                <div className="oa-split-icon dark">
+                  <User size={21} aria-hidden="true" />
                 </div>
-                <h3 className="landing-card-title">{pillar.title}</h3>
-                <p className="landing-card-p">{pillar.description}</p>
+                <span className="oa-split-pill dark">For Individual Lawyers &amp; Advocates</span>
               </div>
-            );
-          })}
-        </div>
 
-        {/* 3-Step Workflow */}
-        <div className="landing-workflow">
-          <h3 className="landing-workflow-heading">How Draftee works</h3>
-          <div className="landing-steps-grid">
-            {WORKFLOW_STEPS.map((step) => (
-              <div key={step.number} className="landing-step-card">
-                <span className="landing-step-number">{step.number}</span>
-                <h4 className="landing-card-title">{step.title}</h4>
-                <p className="landing-card-p">{step.description}</p>
+              <h3>Personal Edition</h3>
+              <p className="oa-split-desc">
+                Designed for solo advocates, junior counsel, and independent practitioners who want
+                reliable first drafts and organized personal matters without firm overhead.
+              </p>
+
+              <ul className="oa-split-list dark">
+                {PERSONAL_EDITION_POINTS.map((point) => (
+                  <li key={point}>
+                    <Check size={16} aria-hidden="true" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="oa-split-footer dark">
+                <div className="oa-split-price dark">
+                  <span>Starting at </span>
+                  <strong>{formatInrFromPaise(basicPlan.monthlyAmount)}/month</strong>
+                  <span className="muted"> · 7-day free trial</span>
+                </div>
+                <div className="oa-split-ctas">
+                  <Link href="/signup" className="oa-btn-white keep-action-box">
+                    Start Personal Trial
+                  </Link>
+                  <Link href="/pricing" className="oa-inline-link light">
+                    Compare Personal plans →
+                  </Link>
+                </div>
               </div>
-            ))}
+            </article>
+
+            {/* Firm Edition — Crisp White Staggered Panel */}
+            <article className="oa-split-panel is-light">
+              <div className="oa-split-top">
+                <div className="oa-split-icon light">
+                  <Building2 size={21} aria-hidden="true" />
+                </div>
+                <span className="oa-split-pill light">For Law Firms &amp; Chambers</span>
+              </div>
+
+              <h3>Firm Edition</h3>
+              <p className="oa-split-desc">
+                Built for law firms managing clients, matters, hearings, documents, team roles,
+                ethical walls, draft approvals, knowledge libraries, and client billing in one
+                place.
+              </p>
+
+              <ul className="oa-split-list light">
+                {FIRM_EDITION_POINTS.map((point) => (
+                  <li key={point}>
+                    <Check size={16} aria-hidden="true" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="oa-split-footer light">
+                <div className="oa-split-price light">
+                  <strong>{formatInrFromPaise(firmPlan.monthlyAmountPaise)}/month</strong>
+                  <span className="muted">
+                    {' '}· {firmPlan.seatLimit} seats &amp; {firmPlan.draftsLimit} pooled drafts
+                  </span>
+                </div>
+                <div className="oa-split-ctas">
+                  <Link href="/signup?intent=firm" className="landing-btn-blue keep-action-box">
+                    Create Firm Workspace
+                  </Link>
+                  <Link href="/firm/pricing" className="oa-inline-link dark">
+                    View Firm pricing details →
+                  </Link>
+                </div>
+              </div>
+            </article>
           </div>
-          <p className="landing-ai-disclaimer">
-            Draftee generates AI-assisted legal drafts and research summaries. Always review
-            citations, statutory sections, and facts with a qualified advocate before filing or
-            sending.
-          </p>
         </div>
       </section>
 
-      {/* Pricing */}
-      <section id="pricing" className="landing-section">
-        <div className="landing-section-head is-centered">
-          <span className="landing-eyebrow">Transparent INR Pricing</span>
-          <h2 className="landing-h2">Simple plans. One-time payments. No AutoPay.</h2>
-          <p className="landing-p">
-            Personal subscriptions and Firm subscriptions are billed separately with one-time
-            Razorpay payments and manual renewal—no surprise recurring charges.
-          </p>
-        </div>
-
-        <div className="landing-billing-toggle-wrap">
-          <span className="landing-billing-label">Personal billing:</span>
-          <div className="landing-billing-toggle" role="group" aria-label="Personal plan billing cycle">
-            <button
-              type="button"
-              className={billingView === 'monthly' ? 'is-active' : ''}
-              onClick={() => setBillingView('monthly')}
-            >
-              Monthly
-            </button>
-            <button
-              type="button"
-              className={billingView === 'annual' ? 'is-active' : ''}
-              onClick={() => setBillingView('annual')}
-            >
-              Annual
-            </button>
-          </div>
-        </div>
-
-        <div className="landing-pricing-grid">
-          <div className="landing-price-card keep-box">
-            <div className="landing-price-tier">Personal · Trial</div>
-            <h3 className="landing-price-name">{trialPlan.label}</h3>
-            <div className="landing-price-amount">
-              <strong>{formatInrFromPaise(trialPlan.monthlyAmount)}</strong>
-              <span>for 7 days</span>
-            </div>
-            <ul className="landing-check-list compact">
-              {trialPlan.features.map((feat) => (
-                <li key={feat}>
-                  <Check size={15} aria-hidden="true" />
-                  <span>{feat}</span>
-                </li>
-              ))}
-            </ul>
-            <Link href="/signup" className="landing-btn-outline keep-action-box w-full">
-              Start Free Trial
-            </Link>
-          </div>
-
-          <div className="landing-price-card keep-box">
-            <div className="landing-price-tier">Personal</div>
-            <h3 className="landing-price-name">{basicPlan.label}</h3>
-            <div className="landing-price-amount">
-              <strong>
-                {formatInrFromPaise(
-                  billingView === 'monthly' ? basicPlan.monthlyAmount : basicPlan.annualAmount,
-                )}
-              </strong>
-              <span>/{billingView === 'monthly' ? 'month' : 'year'}</span>
-            </div>
-            <ul className="landing-check-list compact">
-              {basicPlan.features.map((feat) => (
-                <li key={feat}>
-                  <Check size={15} aria-hidden="true" />
-                  <span>{feat}</span>
-                </li>
-              ))}
-              <li>
-                <Check size={15} aria-hidden="true" />
-                <span>All 13 matters &amp; 11 Indian languages</span>
-              </li>
-            </ul>
-            <Link href="/pricing" className="landing-btn-outline keep-action-box w-full">
-              Choose Basic
-            </Link>
-          </div>
-
-          <div className="landing-price-card is-highlight keep-box">
-            <div className="landing-price-tier">Personal · Popular</div>
-            <h3 className="landing-price-name">{proPlan.label}</h3>
-            <div className="landing-price-amount">
-              <strong>
-                {formatInrFromPaise(
-                  billingView === 'monthly' ? proPlan.monthlyAmount : proPlan.annualAmount,
-                )}
-              </strong>
-              <span>/{billingView === 'monthly' ? 'month' : 'year'}</span>
-            </div>
-            <ul className="landing-check-list compact">
-              {proPlan.features.map((feat) => (
-                <li key={feat}>
-                  <Check size={15} aria-hidden="true" />
-                  <span>{feat}</span>
-                </li>
-              ))}
-              <li>
-                <Check size={15} aria-hidden="true" />
-                <span>All 13 matters &amp; 11 Indian languages</span>
-              </li>
-            </ul>
-            <Link href="/pricing" className="landing-btn-primary keep-action-box w-full">
-              Choose Pro
-            </Link>
-          </div>
-
-          <div className="landing-price-card is-firm-navy keep-box">
-            <div className="landing-price-tier light">Law Firms &amp; Chambers</div>
-            <h3 className="landing-price-name light">{firmPlan.name}</h3>
-            <div className="landing-price-amount light">
-              <strong>{formatInrFromPaise(firmPlan.monthlyAmountPaise)}</strong>
-              <span>/month</span>
-            </div>
-            <p className="landing-price-note">
-              Monthly one-time payment · {formatInrFromPaise(firmPlan.extraSeatMonthlyPaise)} per
-              additional active member/month beyond {firmPlan.seatLimit} seats.
+      {/* Band 4: Deep Navy Asymmetrical Interactive Bento Grid */}
+      <section
+        id="features"
+        ref={featuresRef}
+        className="oa-section oa-dark-section"
+        aria-labelledby="features-heading"
+      >
+        <div className="oa-container">
+          <div className="oa-section-head dark">
+            <span className="oa-eyebrow dark">Core Capabilities</span>
+            <h2 id="features-heading" className="oa-h2 dark">
+              Everything needed from first facts to final filing.
+            </h2>
+            <p className="oa-lead dark">
+              General AI chat windows forget your matters and mix up team work. Draftee structures
+              every draft, document, deadline, and approval around real Indian legal workflows.
             </p>
-            <ul className="landing-check-list compact light">
-              <li>
-                <Check size={15} aria-hidden="true" />
-                <span>{firmPlan.seatLimit} active member seats included</span>
-              </li>
-              <li>
-                <Check size={15} aria-hidden="true" />
-                <span>{firmPlan.draftsLimit} shared pooled drafts/month</span>
-              </li>
-              <li>
-                <Check size={15} aria-hidden="true" />
-                <span>Clients, matters, hearings, tasks &amp; billing</span>
-              </li>
-              <li>
-                <Check size={15} aria-hidden="true" />
-                <span>RBAC, ethical walls, approvals &amp; audit logs</span>
-              </li>
-              <li>
-                <Check size={15} aria-hidden="true" />
-                <span>Firm Knowledge Base (10 GB private storage)</span>
-              </li>
-            </ul>
-            <Link href="/signup?intent=firm" className="landing-btn-white keep-action-box w-full">
-              Start Firm Workspace
-            </Link>
           </div>
+
+          <CapabilitiesBento pillars={CORE_PILLARS} />
         </div>
       </section>
 
-      {/* Product Demo */}
-      <section id="demo" className="landing-section landing-section-tinted">
-        <div className="landing-demo-layout">
-          <div className="landing-demo-copy">
-            <span className="landing-eyebrow">Product Walkthrough</span>
-            <h2 className="landing-h2">Watch Draftee in action.</h2>
-            <p className="landing-p">
-              See how advocates pick a document type, add key facts, and generate a structured
-              Indian legal draft ready for review and export.
-            </p>
-            <div className="landing-demo-actions">
-              <a href={DEMO_MAILTO} className="landing-btn-outline keep-action-box">
-                <Mail size={16} aria-hidden="true" />
-                Request a Firm Walkthrough
-              </a>
+      {/* Band 5: White Editorial Split — How Draftee Works */}
+      <section
+        ref={workflowRef}
+        className="oa-section oa-light-section"
+        aria-labelledby="how-heading"
+      >
+        <div className="oa-container">
+          <div
+            ref={workflowReveal.ref}
+            className={`oa-editorial-split oa-reveal ${workflowReveal.visible ? 'is-visible' : ''}`}
+          >
+            <div className="oa-editorial-left">
+              <span className="oa-eyebrow light">How Draftee works</span>
+              <h2 id="how-heading" className="oa-h2 light">
+                Three structured steps from intake to review.
+              </h2>
+
+              <div className="oa-step-triggers" role="tablist" aria-label="Workflow steps">
+                {WORKFLOW_STEPS.map((step, idx) => (
+                  <button
+                    key={step.number}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeStep === idx}
+                    className={`oa-step-trigger ${activeStep === idx ? 'is-active' : ''}`}
+                    onClick={() => setActiveStep(idx)}
+                  >
+                    <span className="num">{step.number}</span>
+                    <span className="label">{step.title}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="oa-editorial-right">
+              <div key={currentStep.number} className="oa-editorial-card keep-box oa-fade-swap">
+                <span className="oa-editorial-step-num">Step {currentStep.number}</span>
+                <h3>{currentStep.title}</h3>
+                <p>{currentStep.description}</p>
+                <div className="oa-editorial-tags">
+                  {currentStep.detailTags.map((tag) => (
+                    <span key={tag}>{tag}</span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="oa-editorial-all-mobile">
+                {WORKFLOW_STEPS.map((step) => (
+                  <div key={step.number} className="oa-editorial-mobile-item keep-box">
+                    <span className="oa-editorial-step-num">{step.number}</span>
+                    <h4>{step.title}</h4>
+                    <p>{step.description}</p>
+                  </div>
+                ))}
+              </div>
+
+              <p className="oa-ai-disclaimer">
+                Draftee generates AI-assisted legal drafts and research summaries. Always review
+                citations, statutory sections, and facts with a qualified advocate before filing or
+                sending.
+              </p>
             </div>
           </div>
-          <div className="landing-demo-player keep-box">
-            <iframe
-              src={VIDEO_EMBED_URL}
-              title="Draftee demo video"
-              loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            />
+        </div>
+      </section>
+
+      {/* Band 6: Neutral Slate Pricing Band */}
+      <section id="pricing" className="oa-section oa-neutral-section" aria-labelledby="pricing-heading">
+        <div className="oa-container">
+          <div
+            ref={pricingReveal.ref}
+            className={`oa-reveal ${pricingReveal.visible ? 'is-visible' : ''}`}
+          >
+            <div className="oa-section-head centered light">
+              <span className="oa-eyebrow light">Transparent INR Pricing</span>
+              <h2 id="pricing-heading" className="oa-h2 light">
+                Simple plans. One-time payments. No AutoPay.
+              </h2>
+              <p className="oa-lead light">
+                Personal subscriptions and Firm subscriptions are billed separately with one-time
+                Razorpay payments and manual renewal—no surprise recurring charges.
+              </p>
+            </div>
+
+            <div className="oa-billing-toggle-wrap">
+              <span className="oa-billing-label">Personal billing:</span>
+              <div className="oa-billing-toggle" role="group" aria-label="Personal plan billing cycle">
+                <button
+                  type="button"
+                  className={billingView === 'monthly' ? 'is-active' : ''}
+                  onClick={() => setBillingView('monthly')}
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  className={billingView === 'annual' ? 'is-active' : ''}
+                  onClick={() => setBillingView('annual')}
+                >
+                  Annual
+                </button>
+              </div>
+            </div>
+
+            <div className="oa-pricing-grid">
+              <div className="oa-price-card keep-box">
+                <div className="oa-price-tier">Personal · Trial</div>
+                <h3>{trialPlan.label}</h3>
+                <div className="oa-price-amount">
+                  <strong>{formatInrFromPaise(trialPlan.monthlyAmount)}</strong>
+                  <span>for 7 days</span>
+                </div>
+                <ul className="oa-split-list light compact">
+                  {trialPlan.features.map((feat) => (
+                    <li key={feat}>
+                      <Check size={15} aria-hidden="true" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/signup" className="oa-btn-light-outline keep-action-box w-full">
+                  Start Free Trial
+                </Link>
+              </div>
+
+              <div className="oa-price-card keep-box">
+                <div className="oa-price-tier">Personal</div>
+                <h3>{basicPlan.label}</h3>
+                <div className="oa-price-amount">
+                  <strong>
+                    {formatInrFromPaise(
+                      billingView === 'monthly' ? basicPlan.monthlyAmount : basicPlan.annualAmount,
+                    )}
+                  </strong>
+                  <span>/{billingView === 'monthly' ? 'month' : 'year'}</span>
+                </div>
+                <ul className="oa-split-list light compact">
+                  {basicPlan.features.map((feat) => (
+                    <li key={feat}>
+                      <Check size={15} aria-hidden="true" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                  <li>
+                    <Check size={15} aria-hidden="true" />
+                    <span>All 13 matters &amp; 11 Indian languages</span>
+                  </li>
+                </ul>
+                <Link href="/pricing" className="oa-btn-light-outline keep-action-box w-full">
+                  Choose Basic
+                </Link>
+              </div>
+
+              <div className="oa-price-card is-highlight keep-box">
+                <div className="oa-price-tier">Personal · Popular</div>
+                <h3>{proPlan.label}</h3>
+                <div className="oa-price-amount">
+                  <strong>
+                    {formatInrFromPaise(
+                      billingView === 'monthly' ? proPlan.monthlyAmount : proPlan.annualAmount,
+                    )}
+                  </strong>
+                  <span>/{billingView === 'monthly' ? 'month' : 'year'}</span>
+                </div>
+                <ul className="oa-split-list light compact">
+                  {proPlan.features.map((feat) => (
+                    <li key={feat}>
+                      <Check size={15} aria-hidden="true" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                  <li>
+                    <Check size={15} aria-hidden="true" />
+                    <span>All 13 matters &amp; 11 Indian languages</span>
+                  </li>
+                </ul>
+                <Link href="/pricing" className="landing-btn-blue keep-action-box w-full">
+                  Choose Pro
+                </Link>
+              </div>
+
+              <div className="oa-price-card is-firm-navy keep-box">
+                <div className="oa-price-tier dark">Law Firms &amp; Chambers</div>
+                <h3 className="text-white">{firmPlan.name}</h3>
+                <div className="oa-price-amount dark">
+                  <strong>{formatInrFromPaise(firmPlan.monthlyAmountPaise)}</strong>
+                  <span>/month</span>
+                </div>
+                <p className="oa-price-note">
+                  Monthly one-time payment · {formatInrFromPaise(firmPlan.extraSeatMonthlyPaise)}{' '}
+                  per additional active member/month beyond {firmPlan.seatLimit} seats.
+                </p>
+                <ul className="oa-split-list dark compact">
+                  <li>
+                    <Check size={15} aria-hidden="true" />
+                    <span>{firmPlan.seatLimit} active member seats included</span>
+                  </li>
+                  <li>
+                    <Check size={15} aria-hidden="true" />
+                    <span>{firmPlan.draftsLimit} shared pooled drafts/month</span>
+                  </li>
+                  <li>
+                    <Check size={15} aria-hidden="true" />
+                    <span>Clients, matters, hearings, tasks &amp; billing</span>
+                  </li>
+                  <li>
+                    <Check size={15} aria-hidden="true" />
+                    <span>RBAC, ethical walls, approvals &amp; audit logs</span>
+                  </li>
+                  <li>
+                    <Check size={15} aria-hidden="true" />
+                    <span>Firm Knowledge Base (10 GB private storage)</span>
+                  </li>
+                </ul>
+                <Link href="/signup?intent=firm" className="oa-btn-white keep-action-box w-full">
+                  Start Firm Workspace
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Existing Advocate Feedback */}
-      <section id="testimonials" className="landing-section">
-        <div className="landing-section-head">
-          <span className="landing-eyebrow">Advocate Feedback</span>
-          <h2 className="landing-h2">What advocates say</h2>
+      {/* Band 7: Deep Navy Product Walkthrough Video */}
+      <section
+        id="demo"
+        ref={demoRef}
+        className="oa-section oa-dark-section"
+        aria-labelledby="demo-heading"
+      >
+        <div className="oa-container">
+          <div
+            ref={demoReveal.ref}
+            className={`oa-demo-layout oa-reveal ${demoReveal.visible ? 'is-visible' : ''}`}
+          >
+            <div className="oa-demo-copy">
+              <span className="oa-eyebrow dark">Product Walkthrough</span>
+              <h2 id="demo-heading" className="oa-h2 dark">
+                Watch Draftee in action.
+              </h2>
+              <p className="oa-lead dark">
+                See how advocates pick a document type, add key facts, and generate a structured
+                Indian legal draft ready for review and export.
+              </p>
+              <div className="oa-demo-actions">
+                <a href={DEMO_MAILTO} className="oa-btn-dark-outline keep-action-box">
+                  <Mail size={16} aria-hidden="true" />
+                  Request a Firm Walkthrough
+                </a>
+              </div>
+            </div>
+
+            <div className="oa-demo-frame">
+              <div className="oa-demo-player">
+                <iframe
+                  src={VIDEO_EMBED_URL}
+                  title="Draftee demo video"
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+          </div>
         </div>
-        <div className="landing-testimonials-grid">
-          {EXISTING_TESTIMONIALS.map((item) => (
-            <blockquote key={item.author} className="landing-testimonial keep-box">
-              <p className="landing-testimonial-quote">{item.quote}</p>
-              <footer className="landing-testimonial-author">
-                <strong>{item.author}</strong>
-                <span>{item.role}</span>
-              </footer>
-            </blockquote>
-          ))}
-        </div>
-        <p className="landing-feedback-note">
-          Built with continuous feedback from practicing advocates across India.
-        </p>
       </section>
 
-      {/* Final CTA */}
-      <section className="landing-cta">
-        <div className="landing-cta-inner">
-          <h2 className="landing-cta-title">
+      {/* Band 8: Crisp White Existing Advocate Feedback */}
+      <section
+        id="testimonials"
+        ref={testimonialsRef}
+        className="oa-section oa-light-section"
+        aria-labelledby="testimonials-heading"
+      >
+        <div className="oa-container">
+          <div
+            ref={feedbackReveal.ref}
+            className={`oa-reveal ${feedbackReveal.visible ? 'is-visible' : ''}`}
+          >
+            <div className="oa-section-head light">
+              <span className="oa-eyebrow light">Advocate Feedback</span>
+              <h2 id="testimonials-heading" className="oa-h2 light">
+                What advocates say
+              </h2>
+            </div>
+
+            <div className="oa-testimonials-grid">
+              {EXISTING_TESTIMONIALS.map((item) => (
+                <blockquote key={item.author} className="oa-testimonial keep-box">
+                  <p className="oa-testimonial-quote">{item.quote}</p>
+                  <footer className="oa-testimonial-author">
+                    <strong>{item.author}</strong>
+                    <span>{item.role}</span>
+                  </footer>
+                </blockquote>
+              ))}
+            </div>
+
+            <p className="oa-feedback-note">
+              Built with continuous feedback from practicing advocates across India.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Band 9: Deep Navy Closing CTA + Structured Footer */}
+      <section className="oa-cta">
+        <div className="oa-cta-grid-bg" aria-hidden="true" />
+        <div className="oa-container oa-cta-inner">
+          <h2 className="oa-cta-title">
             Ready to bring drafting and practice management into one workspace?
           </h2>
-          <p className="landing-cta-sub">
+          <p className="oa-cta-sub">
             Start with Personal Edition for your independent practice, or set up a Firm Workspace
             for your chamber or legal team.
           </p>
-          <div className="landing-cta-btns">
+          <div className="oa-cta-btns">
             {session ? (
-              <Link href={dashboardHref} className="landing-btn-white keep-action-box">
+              <Link href={dashboardHref} className="oa-btn-white keep-action-box">
                 {dashboardLabel}
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
             ) : (
               <>
-                <Link href="/signup" className="landing-btn-white keep-action-box">
+                <Link href="/signup" className="oa-btn-white keep-action-box">
                   Start 7-Day Free Trial
                 </Link>
-                <Link href="/signup?intent=firm" className="landing-btn-navy-outline keep-action-box">
+                <Link href="/signup?intent=firm" className="oa-btn-dark-outline keep-action-box">
                   Set Up Firm Workspace
                 </Link>
               </>
             )}
-            <a href={DEMO_MAILTO} className="landing-btn-navy-link">
+            <a href={DEMO_MAILTO} className="oa-cta-email-link">
               Contact: {SUPPORT_EMAIL}
             </a>
           </div>
@@ -860,7 +945,7 @@ export default function LandingPage() {
               onClick={() => setIsDemoModalOpen(false)}
               aria-label="Close demo video"
             >
-              <X size={20} />
+              <X size={20} aria-hidden="true" />
             </button>
             <div className="landing-demo-modal-player">
               <iframe
@@ -892,7 +977,7 @@ export default function LandingPage() {
                 onClick={() => setLegalModal(null)}
                 aria-label="Close legal document"
               >
-                <X size={18} />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
             <div className="landing-legal-modal-body">
@@ -903,41 +988,50 @@ export default function LandingPage() {
       )}
 
       {/* Footer */}
-      <footer className="landing-footer">
-        <div className="landing-footer-inner">
-          <div className="landing-footer-brand">
-            <Link href="/" className="landing-logo" aria-label="Draftee.in home">
-              <img src="/logo.png" alt="Draftee" />
-              <span className="landing-wordmark" aria-hidden="true">
-                <span className="landing-wordmark-brand">Draftee</span>
-                <span className="landing-wordmark-tld">.in</span>
-              </span>
-            </Link>
-            <p className="landing-footer-copy">
-              © 2027 Draftee.in · AI Legal Workspace for Lawyers, Advocates and Law Firms.
-            </p>
-          </div>
-          <div className="landing-footer-links">
-            <Link href="/pricing" className="landing-footer-link">Personal Pricing</Link>
-            <Link href="/firm/pricing" className="landing-footer-link">Firm Pricing</Link>
-            <Link href="/help" className="landing-footer-link">Help Center</Link>
-            <button
-              type="button"
-              className="landing-footer-link landing-footer-btn"
-              onClick={() => setLegalModal('terms')}
-            >
-              Terms of Use
-            </button>
-            <button
-              type="button"
-              className="landing-footer-link landing-footer-btn"
-              onClick={() => setLegalModal('privacy')}
-            >
-              Privacy Policy
-            </button>
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="landing-footer-link">
-              {SUPPORT_EMAIL}
-            </a>
+      <footer className="oa-footer">
+        <div className="oa-container">
+          <div className="oa-footer-top">
+            <div className="oa-footer-brand">
+              <Link href="/" className="landing-logo dark" aria-label="Draftee.in home">
+                <img src="/logo.png" alt="Draftee" />
+                <span className="landing-wordmark" aria-hidden="true">
+                  <span className="landing-wordmark-brand">Draftee</span>
+                  <span className="landing-wordmark-tld">.in</span>
+                </span>
+              </Link>
+              <p className="oa-footer-copy">
+                © 2027 Draftee.in · AI Legal Workspace for Lawyers, Advocates and Law Firms.
+              </p>
+            </div>
+
+            <div className="oa-footer-cols">
+              <div>
+                <span className="oa-footer-col-title">Plans</span>
+                <Link href="/pricing" className="oa-footer-link">Personal Pricing</Link>
+                <Link href="/firm/pricing" className="oa-footer-link">Firm Pricing</Link>
+              </div>
+              <div>
+                <span className="oa-footer-col-title">Support &amp; Legal</span>
+                <Link href="/help" className="oa-footer-link">Help Center</Link>
+                <button
+                  type="button"
+                  className="oa-footer-link oa-footer-btn"
+                  onClick={() => setLegalModal('terms')}
+                >
+                  Terms of Use
+                </button>
+                <button
+                  type="button"
+                  className="oa-footer-link oa-footer-btn"
+                  onClick={() => setLegalModal('privacy')}
+                >
+                  Privacy Policy
+                </button>
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="oa-footer-link">
+                  {SUPPORT_EMAIL}
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </footer>

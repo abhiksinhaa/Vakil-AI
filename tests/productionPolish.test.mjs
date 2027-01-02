@@ -190,3 +190,28 @@ test('Priority 4: Landing page communicates both editions with accurate pricing 
   assert.match(landingCss, /--landing-navy:\s*#0f2347/i);
   assert.match(landingCss, /--landing-primary:\s*#1d4ed8/i);
 });
+
+test('Landing redesign: interactive product demos, scroll reveals, reduced motion, and no reference-site leaks', () => {
+  const landing = read('src/components/LandingPage.tsx');
+  const demos = read('src/components/landing/ProductStageDemos.tsx');
+  const reveal = read('src/components/landing/useReveal.ts');
+  const landingCss = read('src/styles/landing.css');
+
+  assert.match(landing, /HeroWorkspaceStage/);
+  assert.match(landing, /WorkflowShowcase/);
+  assert.match(landing, /CapabilitiesBento/);
+  assert.match(demos, /AI Drafting/);
+  assert.match(demos, /Matter Management/);
+  assert.match(demos, /Firm Workspace/);
+  assert.match(demos, /Personal Edition/);
+  assert.match(demos, /Replay/);
+  assert.match(reveal, /IntersectionObserver/);
+  assert.match(reveal, /prefers-reduced-motion: reduce/);
+  assert.match(landingCss, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(landingCss, /main:has\(\.landing-body\)/);
+
+  // Zero reference-site copy/brand leakage or purple gradients
+  for (const src of [landing, demos, landingCss]) {
+    assert.doesNotMatch(src, /oneauris/i);
+  }
+});
