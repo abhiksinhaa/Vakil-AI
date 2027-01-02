@@ -2123,6 +2123,10 @@ main:has(.landing-body) {
   color: var(--landing-navy);
 }
 
+.oa-price-card.is-firm-navy h3 {
+  color: #ffffff;
+}
+
 .oa-price-amount {
   display: flex;
   align-items: baseline;

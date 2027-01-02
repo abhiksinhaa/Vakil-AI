@@ -209,6 +209,7 @@ test('Landing redesign: interactive product demos, scroll reveals, reduced motio
   assert.match(reveal, /prefers-reduced-motion: reduce/);
   assert.match(landingCss, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(landingCss, /main:has\(\.landing-body\)/);
+  assert.match(landingCss, /\.oa-price-card\.is-firm-navy h3\s*\{\s*color:\s*#ffffff;/);
 
   // Zero reference-site copy/brand leakage or purple gradients
   for (const src of [landing, demos, landingCss]) {
