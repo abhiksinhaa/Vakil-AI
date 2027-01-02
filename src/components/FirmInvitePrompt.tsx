@@ -13,6 +13,9 @@ interface FirmInvitation {
   canAccept: boolean;
 }
 
+const INVITES_CACHE_TTL_MS = 60_000;
+const invitesCache = new Map<string, { at: number; invitations: FirmInvitation[] }>();
+
 export default function FirmInvitePrompt() {
   const { session, profile, refreshAccount } = useApp();
   const router = useRouter();
@@ -22,9 +25,18 @@ export default function FirmInvitePrompt() {
   const [actionId, setActionId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
-  const loadInvitations = useCallback(async () => {
-    if (!session?.user?.id || !profile) {
+  const loadInvitations = useCallback(async (force = false) => {
+    const uid = session?.user?.id;
+    if (!uid || !profile) {
+      invitesCache.clear();
       setInvitations([]);
+      setChecked(true);
+      return;
+    }
+
+    const cached = invitesCache.get(uid);
+    if (!force && cached && Date.now() - cached.at < INVITES_CACHE_TTL_MS) {
+      setInvitations(cached.invitations);
       setChecked(true);
       return;
     }
@@ -44,7 +56,9 @@ export default function FirmInvitePrompt() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to load Firm invitations.');
-      setInvitations(data.invitations || []);
+      const list = data.invitations || [];
+      invitesCache.set(uid, { at: Date.now(), invitations: list });
+      setInvitations(list);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Unable to load Firm invitations.');
     } finally {
@@ -54,7 +68,7 @@ export default function FirmInvitePrompt() {
   }, [session?.user?.id, profile?.id]);
 
   useEffect(() => {
-    loadInvitations();
+    void loadInvitations();
   }, [loadInvitations]);
 
   const respond = async (invite: FirmInvitation, action: 'accept' | 'decline') => {
@@ -77,13 +91,14 @@ export default function FirmInvitePrompt() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to respond to Firm invitation.');
 
+      if (session?.user?.id) invitesCache.delete(session.user.id);
       if (action === 'accept') {
         setInvitations([]);
-        await refreshAccount();
+        await refreshAccount({ force: true });
         router.replace('/firm/dashboard');
         router.refresh();
       } else {
-        await loadInvitations();
+        await loadInvitations(true);
       }
     } catch (responseError) {
       setError(responseError instanceof Error ? responseError.message : 'Unable to respond to Firm invitation.');
@@ -99,7 +114,7 @@ export default function FirmInvitePrompt() {
     return (
       <div role="alert" className="keep-box fixed bottom-4 right-4 z-[100000] max-w-sm rounded-md border border-red-400/40 bg-white p-4 text-sm text-cream">
         <p>{error}</p>
-        <button type="button" onClick={loadInvitations} className="mt-3 text-gold underline">
+        <button type="button" onClick={() => void loadInvitations(true)} className="mt-3 text-gold underline">
           Retry invitation check
         </button>
       </div>
@@ -155,7 +170,7 @@ export default function FirmInvitePrompt() {
           </div>
         ))}
         {!loading && invitations.length === 0 && error && (
-          <button type="button" onClick={loadInvitations} className="btn-primary mt-4">
+          <button type="button" onClick={() => void loadInvitations(true)} className="btn-primary mt-4">
             Try again
           </button>
         )}

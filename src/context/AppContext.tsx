@@ -15,9 +15,7 @@ import {
 import { supabase } from '../lib/supabase';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import {
-  ensureUserRecords,
-  fetchProfile,
-  fetchSubscription,
+  ensureUserRecordsWithToken,
   isProActive,
   updateProfile,
 } from '../lib/userAccount';
@@ -30,6 +28,14 @@ import type {
 } from '../lib/types';
 
 const FONT_SIZE_KEY = 'draftee-font-size';
+const BACKGROUND_REFRESH_MIN_GAP_MS = 60_000;
+const BACKGROUND_REFRESH_INTERVAL_MS = 5 * 60_000;
+const WORKSPACES_TIMEOUT_MS = 15_000;
+
+interface RefreshOptions {
+  silent?: boolean;
+  force?: boolean;
+}
 
 interface AppContextValue {
   session: Session | null;
@@ -51,7 +57,7 @@ interface AppContextValue {
   activeFirm: FirmWorkspaceMembership | null;
   hasFirmPermission: (permission: string) => boolean;
   switchWorkspace: (orgId: string | null) => Promise<void>;
-  refreshAccount: () => Promise<void>;
+  refreshAccount: (options?: RefreshOptions) => Promise<void>;
   setProfile: Dispatch<SetStateAction<Profile | null>>;
   setSubscription: Dispatch<SetStateAction<Subscription | null>>;
 }
@@ -68,6 +74,38 @@ function toSession(user: SupabaseUser | null): Session | null {
       user_metadata: { full_name: user.user_metadata?.full_name ?? null },
     },
   };
+}
+
+function hasPendingAuthCallbackInUrl(): boolean {
+  if (typeof window === 'undefined') return false;
+  const search = window.location.search || '';
+  const hash = window.location.hash || '';
+  return (
+    search.includes('code=') ||
+    hash.includes('access_token=') ||
+    hash.includes('refresh_token=')
+  );
+}
+
+async function fetchWorkspacesWithTimeout(token: string) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), WORKSPACES_TIMEOUT_MS);
+  try {
+    const wsRes = await fetch('/api/workspaces', {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    const wsData = await wsRes.json().catch(() => null);
+    return { wsRes, wsData };
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Workspace loading timed out. Please try again.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -89,6 +127,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
 
   const userId = user?.id;
+  const activeUserIdRef = useRef<string | undefined>(userId);
+  activeUserIdRef.current = userId;
+  const loadedUserIdRef = useRef<string | null>(null);
+  loadedUserIdRef.current = loadedUserId;
+  const lastLoadedAtRef = useRef<number>(0);
+  const inFlightRef = useRef<{ userId: string; promise: Promise<void> } | null>(null);
   const fontSizeRef = useRef(fontSize);
   fontSizeRef.current = fontSize;
   const session = useMemo(() => toSession(user), [user]);
@@ -113,27 +157,74 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [applyFontSize]);
 
   useEffect(() => {
-    const loadSession = async () => {
-      const { data, error } = await supabase.auth.getSession();
-      if (error) console.error('Supabase auth session load failed', error);
-      setUser(data?.session?.user ?? null);
-      setAuthLoading(false);
+    let active = true;
+    let callbackWaitTimer: number | null = null;
+
+    const commitUser = (nextUser: SupabaseUser | null) => {
+      if (!active) return;
+      setUser((prev) => {
+        if (!prev && !nextUser) return prev;
+        if (
+          prev &&
+          nextUser &&
+          prev.id === nextUser.id &&
+          prev.email === nextUser.email &&
+          prev.user_metadata?.full_name === nextUser.user_metadata?.full_name
+        ) {
+          return prev;
+        }
+        return nextUser;
+      });
     };
 
-    loadSession();
+    const loadSession = async () => {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error) console.error('Supabase auth session load failed', error);
+        const foundUser = data?.session?.user ?? null;
+        if (foundUser) {
+          commitUser(foundUser);
+          if (active) setAuthLoading(false);
+          return;
+        }
+        // If returning from Google OAuth or email confirmation, wait briefly for PKCE/hash exchange
+        // before deciding there is no session and redirecting to /login.
+        if (hasPendingAuthCallbackInUrl()) {
+          callbackWaitTimer = window.setTimeout(() => {
+            if (active) setAuthLoading(false);
+          }, 4000);
+          return;
+        }
+        commitUser(null);
+        if (active) setAuthLoading(false);
+      } catch (err) {
+        console.error('Supabase auth session load error', err);
+        if (active) setAuthLoading(false);
+      }
+    };
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      setAuthLoading(false);
+    void loadSession();
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (callbackWaitTimer) {
+        window.clearTimeout(callbackWaitTimer);
+        callbackWaitTimer = null;
+      }
+      commitUser(nextSession?.user ?? null);
+      if (active) setAuthLoading(false);
     });
 
     return () => {
+      active = false;
+      if (callbackWaitTimer) window.clearTimeout(callbackWaitTimer);
       listener.subscription.unsubscribe();
     };
   }, []);
 
-  const refreshAccount = useCallback(async () => {
+  const refreshAccount = useCallback(async (options?: RefreshOptions) => {
     if (!userId) {
+      inFlightRef.current = null;
+      lastLoadedAtRef.current = 0;
       setProfile(null);
       setSubscription(null);
       setFirmWorkspaces([]);
@@ -143,63 +234,119 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setIsFirmOnly(false);
       setHasPersonalSubscription(false);
       setActiveWorkspace({ type: 'personal', orgId: null });
+      setAccountLoading(false);
       return;
     }
-    setAccountLoading(true);
-    setWorkspacesError(null);
-    try {
-      await ensureUserRecords();
-      const [p, s, sessionRes] = await Promise.all([
-        fetchProfile(),
-        fetchSubscription(),
-        supabase.auth.getSession(),
-      ]);
-      setProfile(p);
-      setSubscription(s);
-      if (p?.font_size && p.font_size !== fontSizeRef.current) {
-        applyFontSize(p.font_size);
-      }
 
-      const token = sessionRes.data.session?.access_token;
-      if (!token) {
-        setWorkspacesError('Your session has expired. Please sign in again.');
-        return;
-      }
+    const silent = Boolean(options?.silent);
+    const force = Boolean(options?.force);
+    const alreadyLoadedForUser = loadedUserIdRef.current === userId;
 
-      const wsRes = await fetch('/api/workspaces', {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-      });
-      const wsData = await wsRes.json().catch(() => null);
-      if (!wsRes.ok || !wsData || typeof wsData !== 'object') {
-        const message =
-          wsData && typeof wsData === 'object' && 'error' in wsData && typeof wsData.error === 'string'
-            ? wsData.error
-            : 'Unable to load your workspace status. Please try again.';
-        setWorkspacesError(message);
-        return;
-      }
-
-      setNeedsOnboarding(Boolean(wsData.needsOnboarding));
-      setIsFirmOnly(Boolean(wsData.isFirmOnly));
-      setHasPersonalSubscription(Boolean(wsData.hasPersonalSubscription));
-      setFirmWorkspaces(Array.isArray(wsData.firms) ? wsData.firms : []);
-      if (wsData.activeWorkspace?.type === 'firm' && wsData.activeWorkspace?.orgId) {
-        setActiveWorkspace({ type: 'firm', orgId: wsData.activeWorkspace.orgId });
-      } else {
-        setActiveWorkspace({ type: 'personal', orgId: null });
-      }
-      setLoadedUserId(userId);
-    } catch (err) {
-      console.error('Account load error:', err);
-      setWorkspacesError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Unable to load your workspace status. Please try again.',
-      );
-    } finally {
-      setAccountLoading(false);
+    // Deduplicate concurrent calls for the same user.
+    if (inFlightRef.current?.userId === userId) {
+      return inFlightRef.current.promise;
     }
+
+    // Throttle silent background refreshes so focus/tab switches do not hammer APIs.
+    if (
+      silent &&
+      !force &&
+      alreadyLoadedForUser &&
+      Date.now() - lastLoadedAtRef.current < BACKGROUND_REFRESH_MIN_GAP_MS
+    ) {
+      return;
+    }
+
+    // Only show loading state when the user has not loaded yet or on an explicit non-silent refresh.
+    if (!silent || !alreadyLoadedForUser) {
+      setAccountLoading(true);
+    }
+    if (!silent) {
+      setWorkspacesError(null);
+    }
+
+    const run = (async () => {
+      const requestUserId = userId;
+      try {
+        const sessionRes = await supabase.auth.getSession();
+        const token = sessionRes.data.session?.access_token;
+        if (!token) {
+          if (activeUserIdRef.current === requestUserId && !silent) {
+            setWorkspacesError('Your session has expired. Please sign in again.');
+          }
+          return;
+        }
+
+        // First load initializes profile/subscription before querying /api/workspaces (so brand-new
+        // users have their row created once). Subsequent refreshes run both calls in parallel.
+        let ensured: { profile: Profile; subscription: Subscription };
+        let wsResult: { wsRes: Response; wsData: any };
+
+        if (alreadyLoadedForUser) {
+          [ensured, wsResult] = await Promise.all([
+            ensureUserRecordsWithToken(token),
+            fetchWorkspacesWithTimeout(token),
+          ]);
+        } else {
+          ensured = await ensureUserRecordsWithToken(token);
+          wsResult = await fetchWorkspacesWithTimeout(token);
+        }
+
+        // Discard stale responses if the user signed out or switched accounts mid-flight.
+        if (activeUserIdRef.current !== requestUserId) return;
+
+        const { wsRes, wsData } = wsResult;
+        if (!wsRes.ok || !wsData || typeof wsData !== 'object') {
+          const message =
+            wsData && typeof wsData === 'object' && 'error' in wsData && typeof wsData.error === 'string'
+              ? wsData.error
+              : 'Unable to load your workspace status. Please try again.';
+          if (!silent || !alreadyLoadedForUser) {
+            setWorkspacesError(message);
+          }
+          return;
+        }
+
+        setProfile(ensured.profile ?? null);
+        setSubscription(ensured.subscription ?? null);
+        if (ensured.profile?.font_size && ensured.profile.font_size !== fontSizeRef.current) {
+          applyFontSize(ensured.profile.font_size);
+        }
+
+        setWorkspacesError(null);
+        setNeedsOnboarding(Boolean(wsData.needsOnboarding));
+        setIsFirmOnly(Boolean(wsData.isFirmOnly));
+        setHasPersonalSubscription(Boolean(wsData.hasPersonalSubscription));
+        setFirmWorkspaces(Array.isArray(wsData.firms) ? wsData.firms : []);
+        if (wsData.activeWorkspace?.type === 'firm' && wsData.activeWorkspace?.orgId) {
+          setActiveWorkspace({ type: 'firm', orgId: wsData.activeWorkspace.orgId });
+        } else {
+          setActiveWorkspace({ type: 'personal', orgId: null });
+        }
+        setLoadedUserId(requestUserId);
+        lastLoadedAtRef.current = Date.now();
+      } catch (err) {
+        if (activeUserIdRef.current !== requestUserId) return;
+        console.error('Account load error:', err);
+        if (!silent || !alreadyLoadedForUser) {
+          setWorkspacesError(
+            err instanceof Error && err.message
+              ? err.message
+              : 'Unable to load your workspace status. Please try again.',
+          );
+        }
+      } finally {
+        if (inFlightRef.current?.userId === requestUserId) {
+          inFlightRef.current = null;
+        }
+        if (activeUserIdRef.current === requestUserId) {
+          setAccountLoading(false);
+        }
+      }
+    })();
+
+    inFlightRef.current = { userId, promise: run };
+    return run;
   }, [userId, applyFontSize]);
 
   useEffect(() => {
@@ -212,10 +359,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const refreshOnReturn = () => {
       if (document.visibilityState === 'visible') {
-        refreshAccount().catch((err) => console.error('Account refresh failed:', err));
+        void refreshAccount({ silent: true });
       }
     };
-    const interval = window.setInterval(refreshOnReturn, 30000);
+    const interval = window.setInterval(refreshOnReturn, BACKGROUND_REFRESH_INTERVAL_MS);
     window.addEventListener('focus', refreshOnReturn);
     document.addEventListener('visibilitychange', refreshOnReturn);
 
@@ -261,7 +408,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } else {
       setActiveWorkspace({ type: 'personal', orgId: null });
     }
-    await refreshAccount();
+    await refreshAccount({ silent: true, force: true });
   }, [refreshAccount]);
 
   const activeFirm = useMemo(() => {
@@ -276,7 +423,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const workspacesLoaded = Boolean(userId && loadedUserId === userId);
   const effectiveAccountLoading =
-    accountLoading || Boolean(userId && !workspacesLoaded && !workspacesError);
+    (accountLoading && !workspacesLoaded) || Boolean(userId && !workspacesLoaded && !workspacesError);
 
   const value = useMemo<AppContextValue>(
     () => ({

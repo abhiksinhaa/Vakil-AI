@@ -193,7 +193,7 @@ export default function FirmOnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#142d57] px-4 py-10 sm:py-14">
+    <div className="firm-modern-ui min-h-screen bg-[#f8fbff] text-[#142d57] px-4 py-10 sm:py-14">
       <div className="max-w-3xl mx-auto">
         <div className="flex items-center justify-between gap-4 mb-8">
           <button

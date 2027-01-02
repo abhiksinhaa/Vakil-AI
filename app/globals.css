@@ -120,33 +120,33 @@ a[class*="rounded-3xl"] {
   color: #ffffff;
 }
 
-:where(button, a)[class*="bg-"]:not(.keep-action-box):not(.keep-control):not(.keep-box):not(.btn-primary):not(.btn-danger) {
+:where(button, a)[class*="bg-"]:not(.keep-action-box):not(.keep-control):not(.keep-box):not(.btn-primary):not(.btn-danger):not(.firm-modern-ui):not(.firm-modern-ui *) {
   background-color: transparent !important;
   box-shadow: none !important;
 }
 
-:where(div, section, article, form, label, a, span, button, details)[class*="rounded"][class*="border"]:not(.keep-box):not(.keep-control):not(.keep-action-box):not([class*="animate-spin"]):not([role="dialog"]):not([role="menu"]):not(.btn-primary):not(.btn-danger):not(.landing-btn-gold):not(.landing-btn-ghost) {
+:where(div, section, article, form, label, a, span, button, details)[class*="rounded"][class*="border"]:not(.keep-box):not(.keep-control):not(.keep-action-box):not([class*="animate-spin"]):not([role="dialog"]):not([role="menu"]):not(.btn-primary):not(.btn-danger):not(.landing-btn-gold):not(.landing-btn-ghost):not(.firm-modern-ui):not(.firm-modern-ui *) {
   border: 0 !important;
   border-radius: 0 !important;
   background-color: transparent !important;
   box-shadow: none !important;
 }
 
-:where(div, section, article, form, label, a, span, details)[class*="rounded"][class*="bg-white"]:not(.keep-box):not(.keep-control):not(.keep-action-box):not([class*="animate-spin"]):not([role="dialog"]):not([role="menu"]) {
+:where(div, section, article, form, label, a, span, details)[class*="rounded"][class*="bg-white"]:not(.keep-box):not(.keep-control):not(.keep-action-box):not([class*="animate-spin"]):not([role="dialog"]):not([role="menu"]):not(.firm-modern-ui):not(.firm-modern-ui *) {
   border: 0 !important;
   border-radius: 0 !important;
   background-color: transparent !important;
   box-shadow: none !important;
 }
 
-:where(div, section, article, form, label, a, span, details)[class*="rounded"][class*="bg-card"]:not(.keep-box):not(.keep-control):not(.keep-action-box):not([class*="animate-spin"]):not([role="dialog"]):not([role="menu"]) {
+:where(div, section, article, form, label, a, span, details)[class*="rounded"][class*="bg-card"]:not(.keep-box):not(.keep-control):not(.keep-action-box):not([class*="animate-spin"]):not([role="dialog"]):not([role="menu"]):not(.firm-modern-ui):not(.firm-modern-ui *) {
   border: 0 !important;
   border-radius: 0 !important;
   background-color: transparent !important;
   box-shadow: none !important;
 }
 
-:where(div, section, article, form, label, details)[class*="rounded"]:not(.keep-box):not([role="dialog"]):not([role="menu"]):is([class*="p-"], [class*="px-"][class*="py-"]) {
+:where(div, section, article, form, label, details)[class*="rounded"]:not(.keep-box):not([role="dialog"]):not([role="menu"]):not(.firm-modern-ui):not(.firm-modern-ui *):is([class*="p-"], [class*="px-"][class*="py-"]) {
   border-bottom: 1px solid var(--color-border) !important;
 }
 

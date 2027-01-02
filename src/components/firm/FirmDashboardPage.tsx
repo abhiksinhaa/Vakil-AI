@@ -58,10 +58,10 @@ export default function FirmDashboardPage() {
   ].filter((card) => card.value !== null && card.value !== undefined);
 
   const quickActions = [
-    { href: '/firm/clients', label: 'Add Client', perm: 'clients.create' },
-    { href: '/firm/matters', label: 'Create Matter', perm: 'matters.create' },
+    { href: '/firm/clients?new=1', label: 'Add Client', perm: 'clients.create' },
+    { href: '/firm/matters?new=1', label: 'Create Matter', perm: 'matters.create' },
     { href: '/firm/drafting', label: 'Generate Draft', perm: 'drafts.generate' },
-    { href: '/firm/hearings', label: 'Schedule Hearing', perm: 'hearings.create' },
+    { href: '/firm/hearings?new=1', label: 'Schedule Hearing', perm: 'hearings.create' },
     { href: '/firm/tasks', label: 'Create Task', perm: 'tasks.create' },
     { href: '/firm/team', label: 'Invite Team Member', perm: 'firm.members.manage' },
   ].filter((a) => hasFirmPermission(a.perm));
@@ -71,12 +71,12 @@ export default function FirmDashboardPage() {
       title={activeFirm ? `${activeFirm.orgName} — Overview` : 'Firm Dashboard'}
       subtitle="Permission-aware practice overview in Asia/Kolkata"
       actions={
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
           {quickActions.map((act) => (
             <Link
               key={act.href + act.label}
               href={act.href}
-              className="rounded-lg border border-[#1d4ed8] bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-[#1d4ed8] hover:bg-[#eff6ff]"
+              className="keep-action-box inline-flex items-center justify-center min-h-[42px] rounded-lg border border-[#1d4ed8] bg-white px-3 py-2 text-xs sm:text-sm font-medium text-[#1d4ed8] hover:bg-[#eff6ff] text-center"
             >
               + {act.label}
             </Link>
@@ -93,7 +93,7 @@ export default function FirmDashboardPage() {
         </div>
       )}
 
-      {loading ? (
+      {loading && !data ? (
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {Array.from({ length: 5 }).map((_, idx) => (
             <div key={idx} className="h-20 rounded-xl border border-[#d1e0f5] bg-white animate-pulse" />
@@ -101,6 +101,9 @@ export default function FirmDashboardPage() {
         </div>
       ) : (
         <div className="space-y-6">
+          {loading && (
+            <p className="text-xs text-[#526b91]">Refreshing overview…</p>
+          )}
           {/* Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {statCards.map((card) => (

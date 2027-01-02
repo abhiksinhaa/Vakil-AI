@@ -92,6 +92,37 @@ async function getIdToken() {
   return data?.session?.access_token ?? null;
 }
 
+export async function ensureUserRecordsWithToken(accessToken: string, signal?: AbortSignal) {
+  if (!accessToken) throw new Error('Not authenticated');
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15_000);
+  const onAbort = () => controller.abort();
+  signal?.addEventListener('abort', onAbort, { once: true });
+
+  try {
+    const response = await fetch('/api/account/ensure-records', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: controller.signal,
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(result.error || 'Unable to initialize account records.');
+    }
+
+    return result as { profile: Profile; subscription: Subscription };
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Account initialization timed out. Please try again.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener('abort', onAbort);
+  }
+}
+
 export async function ensureUserRecords() {
   const user = await getCurrentUser();
   if (!user) return null;
@@ -99,16 +130,7 @@ export async function ensureUserRecords() {
   const accessToken = await getIdToken();
   if (!accessToken) throw new Error('Not authenticated');
 
-  const response = await fetch('/api/account/ensure-records', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(result.error || 'Unable to initialize account records.');
-  }
-
-  return result as { profile: Profile; subscription: Subscription };
+  return ensureUserRecordsWithToken(accessToken);
 }
 
 export async function fetchProfile(): Promise<Profile | null> {

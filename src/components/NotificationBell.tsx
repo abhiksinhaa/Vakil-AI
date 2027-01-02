@@ -80,9 +80,16 @@ export default function NotificationBell() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
 
+  const inFlightRef = useRef(false);
+  const lastFetchedAtRef = useRef(0);
+
   const loadNotifications = useCallback(
-    async (silent = false) => {
+    async (silent = false, force = false) => {
       if (!session?.user?.id) return;
+      if (inFlightRef.current) return;
+      if (silent && !force && Date.now() - lastFetchedAtRef.current < 45_000) return;
+
+      inFlightRef.current = true;
       if (silent) setRefreshing(true);
       else setLoading(true);
       setError('');
@@ -90,10 +97,12 @@ export default function NotificationBell() {
       try {
         const data = await fetchNotificationsList();
         setNotifications(data.notifications);
+        lastFetchedAtRef.current = Date.now();
       } catch (err) {
         console.error('[NotificationBell] Failed to load notifications:', err);
         setError('Could not refresh notifications.');
       } finally {
+        inFlightRef.current = false;
         setLoading(false);
         setRefreshing(false);
       }
@@ -104,11 +113,12 @@ export default function NotificationBell() {
   useEffect(() => {
     if (!session?.user?.id) {
       setNotifications([]);
+      lastFetchedAtRef.current = 0;
       return;
     }
-    void loadNotifications(false);
+    void loadNotifications(false, true);
 
-    const onUpdated = () => void loadNotifications(true);
+    const onUpdated = () => void loadNotifications(true, true);
     const onFocus = () => void loadNotifications(true);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -117,7 +127,7 @@ export default function NotificationBell() {
     };
     const onSwMessage = (event: MessageEvent) => {
       if (event.data?.type === 'draftee-push-received') {
-        void loadNotifications(true);
+        void loadNotifications(true, true);
       }
     };
 
@@ -129,7 +139,9 @@ export default function NotificationBell() {
     }
 
     const intervalId = window.setInterval(() => {
-      void loadNotifications(true);
+      if (document.visibilityState === 'visible') {
+        void loadNotifications(true);
+      }
     }, 60_000);
 
     return () => {
@@ -212,7 +224,7 @@ export default function NotificationBell() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => void loadNotifications(true)}
+              onClick={() => void loadNotifications(true, true)}
               disabled={refreshing}
               aria-label="Refresh notifications"
               title="Refresh"

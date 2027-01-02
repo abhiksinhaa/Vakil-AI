@@ -64,10 +64,12 @@ function NavDropdown({ open, onClose, align = 'right', children }) {
 }
 
 
+const firmOwnerCheckCache = new Map<string, boolean>();
+
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { isPro, session, profile, isFirmOnly, firmWorkspaces, activeWorkspace } = useApp();
+  const { isPro, session, profile, isFirmOnly, firmWorkspaces, activeWorkspace, workspacesLoaded } = useApp();
   const [profileOpen, setProfileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [isFirmOwner, setIsFirmOwner] = useState(false);
@@ -81,8 +83,25 @@ export default function Navbar() {
 
   useEffect(() => {
     let cancelled = false;
-    setIsFirmOwner(false);
-    if (!session?.user?.id || !profile?.org_id) return;
+    const uid = session?.user?.id;
+    const orgId = profile?.org_id;
+    if (!uid || !orgId) {
+      setIsFirmOwner(false);
+      return;
+    }
+
+    // Reuse already-loaded workspace membership data when available to avoid redundant requests.
+    if (workspacesLoaded) {
+      const ownsFirm = firmWorkspaces.some((w) => w.orgId === orgId && w.isOwner);
+      setIsFirmOwner(ownsFirm);
+      return;
+    }
+
+    const cacheKey = `${uid}:${orgId}`;
+    if (firmOwnerCheckCache.has(cacheKey)) {
+      setIsFirmOwner(firmOwnerCheckCache.get(cacheKey) === true);
+      return;
+    }
 
     const checkFirmOwner = async () => {
       try {
@@ -95,20 +114,25 @@ export default function Navbar() {
           headers: { Authorization: `Bearer ${token}` },
           cache: 'no-store',
         });
-        if (response.status === 403) return;
+        if (response.status === 403) {
+          firmOwnerCheckCache.set(cacheKey, false);
+          return;
+        }
         if (!response.ok) throw new Error('Unable to verify Firm dashboard access.');
         const result = await response.json();
-        if (!cancelled) setIsFirmOwner(result.isOwner === true);
+        const owner = result.isOwner === true;
+        firmOwnerCheckCache.set(cacheKey, owner);
+        if (!cancelled) setIsFirmOwner(owner);
       } catch (error) {
         console.error('Firm owner navigation check failed', error);
       }
     };
 
-    checkFirmOwner();
+    void checkFirmOwner();
     return () => {
       cancelled = true;
     };
-  }, [session?.user?.id, profile?.org_id]);
+  }, [session?.user?.id, profile?.org_id, workspacesLoaded, firmWorkspaces]);
 
   const closeAll = () => {
     setProfileOpen(false);
@@ -127,6 +151,7 @@ export default function Navbar() {
 
   const handleLogout = async () => {
     closeAll();
+    firmOwnerCheckCache.clear();
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem('draftee_profile_complete');
       window.localStorage.removeItem('draftee_user_id');
